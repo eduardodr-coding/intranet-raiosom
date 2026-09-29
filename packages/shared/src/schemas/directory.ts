@@ -73,7 +73,10 @@ export const sobreavisoSchema = z
     observacao: opcional(300),
     ordem: z.number().int().min(0).default(0),
   })
-  .refine((d) => d.fim > d.inicio, { path: ['fim'], message: 'O fim precisa ser depois do início' });
+  .refine((d) => d.fim > d.inicio, {
+    path: ['fim'],
+    message: 'O fim precisa ser depois do início',
+  });
 export type SobreavisoInput = z.infer<typeof sobreavisoSchema>;
 
 export const externalLinkSchema = z.object({

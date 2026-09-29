@@ -44,11 +44,7 @@ export function makeCreatePostSchema(maxTtlDays: number = LIMITS.POST_MAX_TTL_DA
 export type CreatePostInput = z.infer<ReturnType<typeof makeCreatePostSchema>>;
 
 export const commentSchema = z.object({
-  conteudo: z
-    .string()
-    .trim()
-    .min(1, 'Escreva um comentário')
-    .max(LIMITS.COMMENT_MAX_LENGTH),
+  conteudo: z.string().trim().min(1, 'Escreva um comentário').max(LIMITS.COMMENT_MAX_LENGTH),
 });
 
 export const reactionSchema = z.object({ tipo: z.enum(REACTION_TIPOS) });

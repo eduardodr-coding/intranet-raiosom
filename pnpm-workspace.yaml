@@ -2,7 +2,11 @@ packages:
   - apps/*
   - packages/*
 allowBuilds:
+  '@prisma/engines': true
+  '@swc/core': true
+  argon2: true
   esbuild: true
+  prisma: true
 minimumReleaseAgeExclude:
   - '@next/eslint-plugin-next@16.3.7'
   - '@typescript-eslint/eslint-plugin@8.71.0'
@@ -16,3 +20,26 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/utils@8.71.0'
   - '@typescript-eslint/visitor-keys@8.71.0'
   - typescript-eslint@8.71.0
+  - '@swc/core-darwin-arm64@1.16.12'
+  - '@swc/core-darwin-x64@1.16.12'
+  - '@swc/core-linux-arm-gnueabihf@1.16.12'
+  - '@swc/core-linux-arm64-gnu@1.16.12'
+  - '@swc/core-linux-arm64-musl@1.16.12'
+  - '@swc/core-linux-ppc64-gnu@1.16.12'
+  - '@swc/core-linux-s390x-gnu@1.16.12'
+  - '@swc/core-linux-x64-gnu@1.16.12'
+  - '@swc/core-linux-x64-musl@1.16.12'
+  - '@swc/core-win32-arm64-msvc@1.16.12'
+  - '@swc/core-win32-ia32-msvc@1.16.12'
+  - '@swc/core-win32-x64-msvc@1.16.12'
+  - '@swc/core@1.16.12'
+  - '@next/env@16.3.7'
+  - '@next/swc-darwin-arm64@16.3.7'
+  - '@next/swc-darwin-x64@16.3.7'
+  - '@next/swc-linux-arm64-gnu@16.3.7'
+  - '@next/swc-linux-arm64-musl@16.3.7'
+  - '@next/swc-linux-x64-gnu@16.3.7'
+  - '@next/swc-linux-x64-musl@16.3.7'
+  - '@next/swc-win32-arm64-msvc@16.3.7'
+  - '@next/swc-win32-x64-msvc@16.3.7'
+  - next@16.3.7

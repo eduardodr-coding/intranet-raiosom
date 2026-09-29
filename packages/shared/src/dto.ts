@@ -62,7 +62,10 @@ export interface PostAutorDTO {
   nome: string;
   /** Linha secundária: setor da pessoa ou nome completo do setor. */
   subtitulo: string | null;
-  sigla: string | null;
+  /** Versão compacta para o mobile ("RH", "TI"). */
+  subtituloCurto: string | null;
+  /** Texto do avatar quando não há foto. */
+  sigla: string;
   avatarUrl: string | null;
 }
 
@@ -132,6 +135,8 @@ export interface MedicoDTO {
 export interface RamalDTO {
   id: string;
   setor: string;
+  /** "Recepção Gravataí" quando o setor tem ramais nas duas unidades; senão só o setor. */
+  rotulo: string;
   numero: string;
   unidade: Unidade;
   observacao: string | null;
@@ -159,6 +164,8 @@ export interface SobreavisoDTO {
 export interface ExternalLinkDTO {
   chave: ExternalLinkKey;
   titulo: string;
+  tituloCurto: string;
+  resumo: string | null;
   descricao: string | null;
   url: string;
   icone: string | null;
@@ -199,7 +206,7 @@ export interface ConversationSummaryDTO {
   id: string;
   tipo: ConversationTipo;
   nome: string;
-  sigla: string | null;
+  sigla: string;
   subtitulo: string | null;
   avatarUrl: string | null;
   membros: number;
