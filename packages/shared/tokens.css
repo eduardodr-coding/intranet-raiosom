@@ -1,0 +1,93 @@
+/* GERADO por packages/shared/scripts/build-tokens.ts a partir de src/tokens.ts.
+   Não edite à mão: rode `pnpm tokens`. */
+
+:root {
+  --shape-card: 12px;
+  --shape-control: 8px;
+  --shape-pill: 999px;
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --primary: #0B4F9C;
+  --primary-dark: #083A74;
+  --primary-soft: #E8F0FA;
+  --primary-ink: #0B4F9C;
+  --on-primary: #FFFFFF;
+  --accent: #12A5A0;
+  --accent-soft: #E2F5F4;
+  --accent-ink: #0B7470;
+  --bg: #F3F5F8;
+  --surface: #FFFFFF;
+  --text: #111C2D;
+  --muted: #5D6B7E;
+  --border: #DFE5EC;
+  --success: #1E8E4F;
+  --success-soft: #E3F4EA;
+  --success-ink: #187A43;
+  --warning: #A86A12;
+  --warning-soft: #FBF1DE;
+  --warning-ink: #8F5A0F;
+  --danger: #C0392B;
+  --danger-soft: #FBE7E5;
+  --danger-ink: #B03427;
+  --rail: #0B2240;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --primary: #2E6BB5;
+  --primary-dark: #1F4F8A;
+  --primary-soft: #16304F;
+  --primary-ink: #7FB2F0;
+  --on-primary: #FFFFFF;
+  --accent: #2BC2BC;
+  --accent-soft: #0F3533;
+  --accent-ink: #2BC2BC;
+  --bg: #0E1622;
+  --surface: #162131;
+  --text: #E6EBF2;
+  --muted: #93A1B3;
+  --border: #263244;
+  --success: #4CC285;
+  --success-soft: #13301F;
+  --success-ink: #4CC285;
+  --warning: #E0A546;
+  --warning-soft: #33260F;
+  --warning-ink: #E0A546;
+  --danger: #EF6B5E;
+  --danger-soft: #3A1916;
+  --danger-ink: #EF6B5E;
+  --rail: #08111D;
+}
+
+/* Sem JS (ou antes do next-themes aplicar), respeita a preferência do sistema. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --primary: #2E6BB5;
+    --primary-dark: #1F4F8A;
+    --primary-soft: #16304F;
+    --primary-ink: #7FB2F0;
+    --on-primary: #FFFFFF;
+    --accent: #2BC2BC;
+    --accent-soft: #0F3533;
+    --accent-ink: #2BC2BC;
+    --bg: #0E1622;
+    --surface: #162131;
+    --text: #E6EBF2;
+    --muted: #93A1B3;
+    --border: #263244;
+    --success: #4CC285;
+    --success-soft: #13301F;
+    --success-ink: #4CC285;
+    --warning: #E0A546;
+    --warning-soft: #33260F;
+    --warning-ink: #E0A546;
+    --danger: #EF6B5E;
+    --danger-soft: #3A1916;
+    --danger-ink: #EF6B5E;
+    --rail: #08111D;
+  }
+}

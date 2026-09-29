@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import {
+  calendarDaysBetween,
+  endOfDayInTz,
+  formatDataEvento,
+  formatDiasAtendimento,
+  formatHoraConversa,
+  formatHoraCurta,
+  formatRelativo,
+  formatUnidades,
+  initials,
+  joinPt,
+  normalizarBusca,
+} from './format.js';
+
+// 29/09/2026 10:50 em São Paulo (UTC-3)
+const AGORA = new Date('2026-09-29T13:50:00Z');
+
+describe('initials', () => {
+  it.each([
+    ['Dra. Camila Rocha', 'CR'],
+    ['Dr. Ricardo Alves', 'RA'],
+    ['Supervisão de Agendamento', 'SA'],
+    ['Eduardo Ribeiro', 'ER'],
+    ['Enfermagem', 'EN'],
+    ['  ', '?'],
+  ])('%s -> %s', (nome, esperado) => expect(initials(nome)).toBe(esperado));
+});
+
+describe('joinPt', () => {
+  it('junta listas no padrão brasileiro', () => {
+    expect(joinPt([])).toBe('');
+    expect(joinPt(['Ter'])).toBe('Ter');
+    expect(joinPt(['Ter', 'Qui'])).toBe('Ter e Qui');
+    expect(joinPt(['Seg', 'Qua', 'Sex'])).toBe('Seg, Qua e Sex');
+  });
+});
+
+describe('formatDiasAtendimento (textos do Figma)', () => {
+  it.each([
+    [['SEG', 'QUA', 'SEX'], 'Seg, Qua e Sex'],
+    [['TER', 'QUI'], 'Ter e Qui'],
+    [['SEG', 'TER', 'QUA', 'QUI', 'SEX'], 'Seg a Sex'],
+    [['SEG', 'TER', 'QUA'], 'Seg, Ter e Qua'],
+    [['TER', 'QUI', 'SAB'], 'Ter, Qui e Sáb'],
+    [['SEX', 'SEG', 'QUA'], 'Seg, Qua e Sex'],
+    [['SEG', 'TER', 'QUA', 'QUI', 'SAB'], 'Seg a Qui e Sáb'],
+  ] as const)('%j -> %s', (dias, esperado) => expect(formatDiasAtendimento(dias)).toBe(esperado));
+});
+
+describe('formatUnidades', () => {
+  it('segue a ordem Gravataí, Cachoeirinha', () => {
+    expect(formatUnidades(['CACHOEIRINHA', 'GRAVATAI'])).toBe('Gravataí · Cachoeirinha');
+    expect(formatUnidades(['CACHOEIRINHA'])).toBe('Cachoeirinha');
+  });
+});
+
+describe('datas no fuso America/Sao_Paulo', () => {
+  it('conta dias de calendário no fuso da clínica, não em UTC', () => {
+    // 23:30 de 28/09 em SP = 02:30 UTC de 29/09
+    expect(calendarDaysBetween('2026-09-29T02:30:00Z', AGORA)).toBe(1);
+  });
+
+  it('formatRelativo', () => {
+    expect(formatRelativo(AGORA, AGORA)).toBe('agora');
+    expect(formatRelativo('2026-09-29T13:45:00Z', AGORA)).toBe('5 min');
+    expect(formatRelativo('2026-09-29T11:50:00Z', AGORA)).toBe('2 h');
+    expect(formatRelativo('2026-09-28T10:00:00Z', AGORA)).toBe('ontem');
+    expect(formatRelativo('2026-09-27T10:00:00Z', AGORA)).toBe('2 dias');
+    expect(formatRelativo('2026-09-12T15:00:00Z', AGORA)).toBe('12/09');
+  });
+
+  it('formatHoraConversa', () => {
+    expect(formatHoraConversa('2026-09-29T13:42:00Z', AGORA)).toBe('10:42');
+    expect(formatHoraConversa('2026-09-28T13:42:00Z', AGORA)).toBe('Ontem');
+    expect(formatHoraConversa('2026-09-28T02:00:00Z', AGORA)).toBe('Dom');
+    expect(formatHoraConversa('2026-09-01T13:42:00Z', AGORA)).toBe('01/09');
+  });
+
+  it('formatDataEvento e formatHoraCurta', () => {
+    expect(formatDataEvento('2026-10-08T17:00:00Z')).toEqual({ dia: '08', mes: 'OUT' });
+    expect(formatHoraCurta('2026-10-08T17:00:00Z')).toBe('14h');
+    expect(formatHoraCurta('2026-10-24T12:30:00Z')).toBe('9h30');
+  });
+
+  it('endOfDayInTz devolve 23:59:59.999 no horário de Brasília', () => {
+    expect(endOfDayInTz(AGORA).toISOString()).toBe('2026-09-30T02:59:59.999Z');
+  });
+});
+
+describe('normalizarBusca', () => {
+  it('ignora acento e caixa', () => {
+    expect(normalizarBusca('  Ressonância MAGNÉTICA ')).toBe('ressonancia magnetica');
+  });
+});
