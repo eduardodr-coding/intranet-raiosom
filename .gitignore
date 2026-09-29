@@ -1,0 +1,30 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.turbo/
+
+# Prisma client gerado
+apps/api/src/generated/
+
+# Ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Imagens originais ficam fora do git (podem ser grandes); os otimizados vão para apps/web/public
+assets-originais/*
+!assets-originais/.gitkeep
+
+# Testes e2e
+test-results/
+playwright-report/
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

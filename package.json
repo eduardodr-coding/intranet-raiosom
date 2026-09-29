@@ -1,0 +1,36 @@
+{
+  "name": "intranet-raiosom",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @intranet/shared build && pnpm --parallel --filter @intranet/shared --filter @intranet/web --filter @intranet/api dev",
+    "dev:web": "pnpm --filter @intranet/shared build && pnpm --filter @intranet/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm --filter @intranet/shared build && pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm --filter @intranet/shared build && pnpm -r test",
+    "tokens": "pnpm --filter @intranet/shared tokens",
+    "db:migrate": "pnpm --filter @intranet/api db:migrate",
+    "db:deploy": "pnpm --filter @intranet/api db:deploy",
+    "seed": "pnpm --filter @intranet/api seed",
+    "seed:dev": "pnpm --filter @intranet/api seed:dev"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@next/eslint-plugin-next": "^16.3.7",
+    "eslint": "^10.11.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.12.0",
+    "prettier": "^3.9.9",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.71.0"
+  }
+}
