@@ -1,0 +1,20 @@
+{
+  "name": "@intranet/fixtures",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dados FICTÍCIOS do protótipo do Figma. Usados só pelo seed:dev e pelo modo demonstração do front. Nunca em produção.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@intranet/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.0",
+    "typescript": "~6.0.3"
+  }
+}
