@@ -1,0 +1,40 @@
+# Serviços de apoio para desenvolvimento local. A API e o web rodam fora do Docker (pnpm dev).
+#   docker compose -f infra/compose.dev.yml --env-file .env up -d
+# Produção (web, api, worker, nginx, garage, healthchecks, TLS) entra na Fase 7 em infra/compose.yml.
+name: intranet-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-intranet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-intranet}
+      TZ: America/Sao_Paulo
+    ports:
+      # Só no loopback: nada de banco exposto na rede.
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:
