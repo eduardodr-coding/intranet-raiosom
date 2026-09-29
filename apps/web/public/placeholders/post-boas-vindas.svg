@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1632" height="480" viewBox="0 0 816 240" role="img" aria-label="Boas-vindas, Dra. Camila Rocha">
+  <!-- Placeholder com as proporções do Figma (816x240). Troque pela foto real. -->
+  <rect width="816" height="240" fill="#0B4F9C"/>
+  <g font-family="Inter, Arial, sans-serif" fill="#FFFFFF">
+    <text x="28" y="182" font-size="24" font-weight="700">Boas-vindas, Dra. Camila Rocha</text>
+    <text x="28" y="208" font-size="14">Radiologia · Ressonância Magnética</text>
+  </g>
+</svg>

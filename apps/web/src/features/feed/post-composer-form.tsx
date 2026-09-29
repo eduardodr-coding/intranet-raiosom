@@ -1,0 +1,288 @@
+'use client';
+
+import {
+  addDays,
+  formatDiaMes,
+  LIMITS,
+  POST_CATEGORIA_LABEL,
+  POST_IMAGE_MIME,
+  type PostCategoria,
+  type SessionUser,
+  ymdInTz,
+} from '@intranet/shared';
+import { CheckCircle2, X } from 'lucide-react';
+import Link from 'next/link';
+import { useActionState, useEffect, useId, useRef, useState } from 'react';
+import { linhaDoPerfil } from '@/lib/perfil';
+import { Avatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button, ButtonLink, buttonClasses } from '@/components/ui/button';
+import { chipClasses } from '@/components/ui/chip';
+import { inputClasses } from '@/components/ui/field';
+import type { FormState } from '@/lib/actions/auth';
+import { criarPublicacao } from '@/lib/actions/posts';
+import { cn } from '@/lib/cn';
+
+const CATEGORIAS: PostCategoria[] = ['COMUNICADO', 'CONTRATACAO', 'AGENDA', 'EVENTO'];
+const FORM_ID = 'form-publicacao';
+
+interface Previa {
+  url: string;
+  nome: string;
+}
+
+/** Composer (Figma D/Nova publicação e M/Nova publicação). */
+export function PostComposerForm({
+  user,
+  categoriaInicial,
+  maxTtlDays,
+  abrirFoto,
+}: {
+  user: SessionUser;
+  categoriaInicial: PostCategoria;
+  maxTtlDays: number;
+  abrirFoto: boolean;
+}) {
+  const [estado, enviar, enviando] = useActionState<FormState, FormData>(criarPublicacao, {});
+  const [categoria, setCategoria] = useState(categoriaInicial);
+  const hoje = ymdInTz(new Date());
+  const maximo = ymdInTz(addDays(new Date(), maxTtlDays));
+  const [expira, setExpira] = useState(maximo);
+  const [previas, setPrevias] = useState<Previa[]>([]);
+  const [erroImagem, setErroImagem] = useState<string | null>(null);
+  const arquivos = useRef<HTMLInputElement>(null);
+  const ids = useId();
+
+  useEffect(() => {
+    if (abrirFoto) arquivos.current?.click();
+  }, [abrirFoto]);
+
+  useEffect(() => () => previas.forEach((p) => URL.revokeObjectURL(p.url)), [previas]);
+
+  function escolherImagens(lista: FileList | null) {
+    if (!lista) return;
+    const validos = [...lista].filter(
+      (f) =>
+        (POST_IMAGE_MIME as readonly string[]).includes(f.type) &&
+        f.size <= LIMITS.POST_IMAGE_MAX_BYTES,
+    );
+    if (validos.length < lista.length) setErroImagem('Use PNG, JPG ou WEBP de até 5 MB.');
+    else if (validos.length > LIMITS.POST_MAX_IMAGES)
+      setErroImagem(`Escolha até ${LIMITS.POST_MAX_IMAGES} imagens.`);
+    else setErroImagem(null);
+    setPrevias(
+      validos
+        .slice(0, LIMITS.POST_MAX_IMAGES)
+        .map((f) => ({ url: URL.createObjectURL(f), nome: f.name })),
+    );
+  }
+
+  const nomeSetor = user.setor ? user.setor.nome : null;
+  const visivelAte = formatDiaMes(`${expira}T12:00:00-03:00`);
+
+  return (
+    <>
+      {/* Barra do mobile: Cancelar | Criar publicação | Publicar */}
+      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-surface px-4 pt-3.5 pb-3 lg:hidden">
+        <Link href="/" className="text-[15px] font-medium text-muted">
+          Cancelar
+        </Link>
+        <h1 className="text-[16px] font-semibold text-text">Criar publicação</h1>
+        <button
+          type="submit"
+          form={FORM_ID}
+          disabled={enviando}
+          className={cn(buttonClasses('primary', 'sm'), 'px-3')}
+        >
+          Publicar
+        </button>
+      </div>
+
+      <div className="mx-auto w-full max-w-[680px] lg:pt-10">
+        <form
+          id={FORM_ID}
+          action={enviar}
+          className="flex flex-col gap-[18px] p-4 lg:gap-5 lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-7"
+        >
+          <div className="hidden items-center justify-between lg:flex">
+            <h1 className="text-[22px] font-bold text-text">Criar publicação</h1>
+            <Link
+              href="/"
+              aria-label="Fechar e voltar ao início"
+              className="inline-flex size-9 items-center justify-center rounded-full bg-bg text-muted hover:text-text"
+            >
+              <X size={18} aria-hidden />
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-2.5 lg:gap-3">
+            <Avatar
+              nome={user.nome}
+              tone="accent"
+              sizeClassName="size-11 text-[16px] lg:size-12 lg:text-[17px]"
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[normal]">
+              <p className="text-[15px] font-semibold text-text">{user.nome}</p>
+              <p className="text-[12px] text-muted">
+                <span className="hidden lg:inline">Publicando como </span>
+                {linhaDoPerfil(user)}
+              </p>
+            </div>
+            <Badge tone="success">Visível para todos</Badge>
+          </div>
+
+          {nomeSetor ? (
+            <label className="flex items-center gap-2 text-[13px] text-text">
+              <input type="checkbox" name="comoSetor" className="size-4 accent-primary" />
+              Publicar em nome do setor ({nomeSetor})
+            </label>
+          ) : null}
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-[13px] leading-[normal] font-medium text-text">
+              Categoria
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIAS.map((c) => (
+                <label
+                  key={c}
+                  className={cn(
+                    chipClasses(categoria === c),
+                    'cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-primary-ink',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="categoria"
+                    value={c}
+                    checked={categoria === c}
+                    onChange={() => setCategoria(c)}
+                    className="sr-only"
+                  />
+                  {POST_CATEGORIA_LABEL[c]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-texto`} className="sr-only">
+              Texto da publicação
+            </label>
+            <textarea
+              id={`${ids}-texto`}
+              name="conteudo"
+              required
+              maxLength={LIMITS.POST_MAX_LENGTH}
+              placeholder="Sobre o que você quer falar?"
+              aria-invalid={estado.campos?.conteudo ? true : undefined}
+              className={cn(
+                inputClasses,
+                'h-[200px] resize-y rounded-[10px] p-3.5 text-[15px] lg:h-[170px] lg:p-4',
+              )}
+            />
+            {estado.campos?.conteudo ? (
+              <p className="text-[12px] font-medium text-danger-ink" role="alert">
+                {estado.campos.conteudo}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor={`${ids}-imagens`}
+              className="flex h-[110px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-border bg-bg leading-[normal] hover:border-primary has-focus-visible:outline-2 has-focus-visible:outline-primary-ink lg:h-[120px] lg:gap-1.5"
+            >
+              <span className="text-[14px] font-semibold text-primary-ink">+ Adicionar imagem</span>
+              <span className="text-[12px] text-muted">
+                PNG, JPG ou WEBP até 5 MB · até {LIMITS.POST_MAX_IMAGES} imagens
+              </span>
+              <input
+                ref={arquivos}
+                id={`${ids}-imagens`}
+                type="file"
+                name="imagens"
+                multiple
+                accept={POST_IMAGE_MIME.join(',')}
+                onChange={(e) => escolherImagens(e.target.files)}
+                className="sr-only"
+              />
+            </label>
+            {erroImagem || estado.campos?.imagens ? (
+              <p className="text-[12px] font-medium text-danger-ink" role="alert">
+                {erroImagem ?? estado.campos?.imagens}
+              </p>
+            ) : null}
+            {previas.length > 0 ? (
+              <ul className="grid grid-cols-3 gap-2">
+                {previas.map((p) => (
+                  <li key={p.url} className="overflow-hidden rounded-[10px] border border-border">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) */}
+                    <img src={p.url} alt={p.nome} className="h-24 w-full object-cover" />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-expira`} className="text-[13px] font-medium text-text">
+              Visível até
+            </label>
+            <input
+              id={`${ids}-expira`}
+              type="date"
+              name="expiraEm"
+              required
+              min={hoje}
+              max={maximo}
+              value={expira}
+              onChange={(e) => setExpira(e.target.value)}
+              className={cn(inputClasses, 'max-w-[220px]')}
+            />
+            <p className="text-[12px] text-muted">
+              Esta publicação ficará visível até {visivelAte}. Depois disso ela sai do mural e é
+              apagada (máximo de {maxTtlDays} dias).
+            </p>
+            {estado.campos?.expiresAt ? (
+              <p className="text-[12px] font-medium text-danger-ink" role="alert">
+                {estado.campos.expiresAt}
+              </p>
+            ) : null}
+          </div>
+
+          {estado.erro ? (
+            <p
+              className="rounded-control bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger-ink"
+              role="alert"
+            >
+              {estado.erro}
+            </p>
+          ) : null}
+          {estado.ok ? (
+            <p
+              className="flex items-center gap-2 rounded-control bg-success-soft px-3 py-2 text-[13px] font-medium text-success-ink"
+              role="status"
+            >
+              <CheckCircle2 size={16} aria-hidden /> {estado.ok}
+            </p>
+          ) : null}
+
+          <div className="flex items-center justify-between gap-4 lg:border-t lg:border-border lg:pt-4">
+            <p className="text-[12px] leading-[17px] text-muted lg:max-w-[330px]">
+              Somente supervisores e administradores podem publicar.
+            </p>
+            <div className="hidden gap-2.5 lg:flex">
+              <ButtonLink href="/" variant="outline">
+                Cancelar
+              </ButtonLink>
+              <Button type="submit" disabled={enviando}>
+                {enviando ? 'Publicando…' : 'Publicar'}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </>
+  );
+}

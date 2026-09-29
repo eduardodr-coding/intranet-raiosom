@@ -1,0 +1,108 @@
+import type { ComponentProps, ReactNode } from 'react';
+import { cn } from '@/lib/cn';
+
+export const inputClasses =
+  'w-full rounded-control border border-border bg-surface px-3.5 py-3 text-[14px] leading-[normal] text-text transition-colors outline-none focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-ink aria-invalid:border-danger';
+
+export function Field({
+  label,
+  erro,
+  ajuda,
+  children,
+  htmlFor,
+  className,
+}: {
+  label: string;
+  erro?: string | undefined;
+  ajuda?: ReactNode;
+  children: ReactNode;
+  htmlFor: string;
+  className?: string;
+}) {
+  return (
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      <label htmlFor={htmlFor} className="text-[13px] leading-[normal] font-medium text-text">
+        {label}
+      </label>
+      {children}
+      {ajuda && !erro ? <p className="text-[12px] text-muted">{ajuda}</p> : null}
+      {erro ? (
+        <p id={`${htmlFor}-erro`} className="text-[12px] font-medium text-danger-ink" role="alert">
+          {erro}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+type TextFieldProps = ComponentProps<'input'> & {
+  id: string;
+  label: string;
+  erro?: string | undefined;
+  ajuda?: ReactNode;
+};
+
+export function TextField({
+  label,
+  erro,
+  ajuda,
+  id: campoId,
+  className,
+  ...props
+}: TextFieldProps) {
+  return (
+    <Field label={label} erro={erro} ajuda={ajuda} htmlFor={campoId} className={className}>
+      <input
+        id={campoId}
+        aria-invalid={erro ? true : undefined}
+        aria-describedby={erro ? `${campoId}-erro` : undefined}
+        className={inputClasses}
+        {...props}
+      />
+    </Field>
+  );
+}
+
+/** Campo de busca que envia via GET (funciona sem JS e mantém o termo na URL). */
+export function SearchForm({
+  action,
+  id,
+  name = 'q',
+  defaultValue,
+  placeholder,
+  label,
+  hidden,
+  className,
+  inputClassName,
+}: {
+  action: string;
+  /** Obrigatório quando o mesmo formulário aparece duas vezes na página (mobile e desktop). */
+  id?: string;
+  name?: string;
+  defaultValue?: string | undefined;
+  placeholder: string;
+  label: string;
+  hidden?: Record<string, string | undefined>;
+  className?: string;
+  inputClassName?: string;
+}) {
+  const campoId = id ?? `busca-${name}${action.replace(/\W+/g, '-')}`;
+  return (
+    <form role="search" action={action} className={className}>
+      {Object.entries(hidden ?? {}).map(([k, v]) =>
+        v ? <input key={k} type="hidden" name={k} value={v} /> : null,
+      )}
+      <label className="sr-only" htmlFor={campoId}>
+        {label}
+      </label>
+      <input
+        id={campoId}
+        type="search"
+        name={name}
+        defaultValue={defaultValue}
+        placeholder={placeholder}
+        className={cn(inputClasses, 'py-[11px]', inputClassName)}
+      />
+    </form>
+  );
+}

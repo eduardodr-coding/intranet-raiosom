@@ -1,0 +1,124 @@
+'use client';
+
+import { X } from 'lucide-react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { cn } from '@/lib/cn';
+import { Button } from './button';
+
+/**
+ * Modal ou drawer lateral sobre o <dialog> nativo: foco preso, Esc fecha e o
+ * conteúdo de fundo fica inerte sem biblioteca extra.
+ */
+export function Dialog({
+  open,
+  onClose,
+  titulo,
+  descricao,
+  children,
+  rodape,
+  variante = 'modal',
+}: {
+  open: boolean;
+  onClose: () => void;
+  titulo: string;
+  descricao?: ReactNode;
+  children?: ReactNode;
+  rodape?: ReactNode;
+  variante?: 'modal' | 'drawer';
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const tituloId = useId();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (open && !el.open) el.showModal();
+    if (!open && el.open) el.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={tituloId}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose();
+      }}
+      className={cn(
+        'bg-surface text-text backdrop:bg-rail/60',
+        variante === 'modal'
+          ? 'm-auto w-[calc(100%-32px)] max-w-[480px] rounded-card border border-border'
+          : 'm-0 ml-auto h-dvh max-h-dvh w-full max-w-[440px] border-l border-border',
+      )}
+    >
+      <div className="flex h-full flex-col">
+        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 lg:px-6">
+          <div className="flex flex-col gap-1">
+            <h2 id={tituloId} className="text-[18px] font-bold">
+              {titulo}
+            </h2>
+            {descricao ? <p className="text-[13px] leading-5 text-muted">{descricao}</p> : null}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-bg text-muted hover:text-text"
+          >
+            <X size={18} aria-hidden />
+          </button>
+        </div>
+        {children ? (
+          <div className="flex-1 overflow-y-auto px-5 py-5 lg:px-6">{children}</div>
+        ) : null}
+        {rodape ? (
+          <div className="flex justify-end gap-2.5 border-t border-border px-5 py-4 lg:px-6">
+            {rodape}
+          </div>
+        ) : null}
+      </div>
+    </dialog>
+  );
+}
+
+/** Confirmação de ação destrutiva (excluir, desligar usuário). */
+export function ConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  titulo,
+  descricao,
+  confirmar = 'Excluir',
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  titulo: string;
+  descricao: ReactNode;
+  confirmar?: string;
+}) {
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      titulo={titulo}
+      descricao={descricao}
+      rodape={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              onConfirm();
+              onClose();
+            }}
+          >
+            {confirmar}
+          </Button>
+        </>
+      }
+    />
+  );
+}
