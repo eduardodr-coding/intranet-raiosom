@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="500" height="432" viewBox="0 0 250 216" role="img" aria-label="Nova sala de tomografia em Cachoeirinha">
-  <!-- Placeholder com as proporções do Figma (250x216). Troque pela foto real. -->
-  <rect width="250" height="216" fill="#083A74"/>
-  <g font-family="Inter, Arial, sans-serif">
-    <text x="24" y="86" fill="#12A5A0" font-size="12" font-weight="600" letter-spacing="1.2">NOVA SALA</text>
-    <text x="24" y="120" fill="#FFFFFF" font-size="28" font-weight="700">Cachoeirinha</text>
-    <text x="24" y="146" fill="#FFFFFF" font-size="14">Tomografia computadorizada</text>
-  </g>
-</svg>
