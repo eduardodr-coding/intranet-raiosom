@@ -1,0 +1,500 @@
+// Schema único da intranet (1 instância PostgreSQL 16).
+// Convenções: tabelas e colunas em snake_case no banco (@@map/@map), campos em camelCase no código.
+// Datas sempre timestamptz. Nada é apagado de verdade em users (desligar = status DISABLED).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+  runtime      = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Role {
+  FUNCIONARIO
+  SUPERIOR
+  ADMIN
+
+  @@map("role")
+}
+
+enum UserStatus {
+  ACTIVE   @map("active")
+  DISABLED @map("disabled")
+
+  @@map("user_status")
+}
+
+enum ThemePref {
+  LIGHT  @map("light")
+  DARK   @map("dark")
+  SYSTEM @map("system")
+
+  @@map("theme_pref")
+}
+
+enum Unidade {
+  GRAVATAI
+  CACHOEIRINHA
+
+  @@map("unidade")
+}
+
+enum PostCategoria {
+  COMUNICADO
+  CONTRATACAO
+  AGENDA
+  EVENTO
+
+  @@map("post_categoria")
+}
+
+enum ReactionTipo {
+  CURTIR
+  AMEI
+
+  @@map("reaction_tipo")
+}
+
+enum ConversationTipo {
+  DIRECT
+  GROUP
+
+  @@map("conversation_tipo")
+}
+
+enum GroupRole {
+  OWNER
+  MEMBER
+
+  @@map("group_role")
+}
+
+enum ConvenioStatus {
+  ATIVO
+  RENEGOCIACAO
+  SUSPENSO
+
+  @@map("convenio_status")
+}
+
+enum DiaSemana {
+  SEG
+  TER
+  QUA
+  QUI
+  SEX
+  SAB
+  DOM
+
+  @@map("dia_semana")
+}
+
+// ---------------------------------------------------------------------------
+// Pessoas e setores
+// ---------------------------------------------------------------------------
+
+model Setor {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  nome        String   @unique @db.VarChar(80)
+  /// Nome exibido quando alguém publica em nome do setor ("Equipe de TI").
+  nomePublico String?  @map("nome_publico") @db.VarChar(80)
+  /// Sigla curta para avatar e textos compactos ("TI", "RH").
+  sigla       String?  @db.VarChar(4)
+  /// Nulo = setor atende as duas unidades.
+  unidade     Unidade?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  users  User[]
+  ramais Ramal[]
+  posts  Post[]  @relation("PostSetorAutor")
+
+  @@map("setores")
+}
+
+model User {
+  id                 String     @id @default(uuid(7)) @db.Uuid
+  nome               String     @db.VarChar(120)
+  /// Nulo depois de anonimização (LGPD) ou quando a pessoa não tem e-mail.
+  email              String?    @unique @db.VarChar(160)
+  username           String     @unique @db.VarChar(64)
+  passwordHash       String     @map("password_hash")
+  role               Role       @default(FUNCIONARIO)
+  setorId            String?    @map("setor_id") @db.Uuid
+  cargo              String?    @db.VarChar(80)
+  telefoneInterno    String?    @map("telefone_interno") @db.VarChar(30)
+  avatarKey          String?    @map("avatar_key")
+  themePref          ThemePref  @default(SYSTEM) @map("theme_pref")
+  status             UserStatus @default(ACTIVE)
+  mustChangePassword Boolean    @default(true) @map("must_change_password")
+  lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  disabledAt         DateTime?  @map("disabled_at") @db.Timestamptz(3)
+  anonymizedAt       DateTime?  @map("anonymized_at") @db.Timestamptz(3)
+
+  setor Setor? @relation(fields: [setorId], references: [id], onDelete: SetNull)
+
+  posts               Post[]               @relation("PostAutor")
+  postReactions       PostReaction[]
+  postComments        PostComment[]        @relation("CommentAutor")
+  commentsHidden      PostComment[]        @relation("CommentHiddenBy")
+  postMentions        PostMention[]
+  bannersCreated      Banner[]
+  conversationsOwned  Conversation[]
+  memberships         ConversationMember[]
+  messages            Message[]            @relation("MessageAutor")
+  messagesPinned      Message[]            @relation("MessagePinnedBy")
+  conveniosUpdated    Convenio[]
+  sobreavisos         Sobreaviso[]
+  eventosCreated      Evento[]
+  auditEntries        AuditLog[]
+
+  @@index([setorId])
+  @@index([status])
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// Mural
+// ---------------------------------------------------------------------------
+
+model Post {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  authorId     String        @map("author_id") @db.Uuid
+  /// Preenchido quando o post aparece em nome do setor do autor.
+  setorAutorId String?       @map("setor_autor_id") @db.Uuid
+  categoria    PostCategoria
+  conteudo     String
+  publishedAt  DateTime      @default(now()) @map("published_at") @db.Timestamptz(3)
+  /// Obrigatório; no máximo published_at + POST_MAX_TTL_DAYS (validado na API).
+  expiresAt    DateTime      @map("expires_at") @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  author     User           @relation("PostAutor", fields: [authorId], references: [id])
+  setorAutor Setor?         @relation("PostSetorAutor", fields: [setorAutorId], references: [id], onDelete: SetNull)
+  media      PostMedia[]
+  reactions  PostReaction[]
+  comments   PostComment[]
+  mentions   PostMention[]
+
+  @@index([publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([categoria, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([expiresAt])
+  @@map("posts")
+}
+
+model PostMedia {
+  id        String @id @default(uuid(7)) @db.Uuid
+  postId    String @map("post_id") @db.Uuid
+  objectKey String @unique @map("object_key")
+  mime      String @db.VarChar(80)
+  width     Int
+  height    Int
+  ordem     Int    @default(0)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, ordem])
+  @@map("post_media")
+}
+
+/// Um usuário tem no máximo uma reação por post e pode trocar o tipo.
+model PostReaction {
+  postId    String       @map("post_id") @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  tipo      ReactionTipo
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([postId, userId])
+  @@index([postId, tipo])
+  @@map("post_reactions")
+}
+
+model PostComment {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  postId     String    @map("post_id") @db.Uuid
+  authorId   String    @map("author_id") @db.Uuid
+  conteudo   String
+  hiddenById String?   @map("hidden_by") @db.Uuid
+  hiddenAt   DateTime? @map("hidden_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  post     Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author   User  @relation("CommentAutor", fields: [authorId], references: [id])
+  hiddenBy User? @relation("CommentHiddenBy", fields: [hiddenById], references: [id])
+
+  @@index([postId, createdAt])
+  @@map("post_comments")
+}
+
+/// Pessoas citadas no post (ex.: "Novos colaboradores" com os cartões de cada pessoa).
+model PostMention {
+  postId String @map("post_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  ordem  Int    @default(0)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([postId, userId])
+  @@map("post_mentions")
+}
+
+model Banner {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  titulo      String   @db.VarChar(90)
+  subtitulo   String?  @db.VarChar(160)
+  /// Selo acima do título ("Novidade").
+  rotulo      String?  @db.VarChar(24)
+  ctaTexto    String?  @map("cta_texto") @db.VarChar(30)
+  imagemKey   String?  @map("imagem_key")
+  link        String?
+  ordem       Int      @default(0)
+  ativo       Boolean  @default(true)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+  createdById String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy User @relation(fields: [createdById], references: [id])
+
+  @@index([ativo, expiresAt])
+  @@map("banners")
+}
+
+// ---------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------
+
+model Conversation {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  tipo          ConversationTipo
+  /// Nulo em DIRECT.
+  nome          String?          @db.VarChar(80)
+  avatarKey     String?          @map("avatar_key")
+  /// DIRECT: "<menor uuid>:<maior uuid>", garante uma conversa por par de pessoas.
+  directKey     String?          @unique @map("direct_key") @db.VarChar(80)
+  createdById   String?          @map("created_by") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Desnormalizado para ordenar a lista de conversas sem subquery.
+  lastMessageAt DateTime?        @map("last_message_at") @db.Timestamptz(3)
+
+  createdBy User?                @relation(fields: [createdById], references: [id])
+  members   ConversationMember[]
+  messages  Message[]
+
+  @@index([lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+model ConversationMember {
+  conversationId String    @map("conversation_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  roleNoGrupo    GroupRole @default(MEMBER) @map("role_no_grupo")
+  joinedAt       DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
+  /// Não lidas = mensagens com created_at > last_read_at.
+  lastReadAt     DateTime? @map("last_read_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id])
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_members")
+}
+
+model Message {
+  id             BigInt    @id @default(autoincrement())
+  conversationId String    @map("conversation_id") @db.Uuid
+  authorId       String    @map("author_id") @db.Uuid
+  /// Id temporário do cliente; evita duplicar no reenvio após reconexão.
+  clientId       String?   @map("client_id") @db.Uuid
+  /// Pode ser nulo quando a mensagem só tem anexo.
+  conteudo       String?
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  editedAt       DateTime? @map("edited_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+  pinnedAt       DateTime? @map("pinned_at") @db.Timestamptz(3)
+  pinnedById     String?   @map("pinned_by") @db.Uuid
+
+  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User                @relation("MessageAutor", fields: [authorId], references: [id])
+  pinnedBy     User?               @relation("MessagePinnedBy", fields: [pinnedById], references: [id])
+  attachments  MessageAttachment[]
+
+  @@unique([authorId, clientId])
+  @@index([conversationId, createdAt(sort: Desc), id(sort: Desc)])
+  /// Usado pelo job de retenção (created_at < now() - CHAT_RETENTION_DAYS).
+  @@index([createdAt])
+  @@map("messages")
+}
+
+model MessageAttachment {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  messageId    BigInt   @map("message_id")
+  objectKey    String   @unique @map("object_key")
+  thumbKey     String?  @map("thumb_key")
+  nomeOriginal String   @map("nome_original") @db.VarChar(255)
+  mime         String   @db.VarChar(120)
+  tamanhoBytes Int      @map("tamanho_bytes")
+  width        Int?
+  height       Int?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@map("message_attachments")
+}
+
+// ---------------------------------------------------------------------------
+// Diretório
+// ---------------------------------------------------------------------------
+
+model Convenio {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  nome             String         @unique @db.VarChar(120)
+  sigla            String         @db.VarChar(4)
+  status           ConvenioStatus @default(ATIVO)
+  examesCobertos   String         @map("exames_cobertos") @db.VarChar(300)
+  regraAutorizacao String         @map("regra_autorizacao") @db.VarChar(300)
+  observacoes      String?
+  updatedById      String?        @map("updated_by") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  updatedBy User? @relation(fields: [updatedById], references: [id])
+
+  @@map("convenios")
+}
+
+model Medico {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  nome            String      @db.VarChar(120)
+  crm             String      @db.VarChar(30)
+  especialidade   String      @db.VarChar(80)
+  unidades        Unidade[]
+  diasAtendimento DiaSemana[] @map("dias_atendimento")
+  fotoKey         String?     @map("foto_key")
+  ativo           Boolean     @default(true)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([especialidade])
+  @@map("medicos")
+}
+
+model Ramal {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  setorId    String  @map("setor_id") @db.Uuid
+  numero     String  @db.VarChar(10)
+  unidade    Unidade
+  observacao String? @db.VarChar(200)
+  /// Aparece em "Ramais mais usados" na home.
+  destaque   Boolean @default(false)
+  ordem      Int     @default(0)
+
+  setor Setor @relation(fields: [setorId], references: [id])
+
+  @@unique([numero, unidade])
+  @@index([setorId])
+  @@map("ramais")
+}
+
+model CelularInterno {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  descricao String   @db.VarChar(80)
+  numero    String   @db.VarChar(20)
+  unidade   Unidade?
+  /// Aparece no card "Celulares internos" da home.
+  destaque  Boolean  @default(false)
+  ordem     Int      @default(0)
+
+  @@map("celulares_internos")
+}
+
+/// A home mostra quem está vigente agora (inicio <= now() < fim).
+model Sobreaviso {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  /// Linha abaixo do nome ("TI · Sobreaviso", "Gestor de TI").
+  rotulo     String?  @db.VarChar(60)
+  telefone   String   @db.VarChar(20)
+  inicio     DateTime @db.Timestamptz(3)
+  fim        DateTime @db.Timestamptz(3)
+  observacao String?  @db.VarChar(300)
+  ordem      Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([inicio, fim])
+  @@map("sobreaviso")
+}
+
+/// Links externos com chave fixa (webmail, pacs, chamados, nc, etica). URL editável pelo painel.
+model ExternalLink {
+  chave       String  @id @db.VarChar(32)
+  titulo      String  @db.VarChar(60)
+  /// Versão curta para os atalhos da home ("Chamados TI").
+  tituloCurto String? @map("titulo_curto") @db.VarChar(30)
+  /// Linha de apoio nos atalhos da home ("E-mail corporativo").
+  resumo      String? @db.VarChar(60)
+  descricao   String? @db.VarChar(200)
+  url         String  @default("")
+  icone       String? @db.VarChar(3)
+  ordem       Int     @default(0)
+  /// Aparece no menu principal com seta (Webmail, PACS).
+  noMenu      Boolean @default(false) @map("no_menu")
+
+  @@map("external_links")
+}
+
+model Evento {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  titulo      String   @db.VarChar(120)
+  local       String?  @db.VarChar(80)
+  dataHora    DateTime @map("data_hora") @db.Timestamptz(3)
+  createdById String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  createdBy User? @relation(fields: [createdById], references: [id])
+
+  @@index([dataHora])
+  @@map("eventos")
+}
+
+// ---------------------------------------------------------------------------
+// Auditoria (retenção de 1 ano)
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    String?  @map("actor_id") @db.Uuid
+  acao       String   @db.VarChar(60)
+  entidade   String   @db.VarChar(60)
+  entidadeId String?  @map("entidade_id") @db.VarChar(64)
+  antes      Json?
+  depois     Json?
+  ip         String?  @db.Inet
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([createdAt])
+  @@index([entidade, entidadeId])
+  @@index([actorId, createdAt])
+  @@map("audit_log")
+}
