@@ -1,67 +1,60 @@
 import type { ExternalLinkDTO } from '@intranet/shared';
+import { FileCheck2, type LucideIcon, Phone, Stethoscope } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { SectionTitle } from '@/components/brand/decor';
 import { IconTile } from '@/components/ui/icon-tile';
 import { cn } from '@/lib/cn';
+import { iconeDoLink } from '@/lib/icones';
 
 interface Atalho {
   chave: string;
-  sigla: string;
   titulo: string;
-  tituloCurto: string;
   resumo: string | null;
+  Icone: LucideIcon;
   tone: 'accent' | 'primary';
   href: string | null;
   externo: boolean;
 }
 
-// Páginas internas no fim da grade, como no Figma.
 const INTERNOS: Atalho[] = [
   {
     chave: 'convenios',
-    sigla: 'CV',
     titulo: 'Convênios',
-    tituloCurto: 'Convênios',
-    resumo: null,
+    resumo: 'Cobertura e autorização',
+    Icone: FileCheck2,
     tone: 'primary',
     href: '/convenios',
     externo: false,
   },
   {
     chave: 'corpo-clinico',
-    sigla: 'CC',
     titulo: 'Corpo Clínico',
-    tituloCurto: 'Corpo Clínico',
-    resumo: 'Médicos',
+    resumo: 'Médicos e escalas',
+    Icone: Stethoscope,
     tone: 'primary',
     href: '/corpo-clinico',
     externo: false,
   },
   {
     chave: 'ramais',
-    sigla: 'RC',
     titulo: 'Ramais e Contatos',
-    tituloCurto: 'Ramais',
-    resumo: null,
+    resumo: 'Setores e celulares',
+    Icone: Phone,
     tone: 'primary',
     href: '/ramais',
     externo: false,
   },
 ];
 
-function AtalhoLink({
-  a,
-  className,
-  children,
-}: {
-  a: Atalho;
-  className: string;
-  children: ReactNode;
-}) {
+const linha =
+  'group relative flex h-full items-center gap-3 overflow-hidden rounded-card border border-border bg-surface px-3.5 py-3 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-text/25 lg:gap-3.5 lg:px-4 lg:py-3.5';
+
+function Destino({ a, children }: { a: Atalho; children: ReactNode }) {
   if (!a.href) {
     return (
       <span
-        className={cn(className, 'cursor-not-allowed opacity-60')}
+        className={cn(linha, 'cursor-not-allowed opacity-55')}
         title="Link ainda não configurado no painel"
       >
         {children}
@@ -70,27 +63,27 @@ function AtalhoLink({
   }
   if (a.externo) {
     return (
-      <a href={a.href} target="_blank" rel="noopener noreferrer" className={className}>
+      <a href={a.href} target="_blank" rel="noopener noreferrer" className={linha}>
         {children}
         <span className="sr-only"> (abre em nova aba)</span>
       </a>
     );
   }
   return (
-    <Link href={a.href} className={className}>
+    <Link href={a.href} className={linha}>
       {children}
     </Link>
   );
 }
 
+/** Atalhos: sistemas externos (verde-água) e páginas internas (azul), em linhas com ícone. */
 export function QuickAccess({ links }: { links: ExternalLinkDTO[] }) {
   const atalhos: Atalho[] = [
     ...links.map((l) => ({
       chave: l.chave,
-      sigla: l.icone ?? l.titulo.slice(0, 2).toUpperCase(),
       titulo: l.tituloCurto,
-      tituloCurto: l.tituloCurto,
       resumo: l.resumo,
+      Icone: iconeDoLink(l.chave),
       tone: 'accent' as const,
       href: l.url || null,
       externo: true,
@@ -99,47 +92,36 @@ export function QuickAccess({ links }: { links: ExternalLinkDTO[] }) {
   ];
 
   return (
-    <section aria-labelledby="acesso-rapido" className="flex flex-col gap-3 lg:gap-3.5">
-      <h2 id="acesso-rapido" className="text-[17px] font-bold text-text lg:text-[20px]">
-        Acesso rápido
-      </h2>
-
-      {/* Mobile: blocos compactos 4 por linha */}
-      <ul className="grid grid-cols-4 gap-x-2 gap-y-3.5 lg:hidden">
-        {atalhos.map((a) => (
-          <li key={a.chave}>
-            <AtalhoLink a={a} className="flex flex-col items-center gap-1.5">
-              <IconTile
-                sigla={a.sigla}
-                tone={a.tone}
-                className="size-[52px] rounded-[15px] text-[17px]"
-              />
-              <span className="line-clamp-2 w-full text-center text-[11px] leading-[normal] font-medium break-words text-text">
-                {a.tituloCurto}
+    <section aria-labelledby="atalhos" className="flex flex-col gap-4">
+      <SectionTitle indice="01" titulo="Atalhos" id="atalhos" />
+      <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
+        {atalhos.map((a, i) => (
+          <li
+            key={a.chave}
+            className="animate-rise"
+            style={{ animationDelay: `${120 + i * 45}ms` }}
+          >
+            <Destino a={a}>
+              <IconTile tone={a.tone} className="size-9 lg:size-10">
+                <a.Icone size={18} strokeWidth={1.8} />
+              </IconTile>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="truncate text-[13.5px] font-semibold text-text lg:text-[14.5px]">
+                  {a.titulo}
+                </span>
+                {a.resumo ? (
+                  <span className="hidden truncate text-[12px] text-muted lg:block">
+                    {a.resumo}
+                  </span>
+                ) : null}
               </span>
-            </AtalhoLink>
-          </li>
-        ))}
-      </ul>
-
-      {/* Desktop: cards 202px, 4 por linha */}
-      <ul className="hidden grid-cols-4 gap-4 lg:grid">
-        {atalhos.map((a) => (
-          <li key={a.chave}>
-            <AtalhoLink
-              a={a}
-              className="flex h-full flex-col items-start gap-3 rounded-card border border-border bg-surface p-[18px] transition-colors hover:border-primary"
-            >
-              <IconTile
-                sigla={a.sigla}
-                tone={a.tone}
-                className="size-11 rounded-card text-[14px]"
-              />
-              <span className="flex flex-col gap-[3px] leading-[normal]">
-                <span className="text-[15px] font-semibold text-text">{a.titulo}</span>
-                {a.resumo ? <span className="text-[12px] text-muted">{a.resumo}</span> : null}
+              <span
+                aria-hidden
+                className="hidden text-[15px] text-muted transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-text lg:inline"
+              >
+                {a.externo ? '↗' : '→'}
               </span>
-            </AtalhoLink>
+            </Destino>
           </li>
         ))}
       </ul>

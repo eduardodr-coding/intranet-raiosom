@@ -58,7 +58,9 @@ export function ConversationList({
     >
       <div className="flex flex-col gap-3.5 px-4 pt-3.5 pb-2 lg:px-5 lg:pt-[22px] lg:pb-3">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-[24px] leading-[normal] font-bold text-text lg:text-[22px]">Chat</h1>
+          <h1 className="font-display text-[26px] font-semibold tracking-[-0.02em] text-text lg:text-[24px]">
+            Chat
+          </h1>
           <div className="flex items-center gap-2.5">
             <Button variant="soft" size="sm" onClick={() => setNova(true)}>
               + Nova<span className="hidden lg:inline">conversa</span>
@@ -80,7 +82,7 @@ export function ConversationList({
           className={inputClasses}
         />
       </div>
-      <p className="hidden px-5 py-2 text-[11px] font-semibold tracking-[0.88px] text-muted lg:block">
+      <p className="hidden px-5 py-2 font-mono text-[10.5px] tracking-[0.14em] text-muted lg:block">
         RECENTES
       </p>
 
@@ -101,7 +103,7 @@ export function ConversationList({
                   aria-current={ativa ? 'page' : undefined}
                   className={cn(
                     'flex items-center gap-3 border-b border-border px-4 py-3 transition-colors hover:bg-bg lg:border-b-0 lg:px-5',
-                    ativa && 'lg:bg-primary-soft lg:hover:bg-primary-soft',
+                    ativa && 'lg:bg-bg lg:shadow-[inset_3px_0_0_var(--accent)]',
                   )}
                 >
                   <Avatar
@@ -128,7 +130,7 @@ export function ConversationList({
                     </span>
                   </div>
                   {c.naoLidas > 0 ? (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-on-primary">
+                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-[10.5px] font-semibold text-rail">
                       {c.naoLidas}
                       <span className="sr-only"> não lidas</span>
                     </span>

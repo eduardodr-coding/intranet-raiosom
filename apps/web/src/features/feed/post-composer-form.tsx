@@ -105,7 +105,9 @@ export function PostComposerForm({
           className="flex flex-col gap-[18px] p-4 lg:gap-5 lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-7"
         >
           <div className="hidden items-center justify-between lg:flex">
-            <h1 className="text-[22px] font-bold text-text">Criar publicação</h1>
+            <h1 className="font-display text-[26px] font-semibold tracking-[-0.02em] text-text">
+              Criar publicação
+            </h1>
             <Link
               href="/"
               aria-label="Fechar e voltar ao início"

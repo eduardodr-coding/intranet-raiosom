@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Container } from '@/components/layout/container';
 import { ButtonLink } from '@/components/ui/button';
-import { PostCard } from '@/features/feed/post-card';
+import { PostCard, Timeline } from '@/features/feed/post-card';
 import { getFeed } from '@/lib/data';
 import { getSession } from '@/lib/session';
 
@@ -20,7 +20,9 @@ export default async function Publicacao({ params }: { params: Promise<{ id: str
         <span aria-hidden>←</span> Voltar ao mural
       </ButtonLink>
       <h1 className="sr-only">Publicação de {post.autor.nome}</h1>
-      <PostCard post={post} logado={!!user} />
+      <Timeline>
+        <PostCard post={post} logado={!!user} />
+      </Timeline>
     </Container>
   );
 }

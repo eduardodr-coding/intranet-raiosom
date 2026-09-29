@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { inputClasses, TextField } from '@/components/ui/field';
 import { IconTile } from '@/components/ui/icon-tile';
-import { STATUS_TOM } from '../directory/convenio-card';
+import { STATUS_TOM } from '../directory/convenio-row';
 import { AdminHeader, AvisoDemo, selectClasses, Tabela, Td, Th } from './admin-ui';
 
 type Edicao = { novo: true } | { novo: false; c: ConvenioDTO };

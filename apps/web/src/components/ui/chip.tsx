@@ -2,16 +2,17 @@ import Link from 'next/link';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
+/**
+ * Filtros como controle segmentado (não pílulas soltas): um trilho único com a opção
+ * ativa preenchida. Links com o filtro na URL, funciona sem JS.
+ */
 export function chipClasses(ativo: boolean): string {
   return cn(
-    'inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-[12px] leading-[normal] font-medium whitespace-nowrap transition-colors lg:px-3.5 lg:py-[7px] lg:text-[13px]',
-    ativo
-      ? 'bg-primary text-on-primary'
-      : 'border border-border bg-surface text-muted hover:border-primary hover:text-primary-ink',
+    'inline-flex h-8 shrink-0 items-center rounded-[4px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-200',
+    ativo ? 'bg-rail text-on-primary shadow-sm' : 'text-muted hover:bg-bg hover:text-text',
   );
 }
 
-/** Chip de filtro como link: funciona sem JS e o filtro fica na URL. */
 export function ChipLink({
   ativo,
   className,
@@ -27,12 +28,11 @@ export function ChipLink({
   );
 }
 
-/** Linha de chips que rola na horizontal no mobile. */
 export function ChipRow({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        '-mx-4 scrollbar-none flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0',
+        'scrollbar-none flex max-w-full gap-0.5 overflow-x-auto rounded-control border border-border bg-surface p-1',
         className,
       )}
       {...props}

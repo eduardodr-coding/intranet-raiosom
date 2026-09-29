@@ -15,24 +15,11 @@ describe('tokens de tema', () => {
     });
   }
 
-  it('o modo claro preserva os valores do Figma', () => {
+  it('mantém as cores da marca Raio Som', () => {
     expect(THEMES.light).toMatchObject({
       primary: '#0B4F9C',
       'primary-dark': '#083A74',
-      'primary-soft': '#E8F0FA',
       accent: '#12A5A0',
-      'accent-soft': '#E2F5F4',
-      bg: '#F3F5F8',
-      surface: '#FFFFFF',
-      text: '#111C2D',
-      muted: '#5D6B7E',
-      border: '#DFE5EC',
-      success: '#1E8E4F',
-      'success-soft': '#E3F4EA',
-      warning: '#A86A12',
-      'warning-soft': '#FBF1DE',
-      danger: '#C0392B',
-      'danger-soft': '#FBE7E5',
       rail: '#0B2240',
     });
   });

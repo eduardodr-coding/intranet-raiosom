@@ -1,53 +1,47 @@
 'use client';
 
-import type { ExternalLinkDTO } from '@intranet/shared';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import { isActive, MENU_PRINCIPAL } from '@/lib/nav';
 
-const item =
-  'inline-flex items-center px-[18px] py-[15px] text-[15px] leading-[normal] text-on-primary transition-colors hover:bg-primary-dark';
-
-/** Barra azul do desktop. Webmail e PACS vêm de external_links (no_menu = true). */
-export function MainMenu({ externos }: { externos: ExternalLinkDTO[] }) {
+/**
+ * Navegação principal dentro da faixa escura. O item ativo ganha a linha verde-água
+ * na base do cabeçalho; os outros mostram a linha crescendo no hover.
+ */
+export function MainMenu({ className }: { className?: string }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Principal" className="bg-primary">
-      <div className="mx-auto w-full max-w-[1248px] px-6">
-        <ul className="-mx-[18px] flex">
-          {MENU_PRINCIPAL.map((m) => {
-            const ativo = isActive(pathname, m.href);
-            return (
-              <li key={m.href}>
-                <Link
-                  href={m.href}
-                  aria-current={ativo ? 'page' : undefined}
-                  className={cn(item, ativo ? 'bg-primary-dark font-semibold' : 'font-medium')}
-                >
-                  {m.label}
-                </Link>
-              </li>
-            );
-          })}
-          {externos
-            .filter((l) => l.noMenu && l.url)
-            .map((l) => (
-              <li key={l.chave}>
-                <a
-                  href={l.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(item, 'font-medium')}
-                >
-                  {l.titulo}
-                  <span aria-hidden>&nbsp;↗</span>
-                  <span className="sr-only"> (abre em nova aba)</span>
-                </a>
-              </li>
-            ))}
-        </ul>
-      </div>
+    <nav aria-label="Principal" className={cn('h-full', className)}>
+      <ul className="flex h-full items-stretch">
+        {MENU_PRINCIPAL.map((m) => {
+          const ativo = isActive(pathname, m.href);
+          return (
+            <li key={m.href} className="h-full">
+              <Link
+                href={m.href}
+                aria-current={ativo ? 'page' : undefined}
+                className={cn(
+                  'group relative flex h-full items-center px-3 text-[14px] font-medium whitespace-nowrap transition-colors duration-200 2xl:px-4',
+                  ativo ? 'text-on-primary' : 'text-on-primary/65 hover:text-on-primary',
+                )}
+              >
+                <span className="xl:hidden">{m.curto}</span>
+                <span className="hidden xl:inline">{m.label}</span>
+                <span
+                  aria-hidden
+                  className={cn(
+                    'absolute inset-x-3 bottom-0 h-[2px] origin-left bg-accent transition-transform duration-300 ease-out 2xl:inset-x-4',
+                    ativo
+                      ? 'scale-x-100'
+                      : 'scale-x-0 group-hover:scale-x-100 group-hover:bg-on-primary/40',
+                  )}
+                />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }

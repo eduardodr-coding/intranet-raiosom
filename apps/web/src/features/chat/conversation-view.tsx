@@ -179,7 +179,7 @@ export function ConversationView({
           className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-3.5 py-4 lg:gap-[18px] lg:px-8 lg:py-6"
           aria-live="polite"
         >
-          <p className="text-center text-[11px] text-muted lg:text-[12px]">
+          <p className="mx-auto max-w-sm text-center font-mono text-[10.5px] leading-relaxed tracking-[0.04em] text-muted">
             Mensagens e anexos com mais de {Math.round(retencaoDias / 30)} meses são apagados
             automaticamente.
           </p>
@@ -190,16 +190,18 @@ export function ConversationView({
             return (
               <Fragment key={m.clientId ?? m.id}>
                 {novoDia ? (
-                  <div className="flex justify-center">
-                    <span className="rounded-full border border-border bg-surface px-2.5 py-[3px] text-[11px] font-semibold text-muted lg:px-3 lg:py-1 lg:text-[12px]">
+                  <div className="flex items-center gap-3">
+                    <span aria-hidden className="h-px flex-1 bg-border" />
+                    <span className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
                       {formatSeparadorDia(m.createdAt)}
                     </span>
+                    <span aria-hidden className="h-px flex-1 bg-border" />
                   </div>
                 ) : null}
                 {minha ? (
-                  <div className="flex justify-end">
+                  <div className="flex animate-rise justify-end [animation-duration:0.35s]">
                     <div className="flex max-w-[80%] flex-col items-end gap-1 lg:max-w-[472px]">
-                      <span className="flex items-center gap-1 text-[11px] text-muted lg:text-[12px]">
+                      <span className="flex items-center gap-1 font-mono text-[10.5px] text-muted">
                         <time dateTime={m.createdAt}>{formatHora(m.createdAt)}</time>
                         {m.status === 'enviando' ? (
                           <Check size={13} aria-label="Enviando" className="opacity-50" />
@@ -211,7 +213,7 @@ export function ConversationView({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex max-w-[85%] items-start gap-2 lg:max-w-[520px] lg:gap-3">
+                  <div className="flex max-w-[85%] animate-rise items-start gap-2 [animation-duration:0.35s] lg:max-w-[520px] lg:gap-3">
                     <Avatar
                       nome={m.autor.nome}
                       sizeClassName="size-[30px] text-[11px] lg:size-9 lg:text-[13px]"
@@ -221,10 +223,7 @@ export function ConversationView({
                         <span className="text-[12px] font-semibold text-text lg:text-[13px]">
                           {m.autor.nome}
                         </span>
-                        <time
-                          dateTime={m.createdAt}
-                          className="text-[11px] text-muted lg:text-[12px]"
-                        >
+                        <time dateTime={m.createdAt} className="font-mono text-[10.5px] text-muted">
                           {formatHora(m.createdAt)}
                         </time>
                       </span>
@@ -352,19 +351,21 @@ function Bolha({ m, minha = false }: { m: Local; minha?: boolean }) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 rounded-card px-3.5 py-2.5 text-[14px] leading-5 text-text lg:px-4 lg:py-3 lg:leading-[21px]',
-        minha ? 'bg-primary-soft' : 'border border-border bg-surface',
+        'flex flex-col gap-2 rounded-[10px] px-3.5 py-2.5 text-[14px] leading-5 lg:px-4 lg:py-3 lg:leading-[21px]',
+        minha
+          ? 'rounded-tr-[2px] bg-primary text-on-primary'
+          : 'rounded-tl-[2px] border border-border bg-surface text-text',
       )}
     >
       {m.deletedAt ? (
-        <span className="text-muted italic">Mensagem apagada</span>
+        <span className="italic opacity-70">Mensagem apagada</span>
       ) : m.conteudo ? (
         <p className="break-words whitespace-pre-line">{m.conteudo}</p>
       ) : null}
       {m.arquivos?.map((a, i) => (
         <span
           key={i}
-          className="flex items-center gap-2 rounded-control border border-border bg-surface px-2.5 py-2 text-[13px]"
+          className="flex items-center gap-2 rounded-[4px] border border-border bg-surface px-2.5 py-2 text-[13px] text-text"
         >
           <FileText size={16} aria-hidden className="text-primary-ink" />
           <span className="max-w-[200px] truncate">{a.nome}</span>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { CardTitle } from '@/components/ui/card';
+import { PanelHeader } from '@/components/ui/card';
+import { CopyNumber } from '@/components/ui/copy-number';
 import { Phone } from '@/components/ui/phone';
 import { cn } from '@/lib/cn';
 
@@ -7,26 +8,24 @@ export interface ContatoItem {
   id: string;
   rotulo: string;
   valor: string;
-  /** Telefone vira link tel:; ramal fica como texto. */
+  /** Telefone vira link tel:; ramal copia ao clicar. */
   telefone?: boolean;
+  detalhe?: string;
 }
 
-/**
- * Lista rótulo/valor com divisórias (Celulares internos, Ramais mais usados).
- * `denso` = versão da lateral da home (13px); sem ele = página Ramais (14px).
- */
+/** Lista no formato de catálogo telefônico: rótulo ........ número (mono). */
 export function ContactListCard({
   titulo,
+  apoio,
   itens,
   rodape,
-  denso = false,
   vazio = 'Nada cadastrado ainda.',
   className,
 }: {
   titulo: string;
+  apoio?: string;
   itens: ContatoItem[];
   rodape?: { href: string; label: string };
-  denso?: boolean;
   vazio?: string;
   className?: string;
 }) {
@@ -34,39 +33,37 @@ export function ContactListCard({
   return (
     <section
       aria-labelledby={id}
-      className={cn(
-        'flex flex-col rounded-card border border-border bg-surface p-4 lg:gap-1.5 lg:p-5',
-        className,
-      )}
+      className={cn('flex flex-col rounded-card border border-border bg-surface', className)}
     >
-      <CardTitle id={id}>{titulo}</CardTitle>
+      <PanelHeader
+        titulo={titulo}
+        id={id}
+        apoio={apoio ?? (itens.length ? String(itens.length).padStart(2, '0') : undefined)}
+      />
       {itens.length === 0 ? (
-        <p className="py-2 text-[13px] text-muted">{vazio}</p>
+        <p className="px-4 py-5 text-[13px] text-muted lg:px-5">{vazio}</p>
       ) : (
-        <ul>
-          {itens.map((i) => (
+        <ul className="px-4 py-2 lg:px-5">
+          {itens.map((i, n) => (
             <li
               key={i.id}
-              className={cn(
-                'flex items-center justify-between gap-3 border-b border-border leading-[normal]',
-                denso ? 'py-2 text-[13px]' : 'py-2.5 text-[14px] lg:py-[9px]',
-              )}
+              className="flex animate-rise items-baseline gap-2 py-[7px] text-[13.5px]"
+              style={{ animationDelay: `${n * 40}ms` }}
             >
-              <span
-                className={cn('min-w-0 truncate text-text', !denso && 'font-medium lg:font-normal')}
-              >
+              <span className="min-w-0 truncate text-text">
                 {i.rotulo}
+                {i.detalhe ? (
+                  <span className="ml-1.5 text-[12px] text-muted">{i.detalhe}</span>
+                ) : null}
               </span>
+              <span aria-hidden className="leader" />
               {i.telefone ? (
                 <Phone
                   numero={i.valor}
-                  className={cn(
-                    'shrink-0 whitespace-nowrap',
-                    denso ? 'font-semibold' : 'font-bold lg:font-semibold',
-                  )}
+                  className="shrink-0 font-mono text-[12.5px] font-medium whitespace-nowrap tabular-nums"
                 />
               ) : (
-                <span className="shrink-0 font-semibold text-primary-ink">{i.valor}</span>
+                <CopyNumber numero={i.valor} className="shrink-0 text-[14px]" />
               )}
             </li>
           ))}
@@ -75,9 +72,12 @@ export function ContactListCard({
       {rodape ? (
         <Link
           href={rodape.href}
-          className="pt-1.5 text-[13px] leading-[normal] font-semibold text-primary-ink hover:underline lg:pt-0"
+          className="group mt-auto flex items-center justify-between border-t border-border px-4 py-3 text-[13px] font-medium text-muted transition-colors hover:text-text lg:px-5"
         >
-          {rodape.label} <span aria-hidden>→</span>
+          {rodape.label}
+          <span aria-hidden className="transition-transform group-hover:translate-x-1">
+            →
+          </span>
         </Link>
       ) : null}
     </section>

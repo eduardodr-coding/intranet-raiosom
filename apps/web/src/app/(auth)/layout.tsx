@@ -1,41 +1,53 @@
 import type { ReactNode } from 'react';
+import { Sonar } from '@/components/brand/sonar';
 import { Logo } from '@/components/layout/logo';
 
 const DESTAQUES = [
-  'Chat interno entre setores e unidades',
-  'Publicações de gestores, supervisores e TI',
-  'PACS, Webmail e chamados a um clique',
-];
+  ['01', 'Chat entre setores e unidades'],
+  ['02', 'Comunicados da gestão e da TI'],
+  ['03', 'PACS, Webmail e chamados a um clique'],
+] as const;
 
-/** Login e troca de senha (Figma D/Login: painel azul de 640px + formulário; M/Login: só o formulário). */
+/** Login e troca de senha: painel escuro com as ondas da marca + formulário. */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh bg-surface">
-      <aside className="hidden w-[640px] shrink-0 flex-col justify-between bg-primary p-16 lg:flex">
-        <Logo sobrePrimary />
-        <div className="flex flex-col gap-5">
-          <p className="max-w-[480px] text-[40px] leading-[48px] font-bold text-on-primary">
-            Tudo da Raio Som em um só lugar.
+      <aside className="relative hidden w-[46%] max-w-[680px] shrink-0 flex-col justify-between overflow-hidden bg-rail p-14 text-on-primary lg:flex">
+        <div aria-hidden className="absolute inset-0 bg-film-grid" />
+        <Sonar className="-bottom-72 -left-72 size-[880px] text-on-primary" aneis={4} />
+        <span
+          aria-hidden
+          className="absolute inset-y-0 w-24 animate-scan bg-linear-to-r from-transparent via-accent/15 to-transparent"
+        />
+        <Logo sobreEscuro animada className="relative" />
+        <div className="relative flex flex-col gap-8">
+          <p className="max-w-md animate-rise font-display text-[48px] leading-[0.98] font-semibold tracking-[-0.035em]">
+            A clínica inteira,
+            <br />
+            <span className="text-accent">na mesma tela.</span>
           </p>
-          <p className="max-w-[460px] text-[18px] leading-[27px] text-on-primary">
-            Comunicação interna, chat entre setores e acesso rápido aos sistemas da clínica.
-          </p>
-          <ul className="flex flex-col gap-3 pt-2">
-            {DESTAQUES.map((d) => (
-              <li key={d} className="flex items-center gap-3 text-[16px] text-on-primary">
-                <span aria-hidden className="size-2 rounded-full bg-accent" />
-                {d}
+          <ol className="flex flex-col gap-3">
+            {DESTAQUES.map(([n, t], i) => (
+              <li
+                key={n}
+                className="flex animate-rise items-baseline gap-4 border-t border-on-primary/10 pt-3 text-[15px] text-on-primary/80"
+                style={{ animationDelay: `${150 + i * 90}ms` }}
+              >
+                <span className="font-mono text-[11px] text-accent">{n}</span>
+                {t}
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
-        <p className="text-[13px] text-on-primary">Uso interno · Centro Clínico Raio Som</p>
+        <p className="relative font-mono text-[11px] tracking-[0.14em] text-on-primary/50 uppercase">
+          Uso interno · Centro Clínico Raio Som
+        </p>
       </aside>
       <main
         id="conteudo"
-        className="flex flex-1 flex-col justify-center px-6 py-10 lg:items-center lg:px-10"
+        className="flex flex-1 flex-col justify-center px-6 py-10 lg:items-center lg:px-12"
       >
-        <div className="flex w-full flex-col gap-[22px] lg:w-[400px] lg:gap-5">
+        <div className="flex w-full animate-rise flex-col gap-6 lg:w-[400px]">
           <Logo compacto className="self-start lg:hidden" />
           {children}
         </div>

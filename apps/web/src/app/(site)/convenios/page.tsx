@@ -6,12 +6,12 @@ import {
 } from '@intranet/shared';
 import { FileSearch } from 'lucide-react';
 import { Container } from '@/components/layout/container';
-import { ButtonLink } from '@/components/ui/button';
+import { ButtonLink, Seta } from '@/components/ui/button';
 import { ChipLink, ChipRow } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SearchForm } from '@/components/ui/field';
 import { PageHeader } from '@/components/ui/page-header';
-import { ConvenioCard } from '@/features/directory/convenio-card';
+import { ConvenioList } from '@/features/directory/convenio-row';
 import { getConvenios } from '@/lib/data';
 import { getSession } from '@/lib/session';
 import { comParams, textoParam } from '@/lib/url';
@@ -31,76 +31,76 @@ export default async function Convenios({
   const q = textoParam(sp.q);
   const [user, convenios] = await Promise.all([getSession(), getConvenios({ status, q })]);
   const podeCadastrar = can(user?.role, 'directory:write');
+  const filtrando = Boolean(q || status);
 
   return (
-    <Container>
+    <>
       <PageHeader
         titulo="Convênios"
-        descricao="Convênios aceitos, exames cobertos e regras de autorização."
-        descricaoCurta="Exames cobertos e regras de autorização."
+        descricao="Quais exames cada convênio cobre e como autorizar antes de agendar."
+        descricaoCurta="Cobertura e regras de autorização."
+        lateral={convenios.length ? `${convenios.length} convênios` : undefined}
         acao={
           podeCadastrar ? (
-            <>
-              <ButtonLink
-                href="/admin/convenios?novo=1"
-                variant="soft"
-                className="w-full lg:hidden"
-              >
-                + Cadastrar convênio
-              </ButtonLink>
-              <ButtonLink href="/admin/convenios?novo=1" className="hidden lg:inline-flex">
-                + Cadastrar convênio
-              </ButtonLink>
-            </>
+            <ButtonLink href="/admin/convenios?novo=1" variant="accent">
+              Cadastrar convênio <Seta />
+            </ButtonLink>
           ) : null
         }
       />
-
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-3">
-        <SearchForm
-          action="/convenios"
-          label="Buscar convênio"
-          placeholder="Buscar convênio"
-          defaultValue={q}
-          hidden={{ status }}
-          className="lg:w-[360px]"
-        />
-        <ChipRow aria-label="Filtrar por situação">
-          <ChipLink href={comParams('/convenios', { q })} ativo={!status}>
-            Todos
-          </ChipLink>
-          {CONVENIO_STATUS.map((s) => (
-            <ChipLink key={s} href={comParams('/convenios', { status: s, q })} ativo={status === s}>
-              {CONVENIO_STATUS_FILTRO_LABEL[s]}
+      <Container>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <SearchForm
+            action="/convenios"
+            label="Buscar convênio"
+            placeholder="Buscar por nome, sigla ou exame"
+            defaultValue={q}
+            hidden={{ status }}
+            className="lg:w-[360px]"
+          />
+          <ChipRow aria-label="Filtrar por situação" className="self-start">
+            <ChipLink href={comParams('/convenios', { q })} ativo={!status}>
+              Todos
             </ChipLink>
-          ))}
-        </ChipRow>
-      </div>
-
-      {convenios.length === 0 ? (
-        <EmptyState
-          icone={<FileSearch size={22} aria-hidden />}
-          titulo={q || status ? 'Nenhum convênio encontrado' : 'Nenhum convênio cadastrado'}
-          descricao={
-            q || status
-              ? 'Confira a grafia ou limpe os filtros.'
-              : 'Os convênios cadastrados no painel aparecem aqui.'
-          }
-          acao={
-            q || status ? (
-              <ButtonLink href="/convenios" variant="soft">
-                Limpar filtros
-              </ButtonLink>
-            ) : null
-          }
-        />
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
-          {convenios.map((c) => (
-            <ConvenioCard key={c.id} c={c} />
-          ))}
+            {CONVENIO_STATUS.map((s) => (
+              <ChipLink
+                key={s}
+                href={comParams('/convenios', { status: s, q })}
+                ativo={status === s}
+              >
+                {CONVENIO_STATUS_FILTRO_LABEL[s]}
+              </ChipLink>
+            ))}
+          </ChipRow>
         </div>
-      )}
-    </Container>
+
+        {convenios.length === 0 ? (
+          <EmptyState
+            icone={<FileSearch size={22} aria-hidden />}
+            titulo={
+              filtrando ? 'Nenhum convênio com esse filtro' : 'Nenhum convênio cadastrado ainda'
+            }
+            descricao={
+              filtrando
+                ? 'Confira a grafia ou limpe os filtros.'
+                : 'Assim que o Faturamento cadastrar os convênios no painel, a cobertura e as regras de autorização aparecem aqui para toda a clínica.'
+            }
+            acao={
+              filtrando ? (
+                <ButtonLink href="/convenios" variant="outline" size="sm">
+                  Limpar filtros
+                </ButtonLink>
+              ) : podeCadastrar ? (
+                <ButtonLink href="/admin/convenios?novo=1" size="sm">
+                  Cadastrar o primeiro
+                </ButtonLink>
+              ) : null
+            }
+          />
+        ) : (
+          <ConvenioList convenios={convenios} />
+        )}
+      </Container>
+    </>
   );
 }

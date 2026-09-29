@@ -1,109 +1,118 @@
 import { LayoutGrid } from 'lucide-react';
+import Link from 'next/link';
+import { Sonar } from '@/components/brand/sonar';
 import { Container } from '@/components/layout/container';
-import { ButtonLink, ExternalButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { IconTile } from '@/components/ui/icon-tile';
 import { PageHeader } from '@/components/ui/page-header';
 import { getExternalLinks, getRamais } from '@/lib/data';
+import { iconeDoLink } from '@/lib/icones';
 
 export const metadata = { title: 'Serviços' };
 
 export default async function Servicos() {
   const [links, ramais] = await Promise.all([getExternalLinks(), getRamais()]);
-  // Ordem do Figma: Não Conformidade, Chamados, Ética, Webmail, PACS
-  const ordem = ['nc', 'chamados', 'etica', 'webmail', 'pacs'];
+  const ordem = ['pacs', 'webmail', 'chamados', 'nc', 'etica'];
   const servicos = [...links].sort((a, b) => ordem.indexOf(a.chave) - ordem.indexOf(b.chave));
   const ramalTi = ramais.find((r) => r.setor === 'Tecnologia da Informação')?.numero;
-  const ajuda = ramalTi
-    ? `Ramal da TI: ${ramalTi}. Fora do horário comercial, use o telefone de sobreaviso.`
-    : 'Fale com a TI. Fora do horário comercial, use o telefone de sobreaviso.';
 
   return (
-    <Container>
+    <>
       <PageHeader
-        titulo="Serviços internos"
-        descricao="Sistemas e canais usados no dia a dia da Raio Som."
-        descricaoCurta="Sistemas e canais do dia a dia."
+        titulo="Serviços"
+        descricao="Os sistemas que a clínica usa no dia a dia. Todos abrem em uma nova aba."
+        descricaoCurta="Sistemas do dia a dia."
       />
+      <Container>
+        {servicos.length === 0 ? (
+          <EmptyState
+            icone={<LayoutGrid size={22} aria-hidden />}
+            titulo="Nenhum sistema configurado"
+            descricao="Os endereços de PACS, Webmail, chamados, Não Conformidade e Ética são cadastrados no painel."
+          />
+        ) : null}
 
-      {servicos.length === 0 ? (
-        <EmptyState
-          icone={<LayoutGrid size={22} aria-hidden />}
-          titulo="Nenhum serviço configurado"
-          descricao="Os links de Webmail, PACS, chamados, Não Conformidade e Ética são cadastrados no painel."
-        />
-      ) : null}
-
-      <ul className="grid gap-4 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
-        {servicos.map((s) => {
-          const sigla = s.icone ?? s.titulo.slice(0, 2).toUpperCase();
-          return (
-            <li key={s.chave}>
-              {/* Mobile: linha inteira clicável com seta */}
-              {s.url ? (
-                <a
-                  href={s.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 rounded-card border border-border bg-surface p-4 lg:hidden"
-                >
-                  <IconTile sigla={sigla} className="size-11 rounded-card text-[14px]" />
-                  <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                    <span className="text-[15px] leading-[normal] font-semibold text-text">
-                      {s.titulo}
-                    </span>
-                    <span className="text-[12px] leading-[17px] text-muted">{s.descricao}</span>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:gap-5 xl:grid-cols-3">
+          {servicos.map((s, i) => {
+            const Icone = iconeDoLink(s.chave);
+            const conteudo = (
+              <>
+                {/* preenchimento que sobe no hover */}
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 h-0 bg-rail transition-[height] duration-500 ease-[cubic-bezier(0.2,0.7,0.2,1)] group-hover:h-full"
+                />
+                <span className="relative flex items-start justify-between">
+                  <span className="inline-flex size-12 items-center justify-center rounded-control border border-border text-primary-ink transition-colors duration-500 group-hover:border-on-primary/20 group-hover:text-accent">
+                    <Icone size={22} strokeWidth={1.7} aria-hidden />
                   </span>
-                  <span aria-hidden className="text-[18px] font-semibold text-primary-ink">
+                  <span
+                    aria-hidden
+                    className="font-mono text-[18px] text-muted transition-all duration-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
+                  >
                     ↗
                   </span>
-                  <span className="sr-only"> (abre em nova aba)</span>
-                </a>
-              ) : (
-                <div className="flex items-center gap-3 rounded-card border border-border bg-surface p-4 opacity-70 lg:hidden">
-                  <IconTile sigla={sigla} className="size-11 rounded-card text-[14px]" />
-                  <span className="flex flex-col gap-[3px]">
-                    <span className="text-[15px] font-semibold text-text">{s.titulo}</span>
-                    <span className="text-[12px] text-muted">Link ainda não configurado</span>
+                </span>
+                <span className="relative flex flex-col gap-1.5">
+                  <span className="font-display text-[21px] leading-tight font-semibold text-text transition-colors duration-500 group-hover:text-on-primary">
+                    {s.titulo}
                   </span>
-                </div>
-              )}
-
-              {/* Desktop: card com botão Acessar */}
-              <div className="hidden h-full flex-col items-start gap-3.5 rounded-card border border-border bg-surface p-6 lg:flex">
-                <IconTile sigla={sigla} className="size-[52px] rounded-[15px] text-[17px]" />
-                <h2 className="text-[18px] leading-[normal] font-bold text-text">{s.titulo}</h2>
-                <p className="text-[14px] leading-[21px] text-muted">{s.descricao}</p>
+                  <span className="text-[13.5px] leading-[1.5] text-muted transition-colors duration-500 group-hover:text-on-primary/75">
+                    {s.url ? s.descricao : 'Endereço ainda não configurado no painel.'}
+                  </span>
+                </span>
+              </>
+            );
+            const classe =
+              'group relative flex min-h-[184px] flex-col justify-between gap-6 overflow-hidden rounded-card border border-border bg-surface p-5 lg:p-6';
+            return (
+              <li key={s.chave} className="animate-rise" style={{ animationDelay: `${i * 60}ms` }}>
                 {s.url ? (
-                  <ExternalButton href={s.url} variant="soft" className="mt-auto">
-                    Acessar <span aria-hidden>↗</span>
-                  </ExternalButton>
+                  <a href={s.url} target="_blank" rel="noopener noreferrer" className={classe}>
+                    {conteudo}
+                    <span className="sr-only"> (abre em nova aba)</span>
+                  </a>
                 ) : (
-                  <span className="mt-auto text-[13px] font-medium text-muted">
-                    Link ainda não configurado
-                  </span>
+                  <div className={`${classe} opacity-60`}>{conteudo}</div>
                 )}
-              </div>
-            </li>
-          );
-        })}
+              </li>
+            );
+          })}
 
-        <li className="flex flex-col items-start gap-3 rounded-card border border-primary bg-primary p-4 lg:p-6">
-          <h2 className="text-[16px] leading-[normal] font-bold text-on-primary lg:text-[18px]">
-            Precisa de ajuda?
-          </h2>
-          <p className="text-[13px] leading-[19px] text-on-primary lg:text-[14px] lg:leading-[21px]">
-            {ajuda}
-          </p>
-          <ButtonLink
-            href="/ramais"
-            variant="inverse"
-            className="py-2 text-[13px] lg:py-2.5 lg:text-[14px]"
-          >
-            Ver contatos <span aria-hidden>→</span>
-          </ButtonLink>
-        </li>
-      </ul>
-    </Container>
+          <li className="animate-rise" style={{ animationDelay: `${servicos.length * 60}ms` }}>
+            <div className="relative flex min-h-[184px] flex-col justify-between gap-6 overflow-hidden rounded-card bg-rail p-5 text-on-primary lg:p-6">
+              <Sonar
+                className="-right-24 -bottom-24 size-72 text-on-primary"
+                aneis={2}
+                raio={false}
+              />
+              <p className="relative font-mono text-[11px] tracking-[0.14em] text-accent uppercase">
+                Precisa de ajuda?
+              </p>
+              <div className="relative flex flex-col gap-1.5">
+                {ramalTi ? (
+                  <p className="font-display text-[21px] font-semibold">
+                    TI no ramal <span className="font-mono text-accent">{ramalTi}</span>
+                  </p>
+                ) : (
+                  <p className="font-display text-[21px] font-semibold">Fale com a TI</p>
+                )}
+                <p className="text-[13.5px] text-on-primary/70">
+                  Fora do horário comercial, ligue para quem está de sobreaviso.
+                </p>
+                <Link
+                  href="/ramais"
+                  className="group mt-2 inline-flex items-center gap-1.5 text-[14px] font-semibold text-accent"
+                >
+                  Ver contatos
+                  <span aria-hidden className="transition-transform group-hover:translate-x-1">
+                    →
+                  </span>
+                </Link>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </Container>
+    </>
   );
 }

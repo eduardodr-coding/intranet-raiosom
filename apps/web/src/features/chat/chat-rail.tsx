@@ -1,57 +1,63 @@
 import type { SessionUser } from '@intranet/shared';
+import { House, LayoutGrid, LogOut, type LucideIcon, MessageSquare, Phone } from 'lucide-react';
 import Link from 'next/link';
+import { LogoMark } from '@/components/brand/logo-mark';
 import { Avatar } from '@/components/ui/avatar';
 import { logout } from '@/lib/actions/auth';
 import { cn } from '@/lib/cn';
 
-const ITENS = [
-  { href: '/chat', sigla: 'CH', label: 'Chat', ativo: true },
-  { href: '/', sigla: 'IN', label: 'Início', ativo: false },
-  { href: '/servicos', sigla: 'SV', label: 'Serviços', ativo: false },
-  { href: '/ramais', sigla: 'RM', label: 'Ramais', ativo: false },
+const ITENS: { href: string; label: string; Icone: LucideIcon; ativo: boolean }[] = [
+  { href: '/chat', label: 'Chat', Icone: MessageSquare, ativo: true },
+  { href: '/', label: 'Início', Icone: House, ativo: false },
+  { href: '/servicos', label: 'Serviços', Icone: LayoutGrid, ativo: false },
+  { href: '/ramais', label: 'Ramais', Icone: Phone, ativo: false },
 ];
 
 const item =
-  'flex w-16 flex-col items-center gap-1 rounded-[10px] py-2 text-[11px] leading-[normal] font-medium text-on-primary';
-const bloco =
-  'inline-flex size-[30px] items-center justify-center rounded-control text-[12px] font-bold text-on-primary';
+  'relative flex w-14 flex-col items-center gap-1 rounded-control py-2 text-[10.5px] font-medium transition-colors';
 
-/** Barra lateral escura do chat no desktop (Figma D/Chat, token rail). */
+/** Barra lateral escura do chat no desktop. */
 export function ChatRail({ user }: { user: SessionUser }) {
   return (
     <nav
       aria-label="Navegação"
-      className="hidden h-dvh w-20 shrink-0 flex-col items-center gap-1.5 bg-rail py-4 lg:flex"
+      className="hidden h-dvh w-[72px] shrink-0 flex-col items-center gap-1 bg-rail py-4 text-on-primary lg:flex"
     >
-      <Link
-        href="/"
-        aria-label="Raio Som Intranet: página inicial"
-        className="mb-3 inline-flex size-10 items-center justify-center rounded-[11px] bg-accent text-[13px] font-bold text-on-primary"
-      >
-        RS
+      <Link href="/" aria-label="Raio Som Intranet: página inicial" className="mb-4">
+        <LogoMark className="size-9" />
       </Link>
-      {ITENS.map((i) => (
+      {ITENS.map(({ href, label, Icone, ativo }) => (
         <Link
-          key={i.href}
-          href={i.href}
-          aria-current={i.ativo ? 'page' : undefined}
-          className={cn(item, i.ativo ? 'bg-primary' : 'hover:bg-primary-dark')}
+          key={href}
+          href={href}
+          aria-current={ativo ? 'page' : undefined}
+          className={cn(
+            item,
+            ativo ? 'bg-on-primary/10 text-on-primary' : 'text-on-primary/55 hover:text-on-primary',
+          )}
         >
-          <span aria-hidden className={cn(bloco, i.ativo ? 'bg-accent' : 'bg-primary-dark')}>
-            {i.sigla}
-          </span>
-          {i.label}
+          {ativo ? (
+            <span
+              aria-hidden
+              className="absolute top-2 bottom-2 -left-2 w-[3px] rounded-r bg-accent"
+            />
+          ) : null}
+          <Icone
+            size={19}
+            strokeWidth={ativo ? 2.1 : 1.7}
+            aria-hidden
+            className={cn(ativo && 'text-accent')}
+          />
+          {label}
         </Link>
       ))}
       <div className="flex-1" />
-      <Link href="/perfil" aria-label={`Perfil de ${user.nome}`}>
-        <Avatar nome={user.nome} size={36} tone="accent" />
+      <Link href="/perfil" aria-label={`Perfil de ${user.nome}`} className="mb-1">
+        <Avatar nome={user.nome} size={34} tone="accent" />
       </Link>
       <form action={logout}>
-        <button type="submit" className={cn(item, 'hover:bg-primary-dark')}>
-          <span aria-hidden className={cn(bloco, 'bg-primary-dark')}>
-            SA
-          </span>
+        <button type="submit" className={cn(item, 'text-on-primary/55 hover:text-on-primary')}>
+          <LogOut size={18} strokeWidth={1.7} aria-hidden />
           Sair
         </button>
       </form>

@@ -4,13 +4,13 @@ import { cn } from '@/lib/cn';
 type AvatarTone = 'primary' | 'accent' | 'rail';
 
 const TONS: Record<AvatarTone, string> = {
-  primary: 'bg-primary',
-  accent: 'bg-accent',
-  rail: 'bg-rail',
+  primary: 'bg-primary text-on-primary',
+  accent: 'bg-accent text-rail',
+  rail: 'bg-rail text-on-primary',
 };
-const ORDEM: AvatarTone[] = ['accent', 'primary', 'rail'];
+const ORDEM: AvatarTone[] = ['primary', 'rail', 'accent'];
 
-/** Cor estável por pessoa (o Figma alterna accent, primary e rail). */
+/** Cor estável por pessoa. */
 export function toneFor(seed: string): AvatarTone {
   let h = 0;
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -18,10 +18,9 @@ export function toneFor(seed: string): AvatarTone {
 }
 
 /**
- * Avatar com iniciais. É decorativo (aria-hidden) porque o nome sempre aparece ao lado;
- * passe `label` quando ele estiver sozinho.
- * Tamanho: `size` em px (fonte = 36% do diâmetro, como no Figma) ou `sizeClassName`
- * para tamanhos responsivos (ex.: "size-10 text-[14px] lg:size-11 lg:text-[16px]").
+ * Avatar com iniciais em formato de "crachá" (quadrado arredondado, não círculo).
+ * Decorativo (aria-hidden) porque o nome aparece ao lado; passe `label` quando estiver sozinho.
+ * Tamanho: `size` em px ou `sizeClassName` para tamanhos responsivos.
  */
 export function Avatar({
   nome,
@@ -47,13 +46,13 @@ export function Avatar({
       aria-label={label}
       aria-hidden={label ? undefined : true}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full leading-[normal] font-semibold text-on-primary select-none',
+        'inline-flex shrink-0 items-center justify-center rounded-[28%] font-display leading-none font-semibold tracking-[0.02em] select-none',
         TONS[tone ?? toneFor(nome)],
         sizeClassName,
         className,
       )}
       style={
-        sizeClassName ? undefined : { width: size, height: size, fontSize: Math.round(size * 0.36) }
+        sizeClassName ? undefined : { width: size, height: size, fontSize: Math.round(size * 0.38) }
       }
     >
       {texto}

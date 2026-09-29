@@ -38,17 +38,17 @@ export const THEMES: Record<ThemeName, Record<ColorToken, string>> = {
   light: {
     primary: '#0B4F9C',
     'primary-dark': '#083A74',
-    'primary-soft': '#E8F0FA',
+    'primary-soft': '#E4ECF6',
     'primary-ink': '#0B4F9C',
     'on-primary': '#FFFFFF',
     accent: '#12A5A0',
-    'accent-soft': '#E2F5F4',
+    'accent-soft': '#DCF1EF',
     'accent-ink': '#0B7470',
-    bg: '#F3F5F8',
+    bg: '#F1F2EE',
     surface: '#FFFFFF',
     text: '#111C2D',
-    muted: '#5D6B7E',
-    border: '#DFE5EC',
+    muted: '#56616C',
+    border: '#DCDFD8',
     success: '#1E8E4F',
     'success-soft': '#E3F4EA',
     'success-ink': '#187A43',
@@ -71,11 +71,11 @@ export const THEMES: Record<ThemeName, Record<ColorToken, string>> = {
     accent: '#2BC2BC',
     'accent-soft': '#0F3533',
     'accent-ink': '#2BC2BC',
-    bg: '#0E1622',
-    surface: '#162131',
+    bg: '#0A1017',
+    surface: '#111A24',
     text: '#E6EBF2',
     muted: '#93A1B3',
-    border: '#263244',
+    border: '#22303E',
     success: '#4CC285',
     'success-soft': '#13301F',
     'success-ink': '#4CC285',
@@ -85,14 +85,14 @@ export const THEMES: Record<ThemeName, Record<ColorToken, string>> = {
     danger: '#EF6B5E',
     'danger-soft': '#3A1916',
     'danger-ink': '#EF6B5E',
-    rail: '#08111D',
+    rail: '#060B12',
   },
 };
 
-/** Raios do design system: cards 12, botões/inputs 8, chips em pílula. */
+/** Raios: linguagem mais reta, de instrumento (cards e controles 6px). */
 export const SHAPE_TOKENS = {
-  'shape-card': '12px',
-  'shape-control': '8px',
+  'shape-card': '6px',
+  'shape-control': '6px',
   'shape-pill': '999px',
 } as const;
 
@@ -109,6 +109,8 @@ export const CONTRAST_PAIRS: ReadonlyArray<readonly [texto: ColorToken, fundo: C
   ['on-primary', 'primary'],
   ['on-primary', 'primary-dark'],
   ['on-primary', 'rail'],
+  // Rótulos em verde-água sobre a faixa escura do cabeçalho
+  ['accent', 'rail'],
   ['accent-ink', 'accent-soft'],
   ['accent-ink', 'surface'],
   ['success-ink', 'success-soft'],

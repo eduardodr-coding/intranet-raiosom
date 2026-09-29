@@ -15,7 +15,9 @@ export default async function SecaoAdmin({ params }: { params: Promise<{ secao: 
 
   return (
     <>
-      <h1 className="text-[24px] font-bold text-text lg:text-[30px]">{s.label}</h1>
+      <h1 className="font-display text-[24px] font-semibold tracking-[-0.02em] text-text lg:text-[30px]">
+        {s.label}
+      </h1>
       <EmptyState
         icone={<Construction size={22} aria-hidden />}
         titulo={`Em construção: entra na Fase ${s.fase}`}

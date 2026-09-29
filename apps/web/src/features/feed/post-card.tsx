@@ -1,98 +1,123 @@
-import { formatRelativo, type PostDTO } from '@intranet/shared';
+import { formatDataEvento, formatRelativo, type PostDTO } from '@intranet/shared';
 import Image from 'next/image';
 import { Avatar } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
+import { Badge, TONE_PONTO } from '@/components/ui/badge';
 import { cn } from '@/lib/cn';
 import { CATEGORIA_TOM, POST_CATEGORIA_LABEL } from './categoria';
 import { Linkify } from './linkify';
 import { PostActions } from './post-actions';
 
-/** Publicação do mural (Figma: card "Post", desktop 20px de respiro, mobile 16px). */
-export function PostCard({ post, logado }: { post: PostDTO; logado: boolean }) {
+/**
+ * Item da linha do tempo do mural. No desktop, a data fica numa coluna em mono à esquerda
+ * e um marcador colorido pela categoria marca o ponto na linha vertical.
+ */
+export function PostCard({
+  post,
+  logado,
+  indice = 0,
+}: {
+  post: PostDTO;
+  logado: boolean;
+  indice?: number;
+}) {
   const quando = formatRelativo(post.publishedAt);
+  const { dia, mes } = formatDataEvento(post.publishedAt);
+  const tom = CATEGORIA_TOM[post.categoria];
+
   return (
-    <article
-      aria-labelledby={`post-${post.id}-autor`}
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 lg:gap-3.5 lg:p-5"
+    <li
+      className="relative grid animate-rise gap-x-6 lg:grid-cols-[76px_minmax(0,1fr)]"
+      style={{ animationDelay: `${Math.min(indice, 6) * 70}ms` }}
     >
-      <header className="flex items-center gap-2.5 lg:gap-3">
-        <Avatar
-          nome={post.autor.nome}
-          sigla={post.autor.sigla}
-          sizeClassName="size-10 text-[14px] lg:size-11 lg:text-[16px]"
+      <div aria-hidden className="hidden pt-5 text-right font-mono lg:block">
+        <p className="text-[20px] leading-none font-semibold text-text">{dia}</p>
+        <p className="mt-1 text-[10px] tracking-[0.12em] text-muted">{mes}</p>
+        <p className="mt-2 text-[10.5px] text-accent-ink">{quando}</p>
+      </div>
+
+      <article
+        aria-labelledby={`post-${post.id}-autor`}
+        className="relative flex flex-col gap-3.5 rounded-card border border-border bg-surface p-4 transition-shadow duration-300 hover:shadow-[0_10px_30px_-18px_rgb(0_0_0/0.35)] lg:p-5"
+      >
+        {/* marcador na linha do tempo */}
+        <span
+          aria-hidden
+          className={cn(
+            'absolute top-6 -left-[18px] hidden size-[11px] rounded-full ring-4 ring-bg lg:block',
+            TONE_PONTO[tom],
+          )}
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[normal]">
-          <p
-            id={`post-${post.id}-autor`}
-            className="truncate text-[14px] font-semibold text-text lg:text-[15px]"
-          >
-            {post.autor.nome}
-          </p>
-          <p className="truncate text-[11px] text-muted lg:text-[12px]">
-            <span className="lg:hidden">{post.autor.subtituloCurto}</span>
-            <span className="hidden lg:inline">{post.autor.subtitulo}</span>
-            {' · '}
-            <time dateTime={post.publishedAt}>{quando}</time>
-          </p>
-        </div>
-        <Badge tone={CATEGORIA_TOM[post.categoria]}>{POST_CATEGORIA_LABEL[post.categoria]}</Badge>
-      </header>
 
-      <p className="text-[14px] leading-[21px] whitespace-pre-line text-text lg:text-[15px] lg:leading-[23px]">
-        <Linkify texto={post.conteudo} />
-      </p>
-
-      {post.media.length > 0 ? (
-        <div className={cn('grid gap-2', post.media.length > 1 && 'grid-cols-2')}>
-          {post.media.map((m) => (
-            <Image
-              key={m.id}
-              src={m.url}
-              alt={m.alt}
-              width={m.width}
-              height={m.height}
-              unoptimized={m.url.endsWith('.svg')}
-              sizes="(min-width: 1280px) 816px, 100vw"
-              className={cn(
-                'h-[150px] w-full rounded-[10px] object-cover lg:h-[240px]',
-                // Placeholders têm texto à esquerda; fotos reais ficam centralizadas.
-                m.url.endsWith('.svg') && 'object-left',
-              )}
-            />
-          ))}
-        </div>
-      ) : null}
-
-      {post.mencoes.length > 0 ? (
-        <ul className="flex gap-2 lg:gap-3">
-          {post.mencoes.map((p) => (
-            <li
-              key={p.id}
-              className="flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-[10px] bg-accent-soft px-1.5 py-3 text-center leading-[normal] lg:gap-2 lg:p-4"
+        <header className="flex items-center gap-3">
+          <Avatar nome={post.autor.nome} sigla={post.autor.sigla} size={38} />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p
+              id={`post-${post.id}-autor`}
+              className="truncate text-[14.5px] font-semibold text-text"
             >
-              <Avatar
-                nome={p.nome}
-                tone="accent"
-                sizeClassName="size-10 text-[14px] lg:size-12 lg:text-[17px]"
-              />
-              <span className="w-full truncate text-[12px] font-semibold text-text lg:text-[14px]">
-                {p.nome}
+              {post.autor.nome}
+            </p>
+            <p className="truncate text-[12px] text-muted">
+              <span className="lg:hidden">
+                {post.autor.subtituloCurto} · <time dateTime={post.publishedAt}>{quando}</time>
               </span>
-              <span className="w-full truncate text-[10px] text-muted lg:text-[12px]">
-                {p.cargo ?? p.setor}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+              <span className="hidden lg:inline">{post.autor.subtitulo}</span>
+            </p>
+          </div>
+          <Badge tone={tom}>{POST_CATEGORIA_LABEL[post.categoria]}</Badge>
+        </header>
 
-      <PostActions
-        postId={post.id}
-        reacoes={post.reacoes}
-        minhaReacao={post.minhaReacao}
-        totalComentarios={post.totalComentarios}
-        logado={logado}
-      />
-    </article>
+        <p className="text-[15px] leading-[1.6] whitespace-pre-line text-text">
+          <Linkify texto={post.conteudo} />
+        </p>
+
+        {post.media.length > 0 ? (
+          <div className={cn('grid gap-2', post.media.length > 1 && 'grid-cols-2')}>
+            {post.media.map((m) => (
+              <Image
+                key={m.id}
+                src={m.url}
+                alt={m.alt}
+                width={m.width}
+                height={m.height}
+                sizes="(min-width: 1280px) 760px, 100vw"
+                className="max-h-[360px] w-full rounded-[4px] object-cover"
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {post.mencoes.length > 0 ? (
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {post.mencoes.map((p) => (
+              <li key={p.id} className="flex items-center gap-2.5 rounded-[4px] bg-bg p-2.5">
+                <Avatar nome={p.nome} size={34} tone="accent" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-[13px] font-semibold text-text">{p.nome}</span>
+                  <span className="truncate text-[11.5px] text-muted">{p.cargo ?? p.setor}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <PostActions
+          postId={post.id}
+          reacoes={post.reacoes}
+          minhaReacao={post.minhaReacao}
+          totalComentarios={post.totalComentarios}
+          logado={logado}
+        />
+      </article>
+    </li>
+  );
+}
+
+/** Lista com a linha vertical da linha do tempo (desktop). */
+export function Timeline({ children }: { children: React.ReactNode }) {
+  return (
+    <ol className="relative flex flex-col gap-4 lg:gap-5 lg:before:absolute lg:before:top-3 lg:before:bottom-3 lg:before:left-[87.5px] lg:before:w-px lg:before:bg-border">
+      {children}
+    </ol>
   );
 }

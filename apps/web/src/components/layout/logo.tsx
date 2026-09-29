@@ -1,49 +1,43 @@
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
+import { LogoMark } from '../brand/logo-mark';
 
-/** Marca "RS / Raio Som / INTRANET". `sobrePrimary` = versão do painel azul do login. */
+/** Marca + "Raio Som" + INTRANET. `sobreEscuro` para faixas escuras (cabeçalho, login). */
 export function Logo({
   compacto = false,
-  sobrePrimary = false,
+  sobreEscuro = false,
+  animada = false,
   className,
 }: {
   compacto?: boolean;
-  sobrePrimary?: boolean;
+  sobreEscuro?: boolean;
+  animada?: boolean;
   className?: string;
 }) {
   return (
     <Link
       href="/"
       aria-label="Raio Som Intranet: página inicial"
-      className={cn('inline-flex items-center', compacto ? 'gap-2' : 'gap-2.5', className)}
+      className={cn('group inline-flex items-center gap-2.5', className)}
     >
-      <span
-        aria-hidden
+      <LogoMark
+        animada={animada}
         className={cn(
-          'inline-flex shrink-0 items-center justify-center font-bold',
-          sobrePrimary ? 'bg-surface text-primary-ink' : 'bg-primary text-on-primary',
-          compacto ? 'size-8 rounded-[9px] text-[10px]' : 'size-[38px] rounded-[11px] text-[12px]',
-          sobrePrimary && 'size-10 text-[13px]',
+          'transition-transform duration-300 group-hover:-rotate-6',
+          compacto ? 'size-8' : 'size-9',
         )}
-      >
-        RS
-      </span>
-      <span aria-hidden className="flex flex-col leading-[normal]">
+      />
+      <span aria-hidden className="flex flex-col whitespace-nowrap">
         <span
           className={cn(
-            'font-bold',
-            sobrePrimary ? 'text-on-primary' : 'text-text',
-            compacto ? 'text-[15px]' : 'text-[18px]',
+            'font-display leading-none font-semibold tracking-[-0.01em]',
+            sobreEscuro ? 'text-on-primary' : 'text-text',
+            compacto ? 'text-[16px]' : 'text-[18px]',
           )}
         >
           Raio Som
         </span>
-        <span
-          className={cn(
-            'font-semibold text-accent',
-            compacto ? 'text-[9px] tracking-[1.08px]' : 'text-[10px] tracking-[1.2px]',
-          )}
-        >
+        <span className="mt-1 font-mono text-[9.5px] leading-none tracking-[0.28em] text-accent">
           INTRANET
         </span>
       </span>

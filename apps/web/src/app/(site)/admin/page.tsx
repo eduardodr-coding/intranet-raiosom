@@ -9,7 +9,9 @@ export default async function AdminInicio() {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h1 className="text-[24px] font-bold text-text lg:text-[30px]">Administração</h1>
+        <h1 className="font-display text-[24px] font-semibold tracking-[-0.02em] text-text lg:text-[30px]">
+          Administração
+        </h1>
         <p className="text-[14px] text-muted lg:text-[15px]">
           Cadastros da intranet. Toda alteração fica registrada na auditoria.
         </p>

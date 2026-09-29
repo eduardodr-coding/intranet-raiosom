@@ -28,7 +28,7 @@ function useMontado(): boolean {
   );
 }
 
-/** Seletor Claro / Escuro / Sistema (menu do avatar e tela de perfil). */
+/** Seletor Claro / Escuro / Sistema (menu do usuário e perfil). */
 export function ThemeSegmented({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
   const montado = useMontado();
@@ -36,7 +36,7 @@ export function ThemeSegmented({ className }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label="Tema"
-      className={cn('grid grid-cols-3 gap-1 rounded-control bg-bg p-1', className)}
+      className={cn('grid grid-cols-3 gap-0.5 rounded-control border border-border p-1', className)}
     >
       {OPCOES.map(({ valor, label, Icone }) => {
         const ativo = montado && theme === valor;
@@ -48,8 +48,8 @@ export function ThemeSegmented({ className }: { className?: string }) {
             aria-checked={ativo}
             onClick={() => setTheme(valor)}
             className={cn(
-              'inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2 py-1.5 text-[12px] font-semibold transition-colors',
-              ativo ? 'bg-surface text-primary-ink shadow-sm' : 'text-muted hover:text-text',
+              'inline-flex h-8 items-center justify-center gap-1.5 rounded-[4px] text-[12.5px] font-medium transition-colors',
+              ativo ? 'bg-rail text-on-primary' : 'text-muted hover:bg-bg hover:text-text',
             )}
           >
             <Icone size={14} aria-hidden />
@@ -61,7 +61,7 @@ export function ThemeSegmented({ className }: { className?: string }) {
   );
 }
 
-/** Botão do cabeçalho: alterna Sistema -> Claro -> Escuro. */
+/** Botão do cabeçalho: alterna Sistema -> Claro -> Escuro, com giro suave do ícone. */
 export function ThemeCycleButton({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
   const montado = useMontado();
@@ -75,11 +75,16 @@ export function ThemeCycleButton({ className }: { className?: string }) {
       aria-label={`Tema: ${montado ? atual.label : 'Sistema'}. Mudar para ${proximo.label}`}
       title={`Tema: ${montado ? atual.label : 'Sistema'}`}
       className={cn(
-        'inline-flex size-10 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-bg hover:text-text',
+        'group inline-flex size-9 shrink-0 items-center justify-center rounded-control text-on-primary/70 transition-colors hover:bg-on-primary/10 hover:text-on-primary',
         className,
       )}
     >
-      <Icone size={18} aria-hidden />
+      <Icone
+        size={17}
+        aria-hidden
+        key={montado ? atual.valor : 'ssr'}
+        className="animate-fade transition-transform duration-500 group-hover:rotate-45"
+      />
     </button>
   );
 }
