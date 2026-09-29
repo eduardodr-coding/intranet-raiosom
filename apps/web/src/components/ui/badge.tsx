@@ -27,7 +27,7 @@ const TEXTO: Record<Tone, string> = {
   danger: 'text-danger-ink',
 };
 
-/** Etiqueta técnica: mono, maiúscula, cantos retos. Usada para categorias. */
+/** Etiqueta pequena com fundo suave (categorias). */
 export function Badge({
   tone = 'primary',
   className,
@@ -40,7 +40,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center rounded-[3px] px-1.5 py-[3px] font-mono text-[10.5px] leading-none font-medium tracking-[0.08em] whitespace-nowrap uppercase',
+        'inline-flex shrink-0 items-center rounded-[6px] px-2 py-0.5 text-[12px] font-medium whitespace-nowrap',
         TAG[tone],
         className,
       )}
@@ -50,33 +50,26 @@ export function Badge({
   );
 }
 
-/** Situação com ponto colorido ("● Ativo"): mais discreto que uma pílula cheia. */
+/** Situação com ponto colorido ("● Ativo"). */
 export function StatusDot({
   tone,
   children,
-  pulsando = false,
   className,
 }: {
   tone: Tone;
   children: ReactNode;
-  pulsando?: boolean;
   className?: string;
 }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 text-[12.5px] font-medium',
+        'inline-flex items-center gap-1.5 text-[13px] font-medium',
         TEXTO[tone],
         className,
       )}
     >
-      <span
-        aria-hidden
-        className={cn('size-1.5 rounded-full', PONTO[tone], pulsando && 'animate-pulse-dot')}
-      />
+      <span aria-hidden className={cn('size-2 rounded-full', PONTO[tone])} />
       {children}
     </span>
   );
 }
-
-export const TONE_PONTO = PONTO;

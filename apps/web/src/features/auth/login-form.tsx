@@ -15,9 +15,7 @@ export function LoginForm({ next, demo }: { next: string; demo: boolean }) {
     <form action={entrar} className="flex flex-col gap-[22px] lg:gap-5" noValidate>
       <input type="hidden" name="next" value={next} />
       <div className="flex flex-col gap-1.5 pt-3 lg:pt-0">
-        <h1 className="font-display text-[28px] font-semibold tracking-[-0.02em] text-text lg:text-[30px]">
-          Entrar
-        </h1>
+        <h1 className="text-[28px] font-semibold text-text lg:text-[30px]">Entrar</h1>
         <p className="text-[15px] text-muted">Use o usuário e a senha fornecidos pela TI.</p>
       </div>
 

@@ -22,9 +22,9 @@ export function IconTile({
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-control border transition-colors duration-300',
         tone === 'accent'
-          ? 'border-accent/30 bg-accent-soft text-accent-ink group-hover:border-accent group-hover:bg-accent group-hover:text-rail'
+          ? 'border-accent/30 bg-accent-soft text-accent-ink group-hover:border-accent group-hover:bg-accent group-hover:text-on-primary'
           : 'border-primary/15 bg-primary-soft text-primary-ink group-hover:border-primary group-hover:bg-primary group-hover:text-on-primary',
-        sigla && 'font-mono text-[12px] font-semibold tracking-[0.04em]',
+        sigla && 'text-[12px] font-semibold tabular-nums',
         className,
       )}
     >

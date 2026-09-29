@@ -21,7 +21,7 @@ export function CopyNumber({ numero, className }: { numero: string; className?: 
       title="Copiar"
       aria-label={`Ramal ${numero}. Copiar`}
       className={cn(
-        'relative inline-flex items-center justify-end font-mono font-semibold text-primary-ink tabular-nums transition-colors hover:text-text',
+        'relative inline-flex items-center justify-end font-semibold text-primary-ink tabular-nums transition-colors hover:text-text',
         className,
       )}
     >

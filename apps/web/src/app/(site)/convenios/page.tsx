@@ -6,7 +6,7 @@ import {
 } from '@intranet/shared';
 import { FileSearch } from 'lucide-react';
 import { Container } from '@/components/layout/container';
-import { ButtonLink, Seta } from '@/components/ui/button';
+import { ButtonLink } from '@/components/ui/button';
 import { ChipLink, ChipRow } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SearchForm } from '@/components/ui/field';
@@ -34,73 +34,58 @@ export default async function Convenios({
   const filtrando = Boolean(q || status);
 
   return (
-    <>
+    <Container>
       <PageHeader
         titulo="Convênios"
-        descricao="Quais exames cada convênio cobre e como autorizar antes de agendar."
-        descricaoCurta="Cobertura e regras de autorização."
-        lateral={convenios.length ? `${convenios.length} convênios` : undefined}
+        descricao="Exames cobertos e regras de autorização de cada convênio."
         acao={
           podeCadastrar ? (
-            <ButtonLink href="/admin/convenios?novo=1" variant="accent">
-              Cadastrar convênio <Seta />
-            </ButtonLink>
+            <ButtonLink href="/admin/convenios?novo=1">Cadastrar convênio</ButtonLink>
           ) : null
         }
       />
-      <Container>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <SearchForm
-            action="/convenios"
-            label="Buscar convênio"
-            placeholder="Buscar por nome, sigla ou exame"
-            defaultValue={q}
-            hidden={{ status }}
-            className="lg:w-[360px]"
-          />
-          <ChipRow aria-label="Filtrar por situação" className="self-start">
-            <ChipLink href={comParams('/convenios', { q })} ativo={!status}>
-              Todos
-            </ChipLink>
-            {CONVENIO_STATUS.map((s) => (
-              <ChipLink
-                key={s}
-                href={comParams('/convenios', { status: s, q })}
-                ativo={status === s}
-              >
-                {CONVENIO_STATUS_FILTRO_LABEL[s]}
-              </ChipLink>
-            ))}
-          </ChipRow>
-        </div>
 
-        {convenios.length === 0 ? (
-          <EmptyState
-            icone={<FileSearch size={22} aria-hidden />}
-            titulo={
-              filtrando ? 'Nenhum convênio com esse filtro' : 'Nenhum convênio cadastrado ainda'
-            }
-            descricao={
-              filtrando
-                ? 'Confira a grafia ou limpe os filtros.'
-                : 'Assim que o Faturamento cadastrar os convênios no painel, a cobertura e as regras de autorização aparecem aqui para toda a clínica.'
-            }
-            acao={
-              filtrando ? (
-                <ButtonLink href="/convenios" variant="outline" size="sm">
-                  Limpar filtros
-                </ButtonLink>
-              ) : podeCadastrar ? (
-                <ButtonLink href="/admin/convenios?novo=1" size="sm">
-                  Cadastrar o primeiro
-                </ButtonLink>
-              ) : null
-            }
-          />
-        ) : (
-          <ConvenioList convenios={convenios} />
-        )}
-      </Container>
-    </>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <SearchForm
+          action="/convenios"
+          label="Buscar convênio"
+          placeholder="Buscar por nome ou exame"
+          defaultValue={q}
+          hidden={{ status }}
+          className="lg:w-[340px]"
+        />
+        <ChipRow aria-label="Filtrar por situação" className="self-start">
+          <ChipLink href={comParams('/convenios', { q })} ativo={!status}>
+            Todos
+          </ChipLink>
+          {CONVENIO_STATUS.map((s) => (
+            <ChipLink key={s} href={comParams('/convenios', { status: s, q })} ativo={status === s}>
+              {CONVENIO_STATUS_FILTRO_LABEL[s]}
+            </ChipLink>
+          ))}
+        </ChipRow>
+      </div>
+
+      {convenios.length === 0 ? (
+        <EmptyState
+          icone={<FileSearch size={20} aria-hidden />}
+          titulo={filtrando ? 'Nenhum convênio encontrado' : 'Nenhum convênio cadastrado'}
+          descricao={
+            filtrando
+              ? 'Confira a grafia ou limpe os filtros.'
+              : 'Os convênios cadastrados no painel aparecem aqui.'
+          }
+          acao={
+            filtrando ? (
+              <ButtonLink href="/convenios" variant="outline" size="sm">
+                Limpar filtros
+              </ButtonLink>
+            ) : null
+          }
+        />
+      ) : (
+        <ConvenioList convenios={convenios} />
+      )}
+    </Container>
   );
 }

@@ -13,7 +13,7 @@ export interface ContatoItem {
   detalhe?: string;
 }
 
-/** Lista no formato de catálogo telefônico: rótulo ........ número (mono). */
+/** Lista no formato de catálogo telefônico: rótulo ........ número (tabular). */
 export function ContactListCard({
   titulo,
   apoio,
@@ -38,18 +38,14 @@ export function ContactListCard({
       <PanelHeader
         titulo={titulo}
         id={id}
-        apoio={apoio ?? (itens.length ? String(itens.length).padStart(2, '0') : undefined)}
+        apoio={apoio ?? (itens.length ? String(itens.length) : undefined)}
       />
       {itens.length === 0 ? (
         <p className="px-4 py-5 text-[13px] text-muted lg:px-5">{vazio}</p>
       ) : (
         <ul className="px-4 py-2 lg:px-5">
-          {itens.map((i, n) => (
-            <li
-              key={i.id}
-              className="flex animate-rise items-baseline gap-2 py-[7px] text-[13.5px]"
-              style={{ animationDelay: `${n * 40}ms` }}
-            >
+          {itens.map((i) => (
+            <li key={i.id} className="flex items-baseline gap-2 py-[7px] text-[13.5px]">
               <span className="min-w-0 truncate text-text">
                 {i.rotulo}
                 {i.detalhe ? (
@@ -60,7 +56,7 @@ export function ContactListCard({
               {i.telefone ? (
                 <Phone
                   numero={i.valor}
-                  className="shrink-0 font-mono text-[12.5px] font-medium whitespace-nowrap tabular-nums"
+                  className="shrink-0 text-[12.5px] font-medium whitespace-nowrap tabular-nums"
                 />
               ) : (
                 <CopyNumber numero={i.valor} className="shrink-0 text-[14px]" />

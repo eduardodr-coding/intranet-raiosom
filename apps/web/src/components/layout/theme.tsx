@@ -49,7 +49,7 @@ export function ThemeSegmented({ className }: { className?: string }) {
             onClick={() => setTheme(valor)}
             className={cn(
               'inline-flex h-8 items-center justify-center gap-1.5 rounded-[4px] text-[12.5px] font-medium transition-colors',
-              ativo ? 'bg-rail text-on-primary' : 'text-muted hover:bg-bg hover:text-text',
+              ativo ? 'bg-primary text-on-primary' : 'text-muted hover:bg-bg hover:text-text',
             )}
           >
             <Icone size={14} aria-hidden />
@@ -75,16 +75,11 @@ export function ThemeCycleButton({ className }: { className?: string }) {
       aria-label={`Tema: ${montado ? atual.label : 'Sistema'}. Mudar para ${proximo.label}`}
       title={`Tema: ${montado ? atual.label : 'Sistema'}`}
       className={cn(
-        'group inline-flex size-9 shrink-0 items-center justify-center rounded-control text-on-primary/70 transition-colors hover:bg-on-primary/10 hover:text-on-primary',
+        'group inline-flex size-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-bg hover:text-text',
         className,
       )}
     >
-      <Icone
-        size={17}
-        aria-hidden
-        key={montado ? atual.valor : 'ssr'}
-        className="animate-fade transition-transform duration-500 group-hover:rotate-45"
-      />
+      <Icone size={17} aria-hidden key={montado ? atual.valor : 'ssr'} className="animate-entrar" />
     </button>
   );
 }

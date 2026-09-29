@@ -25,7 +25,7 @@ export default async function Perfil() {
       <Card className="flex items-center gap-4 p-5">
         <Avatar nome={user.nome} size={64} tone="accent" />
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="font-display text-[20px] font-semibold text-text">{user.nome}</p>
+          <p className="text-[20px] font-semibold text-text">{user.nome}</p>
           <p className="text-[13px] text-muted">{linhaDoPerfil(user)}</p>
           <Badge className="self-start">{ROLE_LABEL[user.role]}</Badge>
         </div>

@@ -15,13 +15,8 @@ describe('tokens de tema', () => {
     });
   }
 
-  it('mantém as cores da marca Raio Som', () => {
-    expect(THEMES.light).toMatchObject({
-      primary: '#0B4F9C',
-      'primary-dark': '#083A74',
-      accent: '#12A5A0',
-      rail: '#0B2240',
-    });
+  it('mantém as cores da marca Raio Som (logo)', () => {
+    expect(THEMES.light).toMatchObject({ primary: '#041F5A', accent: '#979CB9' });
   });
 
   it('tokens.css está sincronizado com tokens.ts (rode `pnpm tokens`)', () => {

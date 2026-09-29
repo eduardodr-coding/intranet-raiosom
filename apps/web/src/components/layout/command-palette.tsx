@@ -3,7 +3,6 @@
 import { type ExternalLinkDTO, normalizarBusca } from '@intranet/shared';
 import {
   ArrowUpRight,
-  CornerDownLeft,
   FileCheck2,
   House,
   LayoutGrid,
@@ -21,17 +20,13 @@ import { iconeDoLink } from '@/lib/icones';
 
 interface Item {
   id: string;
-  grupo: 'Buscar' | 'Ir para' | 'Sistemas';
+  grupo: 'Buscar' | 'Páginas' | 'Sistemas';
   label: string;
-  dica?: string;
   Icone: LucideIcon;
   acao: () => void;
 }
 
-/**
- * Busca rápida (Ctrl+K ou "/"): páginas, sistemas externos e busca em tudo.
- * Substitui o campo de busca solto do cabeçalho.
- */
+/** Busca rápida (Ctrl+K): páginas, sistemas e busca em toda a intranet. */
 export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; logado: boolean }) {
   const router = useRouter();
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -42,9 +37,7 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
 
   useEffect(() => {
     const atalho = (e: KeyboardEvent) => {
-      const alvo = e.target as HTMLElement;
-      const digitando = alvo.closest('input, textarea, [contenteditable="true"]');
-      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !digitando)) {
+      if (e.key === 'k' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         setAberto(true);
       }
@@ -75,31 +68,31 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
 
   const itens = useMemo<Item[]>(() => {
     const paginas: Item[] = [
-      { id: 'inicio', grupo: 'Ir para', label: 'Início', Icone: House, acao: () => ir('/') },
+      { id: 'inicio', grupo: 'Páginas', label: 'Início', Icone: House, acao: () => ir('/') },
       {
         id: 'convenios',
-        grupo: 'Ir para',
+        grupo: 'Páginas',
         label: 'Convênios',
         Icone: FileCheck2,
         acao: () => ir('/convenios'),
       },
       {
         id: 'corpo',
-        grupo: 'Ir para',
+        grupo: 'Páginas',
         label: 'Corpo Clínico',
         Icone: Stethoscope,
         acao: () => ir('/corpo-clinico'),
       },
       {
         id: 'servicos',
-        grupo: 'Ir para',
+        grupo: 'Páginas',
         label: 'Serviços',
         Icone: LayoutGrid,
         acao: () => ir('/servicos'),
       },
       {
         id: 'ramais',
-        grupo: 'Ir para',
+        grupo: 'Páginas',
         label: 'Ramais e Contatos',
         Icone: Phone,
         acao: () => ir('/ramais'),
@@ -108,14 +101,14 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
         ? [
             {
               id: 'chat',
-              grupo: 'Ir para' as const,
+              grupo: 'Páginas' as const,
               label: 'Chat',
               Icone: MessageSquare,
               acao: () => ir('/chat'),
             },
             {
               id: 'perfil',
-              grupo: 'Ir para' as const,
+              grupo: 'Páginas' as const,
               label: 'Meu perfil',
               Icone: UserRound,
               acao: () => ir('/perfil'),
@@ -129,7 +122,6 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
         id: `ext-${l.chave}`,
         grupo: 'Sistemas',
         label: l.titulo,
-        dica: 'abre em nova aba',
         Icone: iconeDoLink(l.chave),
         acao: () => {
           fechar();
@@ -165,11 +157,11 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
         type="button"
         onClick={() => setAberto(true)}
         aria-label="Buscar na intranet (Ctrl+K)"
-        className="group flex h-9 items-center gap-2 rounded-control text-on-primary/60 transition-colors hover:text-on-primary max-xl:w-9 max-xl:justify-center xl:w-56 xl:border xl:border-on-primary/15 xl:bg-on-primary/[0.04] xl:px-3 xl:hover:border-on-primary/35"
+        className="flex h-9 items-center gap-2 rounded-control text-muted transition-colors hover:text-text max-xl:w-9 max-xl:justify-center xl:w-56 xl:border xl:border-border xl:bg-bg xl:px-3"
       >
         <Search size={16} aria-hidden />
-        <span className="hidden flex-1 text-left text-[13px] xl:inline">Buscar na intranet</span>
-        <kbd className="hidden rounded-[3px] border border-on-primary/20 px-1.5 py-0.5 font-mono text-[10px] xl:inline">
+        <span className="hidden flex-1 text-left text-[13px] xl:inline">Buscar</span>
+        <kbd className="hidden rounded-[4px] border border-border bg-surface px-1.5 text-[11px] xl:inline">
           Ctrl K
         </kbd>
       </button>
@@ -181,7 +173,7 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
         onClick={(e) => {
           if (e.target === dialogo.current) fechar();
         }}
-        className="mx-auto mt-[12vh] w-[calc(100%-24px)] max-w-[600px] animate-rise overflow-hidden rounded-card border border-border bg-surface p-0 text-text shadow-2xl [animation-duration:0.3s] backdrop:bg-rail/70 backdrop:backdrop-blur-[2px]"
+        className="mx-auto mt-[12vh] w-[calc(100%-24px)] max-w-[560px] overflow-hidden rounded-card border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-text/30"
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search size={18} aria-hidden className="text-muted" />
@@ -204,32 +196,22 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
                 itens[ativo]?.acao();
               }
             }}
-            placeholder="Convênio, ramal, médico, página…"
+            placeholder="Buscar páginas, convênios, ramais…"
             aria-label="O que você procura?"
             role="combobox"
             aria-expanded="true"
             aria-controls="busca-rapida-lista"
             aria-activedescendant={itens[ativo] ? `cmd-${itens[ativo].id}` : undefined}
-            className="h-14 flex-1 bg-transparent text-[16px] outline-none"
+            className="h-12 flex-1 bg-transparent text-[15px] outline-none"
           />
-          <kbd className="rounded-[3px] border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted">
-            Esc
-          </kbd>
         </div>
         <ul id="busca-rapida-lista" role="listbox" className="max-h-[50vh] overflow-y-auto p-2">
-          {itens.length === 0 ? (
-            <li className="px-3 py-6 text-center text-[13px] text-muted">
-              Digite pelo menos 2 letras para buscar em tudo.
-            </li>
-          ) : null}
           {itens.map((item, i) => {
             const novoGrupo = i === 0 || itens[i - 1]!.grupo !== item.grupo;
             return (
               <li key={item.id} role="presentation">
                 {novoGrupo ? (
-                  <p className="px-3 pt-3 pb-1.5 font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase">
-                    {item.grupo}
-                  </p>
+                  <p className="px-3 pt-2 pb-1 text-[12px] font-medium text-muted">{item.grupo}</p>
                 ) : null}
                 <button
                   type="button"
@@ -239,21 +221,14 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
                   onMouseEnter={() => setIndice(i)}
                   onClick={item.acao}
                   className={cn(
-                    'flex w-full items-center gap-3 rounded-[4px] px-3 py-2.5 text-left text-[14px] transition-colors',
-                    i === ativo ? 'bg-rail text-on-primary' : 'text-text',
+                    'flex w-full items-center gap-3 rounded-[6px] px-3 py-2 text-left text-[14px]',
+                    i === ativo ? 'bg-primary-soft text-primary-ink' : 'text-text',
                   )}
                 >
-                  <item.Icone
-                    size={17}
-                    aria-hidden
-                    className={i === ativo ? 'text-accent' : 'text-muted'}
-                  />
+                  <item.Icone size={16} aria-hidden className="text-muted" />
                   <span className="flex-1">{item.label}</span>
                   {item.grupo === 'Sistemas' ? (
-                    <ArrowUpRight size={15} aria-hidden className="opacity-60" />
-                  ) : null}
-                  {i === ativo ? (
-                    <CornerDownLeft size={14} aria-hidden className="opacity-70" />
+                    <ArrowUpRight size={14} aria-hidden className="text-muted" />
                   ) : null}
                 </button>
               </li>

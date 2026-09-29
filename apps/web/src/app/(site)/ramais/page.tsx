@@ -31,96 +31,85 @@ export default async function Ramais({
   ]);
 
   return (
-    <>
+    <Container>
       <PageHeader
         titulo="Ramais e Contatos"
-        descricao="Ramais por setor, celulares internos e quem atende urgências agora. Clique no ramal para copiar."
-        descricaoCurta="Toque no ramal para copiar."
+        descricao="Ramais por setor, celulares internos e sobreaviso. Clique no ramal para copiar."
       />
-      <Container>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <SearchForm
-            id="busca-ramais"
-            action="/ramais"
-            label="Buscar setor ou ramal"
-            placeholder="Setor ou número"
-            defaultValue={q}
-            hidden={{ unidade }}
-            className="lg:w-[320px]"
-          />
-          <ChipRow aria-label="Filtrar por unidade" className="self-start">
-            <ChipLink href={comParams('/ramais', { q })} ativo={!unidade}>
-              Todas
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <SearchForm
+          id="busca-ramais"
+          action="/ramais"
+          label="Buscar setor ou ramal"
+          placeholder="Setor ou número"
+          defaultValue={q}
+          hidden={{ unidade }}
+          className="lg:w-[300px]"
+        />
+        <ChipRow aria-label="Filtrar por unidade" className="self-start">
+          <ChipLink href={comParams('/ramais', { q })} ativo={!unidade}>
+            Todas
+          </ChipLink>
+          {UNIDADES.map((u) => (
+            <ChipLink key={u} href={comParams('/ramais', { unidade: u, q })} ativo={unidade === u}>
+              {UNIDADE_LABEL[u]}
             </ChipLink>
-            {UNIDADES.map((u) => (
-              <ChipLink
-                key={u}
-                href={comParams('/ramais', { unidade: u, q })}
-                ativo={unidade === u}
-              >
-                {UNIDADE_LABEL[u]}
-              </ChipLink>
-            ))}
-          </ChipRow>
-        </div>
+          ))}
+        </ChipRow>
+      </div>
 
-        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
-          <section
-            aria-labelledby="ramais-titulo"
-            className="overflow-hidden rounded-card border border-border bg-surface"
-          >
-            <PanelHeader
-              titulo="Ramais internos"
-              id="ramais-titulo"
-              apoio={`${ramais.length} ramais`}
-            />
-            {ramais.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-                <p className="font-display text-[17px] font-semibold text-text">
-                  Nenhum ramal encontrado
-                </p>
-                {q || unidade ? (
-                  <ButtonLink href="/ramais" variant="outline" size="sm">
-                    Limpar filtros
-                  </ButtonLink>
-                ) : null}
-              </div>
-            ) : (
-              <ul className="grid px-4 py-2 md:grid-cols-2 md:gap-x-10 lg:px-5">
-                {ramais.map((r, i) => (
-                  <li
-                    key={r.id}
-                    className="flex animate-rise items-baseline gap-2 border-b border-border/70 py-3 last:border-b-0 md:[&:nth-last-child(2)]:border-b-0"
-                    style={{ animationDelay: `${Math.min(i, 16) * 25}ms` }}
-                  >
-                    <span className="min-w-0 truncate text-[14.5px] font-medium text-text">
-                      {r.setor}
-                    </span>
-                    <span className="shrink-0 font-mono text-[10px] tracking-[0.1em] text-muted uppercase">
-                      {UNIDADE_LABEL[r.unidade]}
-                    </span>
-                    <span aria-hidden className="leader" />
-                    <CopyNumber numero={r.numero} className="min-w-[4.5rem] shrink-0 text-[17px]" />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+        <section
+          aria-labelledby="ramais-titulo"
+          className="overflow-hidden rounded-card border border-border bg-surface"
+        >
+          <PanelHeader
+            titulo="Ramais internos"
+            id="ramais-titulo"
+            apoio={ramais.length ? `${ramais.length} ramais` : undefined}
+          />
+          {ramais.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+              <p className="text-[14px] text-muted">
+                {q || unidade ? 'Nenhum ramal encontrado.' : 'Nenhum ramal cadastrado.'}
+              </p>
+              {q || unidade ? (
+                <ButtonLink href="/ramais" variant="outline" size="sm">
+                  Limpar filtros
+                </ButtonLink>
+              ) : null}
+            </div>
+          ) : (
+            <ul className="grid px-4 py-1 md:grid-cols-2 md:gap-x-8 lg:px-5">
+              {ramais.map((r) => (
+                <li key={r.id} className="flex items-baseline gap-2 border-b border-border py-2.5">
+                  <span className="min-w-0 truncate text-[14px] text-text">{r.setor}</span>
+                  <span className="shrink-0 text-[12px] text-muted">
+                    {UNIDADE_LABEL[r.unidade]}
+                  </span>
+                  <span aria-hidden className="leader" />
+                  <CopyNumber numero={r.numero} className="shrink-0 text-[15px]" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-          <div className="flex flex-col gap-5 lg:sticky lg:top-24">
-            <SobreavisoCard pessoas={sobreaviso} />
-            <ContactListCard
-              titulo="Celulares internos"
-              itens={celulares.map((c) => ({
-                id: c.id,
-                rotulo: c.descricao,
-                valor: c.numero,
-                telefone: true,
-              }))}
-            />
-          </div>
+        <div className="flex flex-col gap-4">
+          <SobreavisoCard pessoas={sobreaviso} />
+          <ContactListCard
+            titulo="Celulares internos"
+            itens={celulares.map((c) => ({
+              id: c.id,
+              rotulo: c.descricao,
+              valor: c.numero,
+              telefone: true,
+            }))}
+            vazio="Nenhum celular cadastrado."
+          />
         </div>
-      </Container>
-    </>
+      </div>
+    </Container>
   );
 }

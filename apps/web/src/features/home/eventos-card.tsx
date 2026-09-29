@@ -14,42 +14,35 @@ function linhaDoEvento(e: EventoDTO): string {
   return [e.local, hora].filter(Boolean).join(' · ');
 }
 
-/** Agenda interna como folha de calendário: dia grande em mono, mês abaixo. */
 export function EventosCard({ eventos, className }: { eventos: EventoDTO[]; className?: string }) {
   return (
     <section
       aria-labelledby="eventos-titulo"
       className={cn('flex flex-col rounded-card border border-border bg-surface', className)}
     >
-      <PanelHeader titulo="Agenda interna" id="eventos-titulo" apoio="próximos" />
+      <PanelHeader titulo="Agenda" id="eventos-titulo" />
       {eventos.length === 0 ? (
-        <p className="px-4 py-5 text-[13px] text-muted lg:px-5">Nenhum evento programado.</p>
+        <p className="px-4 py-4 text-[13px] text-muted lg:px-5">Nenhum evento programado.</p>
       ) : (
         <ul className="divide-y divide-border">
-          {eventos.map((e, i) => {
+          {eventos.map((e) => {
             const { dia, mes } = formatDataEvento(e.dataHora);
             return (
-              <li
-                key={e.id}
-                className="flex animate-rise items-center gap-4 px-4 py-3.5 lg:px-5"
-                style={{ animationDelay: `${i * 60}ms` }}
-              >
+              <li key={e.id} className="flex items-center gap-3 px-4 py-3 lg:px-5">
                 <time
                   dateTime={e.dataHora}
                   aria-label={formatData(e.dataHora)}
-                  className="flex w-10 shrink-0 flex-col items-center border-r border-border pr-4 font-mono"
+                  className="flex w-11 shrink-0 flex-col items-center rounded-[6px] bg-primary-soft py-1 text-primary-ink"
                 >
-                  <span aria-hidden className="text-[22px] leading-none font-semibold text-text">
+                  <span aria-hidden className="text-[16px] font-semibold">
                     {dia}
                   </span>
-                  <span aria-hidden className="mt-1 text-[10px] tracking-[0.12em] text-accent-ink">
+                  <span aria-hidden className="text-[10px] font-medium">
                     {mes}
                   </span>
                 </time>
-                <div className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[14px] leading-snug font-semibold text-text">
-                    {e.titulo}
-                  </span>
+                <div className="flex min-w-0 flex-col">
+                  <span className="text-[14px] font-medium text-text">{e.titulo}</span>
                   <span className="text-[12px] text-muted">{linhaDoEvento(e)}</span>
                 </div>
               </li>

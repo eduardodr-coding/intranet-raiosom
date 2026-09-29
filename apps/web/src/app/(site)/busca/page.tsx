@@ -27,10 +27,10 @@ function Grupo({
 }) {
   if (total === 0) return null;
   return (
-    <section className="flex animate-rise flex-col gap-3">
-      <h2 className="flex items-baseline gap-2 font-display text-[19px] font-semibold text-text">
+    <section className="flex animate-entrar flex-col gap-3">
+      <h2 className="flex items-baseline gap-2 text-[19px] font-semibold text-text">
         {titulo}
-        <span className="font-mono text-[12px] font-normal text-muted">
+        <span className="text-[12px] font-normal text-muted tabular-nums">
           {String(total).padStart(2, '0')}
         </span>
       </h2>
@@ -74,7 +74,7 @@ export default async function Busca({
           />
         ) : (
           <>
-            <p className="font-mono text-[12px] text-muted" role="status">
+            <p className="text-[12px] text-muted tabular-nums" role="status">
               {total} {total === 1 ? 'resultado' : 'resultados'} para “{q}”
             </p>
             <Grupo titulo="Ramais" total={r.ramais.length}>
@@ -85,9 +85,7 @@ export default async function Busca({
                     className="flex items-baseline gap-2 border-b border-border/70 py-3 last:border-b-0"
                   >
                     <span className="text-[14.5px] font-medium text-text">{ramal.setor}</span>
-                    <span className="font-mono text-[10px] tracking-[0.1em] text-muted uppercase">
-                      {UNIDADE_LABEL[ramal.unidade]}
-                    </span>
+                    <span className="text-[12px] text-muted">{UNIDADE_LABEL[ramal.unidade]}</span>
                     <span aria-hidden className="leader" />
                     <CopyNumber numero={ramal.numero} className="text-[16px]" />
                   </li>

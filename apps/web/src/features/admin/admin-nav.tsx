@@ -8,9 +8,7 @@ export function AdminNav({ secoes }: { secoes: { slug: string; label: string }[]
   const pathname = usePathname();
   return (
     <nav aria-label="Administração" className="lg:sticky lg:top-36 lg:w-56 lg:shrink-0">
-      <p className="mb-2 hidden text-[11px] font-semibold tracking-[0.88px] text-muted lg:block">
-        ADMINISTRAÇÃO
-      </p>
+      <p className="mb-2 hidden text-[12px] font-semibold text-muted lg:block">Administração</p>
       <ul className="-mx-4 scrollbar-none flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
         {secoes.map((s) => {
           const href = `/admin/${s.slug}`;

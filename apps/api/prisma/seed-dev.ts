@@ -179,7 +179,7 @@ try {
       link: b.link,
       ordem: b.ordem,
       expiresAt: b.expiresAt,
-      createdById: uid('eduardo'),
+      createdById: uid('admin'),
     };
     await prisma.banner.upsert({ where: { id }, create: { id, ...dados }, update: dados });
   }
@@ -200,7 +200,7 @@ try {
         directKey,
         createdById:
           c.tipo === 'GROUP'
-            ? uid(c.membros.find((m) => m.papel === 'OWNER')?.usuario ?? 'eduardo')
+            ? uid(c.membros.find((m) => m.papel === 'OWNER')?.usuario ?? 'admin')
             : null,
         lastMessageAt: ultima,
         members: {

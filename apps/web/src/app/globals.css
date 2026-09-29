@@ -4,10 +4,7 @@
 /* Tema escuro controlado pelo next-themes (atributo data-theme no <html>). */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/*
- * Remove a paleta padrão do Tailwind: só existem as cores do design system.
- * Os valores vêm de packages/shared/src/tokens.ts -> tokens.css.
- */
+/* Só existem as cores do design system (packages/shared/src/tokens.ts). */
 @theme {
   --color-*: initial;
 }
@@ -41,94 +38,31 @@
   --radius-control: var(--shape-control);
 
   --font-sans: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-titulo), var(--font-corpo), ui-sans-serif, sans-serif;
-  --font-mono: var(--font-dados), ui-monospace, 'Cascadia Mono', monospace;
 }
 
-/* Movimento: curto, com propósito, e desligado em prefers-reduced-motion (ver fim do arquivo). */
+/* Movimento discreto: só entrada suave do conteúdo. */
 @theme {
-  --ease-saida: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-entrar: entrar 0.35s ease-out both;
 
-  --animate-rise: rise 0.7s var(--ease-saida) both;
-  --animate-fade: fade 0.6s ease both;
-  --animate-sonar: sonar 4.2s cubic-bezier(0.25, 0.6, 0.3, 1) infinite;
-  --animate-pulse-dot: pulse-dot 2.2s ease-out infinite;
-  --animate-scan: scan 3.2s cubic-bezier(0.65, 0, 0.25, 1) 0.2s both;
-  --animate-draw: draw 1.4s var(--ease-saida) both;
-
-  @keyframes rise {
+  @keyframes entrar {
     from {
       opacity: 0;
-      transform: translateY(14px);
+      transform: translateY(4px);
     }
     to {
       opacity: 1;
       transform: none;
     }
   }
-  @keyframes fade {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-  /* Onda de ultrassom: nasce no foco e se dissipa */
-  @keyframes sonar {
-    0% {
-      transform: scale(0.18);
-      opacity: 0;
-    }
-    12% {
-      opacity: 0.7;
-    }
-    100% {
-      transform: scale(1);
-      opacity: 0;
-    }
-  }
-  @keyframes pulse-dot {
-    0% {
-      box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 70%, transparent);
-    }
-    100% {
-      box-shadow: 0 0 0 9px transparent;
-    }
-  }
-  /* Linha de varredura que atravessa a faixa escura uma vez, como num scanner */
-  @keyframes scan {
-    0% {
-      left: -2%;
-      opacity: 0;
-    }
-    15% {
-      opacity: 1;
-    }
-    100% {
-      left: 102%;
-      opacity: 0;
-    }
-  }
-  @keyframes draw {
-    from {
-      stroke-dashoffset: var(--comprimento, 400);
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
 }
 
 @layer base {
   html {
-    /* line-height "normal" (~1.2) nos títulos; blocos de texto definem o próprio. */
-    line-height: normal;
+    line-height: 1.45;
     background-color: var(--bg);
     color: var(--text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: 'ss01', 'cv11';
   }
 
   body {
@@ -137,13 +71,8 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--primary-ink);
     outline-offset: 2px;
-  }
-
-  ::selection {
-    background-color: var(--accent);
-    color: var(--rail);
   }
 
   input::placeholder,
@@ -153,44 +82,11 @@
   }
 }
 
-/* Grade de negatoscópio sobre as faixas escuras. */
-@utility bg-film-grid {
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in oklab, var(--on-primary) 5%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--on-primary) 5%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 36px 36px;
-  background-position: -1px -1px;
-}
-
-/* Régua de medição (marcações de visualizador de imagem) usada como divisor de seção. */
-@utility ruler {
-  height: 7px;
-  background-image:
-    repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 48px),
-    repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 8px);
-  background-size:
-    100% 7px,
-    100% 4px;
-  background-position:
-    0 0,
-    0 3px;
-  background-repeat: no-repeat;
-  border-bottom: 1px solid var(--border);
-}
-
 /* Linha pontilhada entre rótulo e número (lista de ramais). */
 @utility leader {
   flex: 1 1 auto;
   min-width: 1.5rem;
-  border-bottom: 1.5px dotted var(--border);
+  border-bottom: 1px dotted var(--border);
   transform: translateY(-4px);
 }
 
@@ -206,8 +102,6 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

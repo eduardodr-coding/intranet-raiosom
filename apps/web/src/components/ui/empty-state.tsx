@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { Sonar } from '../brand/sonar';
 
-/** Estado vazio com a onda de ultrassom ao fundo: "nada no radar por enquanto". */
 export function EmptyState({
   titulo,
   descricao,
@@ -19,19 +17,18 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'relative flex animate-fade flex-col items-center gap-2 overflow-hidden rounded-card border border-dashed border-border bg-surface px-6 py-12 text-center lg:py-14',
+        'flex animate-entrar flex-col items-center gap-2 rounded-card border border-border bg-surface px-6 py-12 text-center',
         className,
       )}
     >
-      <div className="relative mb-3 grid size-24 place-items-center text-primary-ink">
-        <Sonar className="inset-0 text-primary-ink" aneis={2} raio={false} />
-        {icone ? <span className="relative">{icone}</span> : null}
-      </div>
-      <p className="font-display text-[18px] font-semibold text-text">{titulo}</p>
-      {descricao ? (
-        <p className="max-w-md text-[13.5px] leading-[1.55] text-muted">{descricao}</p>
+      {icone ? (
+        <span className="mb-2 inline-flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
+          {icone}
+        </span>
       ) : null}
-      {acao ? <div className="relative mt-3">{acao}</div> : null}
+      <p className="text-[15px] font-semibold text-text">{titulo}</p>
+      {descricao ? <p className="max-w-md text-[14px] text-muted">{descricao}</p> : null}
+      {acao ? <div className="mt-3">{acao}</div> : null}
     </div>
   );
 }

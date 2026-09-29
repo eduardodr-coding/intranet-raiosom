@@ -29,7 +29,7 @@ export function ComposerCard({ user, className }: { user: SessionUser; className
       </Link>
       <Link
         href="/publicacoes/nova"
-        className="hidden h-9 items-center rounded-control bg-rail px-3.5 text-[13px] font-semibold text-on-primary transition-colors hover:bg-primary sm:inline-flex"
+        className="hidden h-9 items-center rounded-control bg-primary px-3.5 text-[13px] font-semibold text-on-primary transition-colors hover:bg-primary-dark sm:inline-flex"
       >
         Publicar
       </Link>

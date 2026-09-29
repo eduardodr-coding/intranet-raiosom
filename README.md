@@ -26,7 +26,7 @@ pnpm dev                      # web em :3000, API em :3001
 ```
 
 Só o front, sem banco: `INTRANET_DEMO=1` no `.env` e `pnpm dev:web`. O login aceita
-`eduardo.ribeiro` (Admin), `juliana.martins` (Superior) ou `ana.paula` (Funcionário).
+`admin.teste` (Admin), `superior.teste` (Superior) ou `funcionario.teste` (Funcionário).
 
 ## Comandos
 

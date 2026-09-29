@@ -1,46 +1,37 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
-import { LogoMark } from '../brand/logo-mark';
 
-/** Marca + "Raio Som" + INTRANET. `sobreEscuro` para faixas escuras (cabeçalho, login). */
-export function Logo({
-  compacto = false,
-  sobreEscuro = false,
-  animada = false,
-  className,
-}: {
-  compacto?: boolean;
-  sobreEscuro?: boolean;
-  animada?: boolean;
-  className?: string;
-}) {
+/**
+ * Logo oficial (public/brand). Versão azul no tema claro e branca no escuro.
+ * Para trocar a arte, substitua os arquivos em apps/web/public/brand mantendo os nomes.
+ */
+export function Logo({ className, altura = 36 }: { className?: string; altura?: number }) {
+  const largura = Math.round((935 / 281) * altura);
   return (
     <Link
       href="/"
       aria-label="Raio Som Intranet: página inicial"
-      className={cn('group inline-flex items-center gap-2.5', className)}
+      className={cn('inline-flex shrink-0', className)}
     >
-      <LogoMark
-        animada={animada}
-        className={cn(
-          'transition-transform duration-300 group-hover:-rotate-6',
-          compacto ? 'size-8' : 'size-9',
-        )}
+      <Image
+        src="/brand/logo-raiosom.png"
+        alt=""
+        width={largura}
+        height={altura}
+        priority
+        className="dark:hidden"
+        style={{ height: altura, width: 'auto' }}
       />
-      <span aria-hidden className="flex flex-col whitespace-nowrap">
-        <span
-          className={cn(
-            'font-display leading-none font-semibold tracking-[-0.01em]',
-            sobreEscuro ? 'text-on-primary' : 'text-text',
-            compacto ? 'text-[16px]' : 'text-[18px]',
-          )}
-        >
-          Raio Som
-        </span>
-        <span className="mt-1 font-mono text-[9.5px] leading-none tracking-[0.28em] text-accent">
-          INTRANET
-        </span>
-      </span>
+      <Image
+        src="/brand/logo-raiosom-branco.png"
+        alt=""
+        width={largura}
+        height={altura}
+        priority
+        className="hidden dark:block"
+        style={{ height: altura, width: 'auto' }}
+      />
     </Link>
   );
 }

@@ -58,9 +58,7 @@ export function ConversationList({
     >
       <div className="flex flex-col gap-3.5 px-4 pt-3.5 pb-2 lg:px-5 lg:pt-[22px] lg:pb-3">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-display text-[26px] font-semibold tracking-[-0.02em] text-text lg:text-[24px]">
-            Chat
-          </h1>
+          <h1 className="text-[26px] font-semibold text-text lg:text-[24px]">Chat</h1>
           <div className="flex items-center gap-2.5">
             <Button variant="soft" size="sm" onClick={() => setNova(true)}>
               + Nova<span className="hidden lg:inline">conversa</span>
@@ -82,9 +80,7 @@ export function ConversationList({
           className={inputClasses}
         />
       </div>
-      <p className="hidden px-5 py-2 font-mono text-[10.5px] tracking-[0.14em] text-muted lg:block">
-        RECENTES
-      </p>
+      <p className="hidden px-5 py-2 text-[12px] text-muted lg:block">Recentes</p>
 
       {visiveis.length === 0 ? (
         <p className="px-5 py-6 text-center text-[13px] text-muted">
@@ -130,7 +126,7 @@ export function ConversationList({
                     </span>
                   </div>
                   {c.naoLidas > 0 ? (
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-[10.5px] font-semibold text-rail">
+                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-on-primary">
                       {c.naoLidas}
                       <span className="sr-only"> não lidas</span>
                     </span>

@@ -6,7 +6,7 @@ export function FeedFilters({ ativa }: { ativa: PostCategoria | undefined }) {
   return (
     <ChipRow role="navigation" aria-label="Filtrar publicações por categoria">
       <ChipLink href="/#mural" ativo={!ativa}>
-        Tudo
+        Todas
       </ChipLink>
       {FILTROS_MURAL.map((c) => (
         <ChipLink key={c} href={`/?categoria=${c}#mural`} ativo={ativa === c}>

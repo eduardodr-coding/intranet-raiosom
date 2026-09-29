@@ -31,3 +31,6 @@ Thumbs.db
 
 # Gerado pelo Next
 next-env.d.ts
+
+# Pasta de entrega de imagens (os originais vão para assets-originais/)
+imagens/

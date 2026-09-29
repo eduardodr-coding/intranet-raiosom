@@ -1,7 +1,8 @@
 /**
- * DADOS FICTÍCIOS para desenvolvimento (usuários de teste e diretório de exemplo).
- * Servem ao `pnpm seed:dev` e ao modo demonstração do front (INTRANET_DEMO=1).
- * Os dados reais (ramais, convênios, médicos, celulares) são cadastrados pelo painel.
+ * Base mínima para desenvolvimento: setores, os 5 sistemas (sem URL) e 3 contas de TESTE,
+ * uma por perfil, para exercitar as permissões. Nenhum dado de pessoa ou contato real/inventado:
+ * convênios, médicos, ramais, celulares, sobreaviso, eventos e publicações são cadastrados pelo painel.
+ * Serve ao `pnpm seed:dev` e ao modo demonstração do front (INTRANET_DEMO=1).
  */
 import { createHash } from 'node:crypto';
 import type {
@@ -170,404 +171,138 @@ export interface Fixtures {
   conversas: FxConversa[];
 }
 
-const MIN = 60_000;
-const HORA = 60 * MIN;
-const DIA = 24 * HORA;
-const BRT = -3 * HORA; // America/Sao_Paulo não tem horário de verão desde 2019
-
-/** Hoje (ou N dias atrás) às HH:MM no horário de Brasília. */
-function naData(agora: Date, diasAtras: number, hhmm: string): Date {
-  const local = new Date(agora.getTime() + BRT);
-  const [h, m] = hhmm.split(':').map(Number);
-  const utc = Date.UTC(
-    local.getUTCFullYear(),
-    local.getUTCMonth(),
-    local.getUTCDate() - diasAtras,
-    h!,
-    m!,
-  );
-  return new Date(utc - BRT);
-}
-
-/** Segunda-feira 00:00 (BRT) da semana corrente. */
-function inicioDaSemana(agora: Date): Date {
-  const local = new Date(agora.getTime() + BRT);
-  const diasDesdeSegunda = (local.getUTCDay() + 6) % 7;
-  return naData(agora, diasDesdeSegunda, '00:00');
-}
-
-const TELEFONE_FICTICIO = '(51) 9XXXX-XXXX';
-
 export function buildFixtures(agora: Date = new Date()): Fixtures {
-  const semana = inicioDaSemana(agora);
-
   const setores: FxSetor[] = [
-    {
-      key: 'ti',
-      nome: 'Tecnologia da Informação',
-      nomePublico: 'Equipe de TI',
-      sigla: 'TI',
-      unidade: null,
-    },
-    { key: 'rh', nome: 'Recursos Humanos', nomePublico: null, sigla: 'RH', unidade: null },
-    { key: 'recepcao', nome: 'Recepção', nomePublico: null, sigla: null, unidade: null },
-    {
-      key: 'agendamento',
-      nome: 'Agendamento',
-      nomePublico: 'Supervisão de Agendamento',
-      sigla: null,
-      unidade: null,
-    },
-    { key: 'faturamento', nome: 'Faturamento', nomePublico: null, sigla: null, unidade: null },
-    { key: 'financeiro', nome: 'Financeiro', nomePublico: null, sigla: null, unidade: null },
-    { key: 'enfermagem', nome: 'Enfermagem', nomePublico: null, sigla: null, unidade: null },
-    { key: 'tomografia', nome: 'Tomografia', nomePublico: null, sigla: null, unidade: null },
-    {
-      key: 'ressonancia',
-      nome: 'Ressonância Magnética',
-      nomePublico: null,
-      sigla: null,
-      unidade: null,
-    },
-    { key: 'ultrassom', nome: 'Ultrassonografia', nomePublico: null, sigla: null, unidade: null },
-    { key: 'raiox', nome: 'Raio-X', nomePublico: null, sigla: null, unidade: null },
-    { key: 'mamografia', nome: 'Mamografia', nomePublico: null, sigla: null, unidade: null },
-    { key: 'laudos', nome: 'Laudos', nomePublico: null, sigla: null, unidade: null },
-    { key: 'diretoria', nome: 'Diretoria', nomePublico: null, sigla: null, unidade: null },
-    { key: 'coordenacao', nome: 'Coordenação', nomePublico: null, sigla: null, unidade: null },
-    { key: 'radiologia', nome: 'Radiologia', nomePublico: null, sigla: null, unidade: null },
-  ];
+    ['ti', 'Tecnologia da Informação', 'Equipe de TI', 'TI'],
+    ['rh', 'Recursos Humanos', null, 'RH'],
+    ['recepcao', 'Recepção', null, null],
+    ['agendamento', 'Agendamento', null, null],
+    ['faturamento', 'Faturamento', null, null],
+    ['financeiro', 'Financeiro', null, null],
+    ['enfermagem', 'Enfermagem', null, null],
+    ['radiologia', 'Radiologia', null, null],
+    ['tomografia', 'Tomografia', null, null],
+    ['ressonancia', 'Ressonância Magnética', null, null],
+    ['ultrassom', 'Ultrassonografia', null, null],
+    ['raiox', 'Raio-X', null, null],
+    ['mamografia', 'Mamografia', null, null],
+    ['laudos', 'Laudos', null, null],
+    ['coordenacao', 'Coordenação', null, null],
+    ['diretoria', 'Diretoria', null, null],
+  ].map(([key, nome, nomePublico, sigla]) => ({
+    key: key!,
+    nome: nome!,
+    nomePublico: nomePublico ?? null,
+    sigla: sigla ?? null,
+    unidade: null,
+  }));
 
+  // Contas de TESTE, uma por perfil. Não representam pessoas.
   const usuarios: FxUsuario[] = [
     {
-      key: 'eduardo',
-      nome: 'Eduardo Ribeiro',
-      username: 'eduardo.ribeiro',
-      email: 'eduardo.ribeiro@raiosom.com',
+      key: 'admin',
+      nome: 'Administrador Teste',
+      username: 'admin.teste',
+      email: 'admin.teste@exemplo.invalid',
       role: 'ADMIN',
       setor: 'ti',
-      cargo: 'Administrador',
+      cargo: 'Conta de teste',
     },
     {
-      key: 'fernando',
-      nome: 'Fernando Alves',
-      username: 'fernando.alves',
-      email: 'fernando.alves@raiosom.com',
-      role: 'SUPERIOR',
-      setor: 'ti',
-      cargo: 'Gestor de TI',
-    },
-    {
-      key: 'marcos',
-      nome: 'Marcos Silva',
-      username: 'marcos.silva',
-      email: 'marcos.silva@raiosom.com',
-      role: 'FUNCIONARIO',
-      setor: 'ti',
-      cargo: 'Analista de suporte',
-    },
-    {
-      key: 'juliana',
-      nome: 'Juliana Martins',
-      username: 'juliana.martins',
-      email: 'juliana.martins@raiosom.com',
+      key: 'superior',
+      nome: 'Supervisor Teste',
+      username: 'superior.teste',
+      email: 'superior.teste@exemplo.invalid',
       role: 'SUPERIOR',
       setor: 'rh',
-      cargo: 'Coordenadora de RH',
+      cargo: 'Conta de teste',
     },
     {
-      key: 'ana',
-      nome: 'Ana Paula',
-      username: 'ana.paula',
-      email: 'ana.paula@raiosom.com',
+      key: 'funcionario',
+      nome: 'Colaborador Teste',
+      username: 'funcionario.teste',
+      email: 'funcionario.teste@exemplo.invalid',
       role: 'FUNCIONARIO',
       setor: 'recepcao',
-      cargo: 'Recepcionista',
-    },
-    {
-      key: 'lucas',
-      nome: 'Lucas Ferreira',
-      username: 'lucas.ferreira',
-      email: 'lucas.ferreira@raiosom.com',
-      role: 'FUNCIONARIO',
-      setor: 'raiox',
-      cargo: 'Técnico em Radiologia',
-    },
-    {
-      key: 'bruna',
-      nome: 'Bruna Costa',
-      username: 'bruna.costa',
-      email: 'bruna.costa@raiosom.com',
-      role: 'FUNCIONARIO',
-      setor: 'enfermagem',
-      cargo: 'Enfermeira',
-    },
-    {
-      key: 'camila',
-      nome: 'Dra. Camila Rocha',
-      username: 'camila.rocha',
-      email: 'camila.rocha@raiosom.com',
-      role: 'FUNCIONARIO',
-      setor: 'radiologia',
-      cargo: 'Médica radiologista',
-    },
-    {
-      key: 'patricia',
-      nome: 'Patrícia Souza',
-      username: 'patricia.souza',
-      email: 'patricia.souza@raiosom.com',
-      role: 'SUPERIOR',
-      setor: 'agendamento',
-      cargo: 'Supervisora de Agendamento',
-    },
-    {
-      key: 'rafaela',
-      nome: 'Rafaela Nunes',
-      username: 'rafaela.nunes',
-      email: 'rafaela.nunes@raiosom.com',
-      role: 'FUNCIONARIO',
-      setor: 'recepcao',
-      cargo: 'Recepcionista',
+      cargo: 'Conta de teste',
     },
   ];
 
-  // Publicações, banners e convênios começam vazios: só dados reais, cadastrados pelo painel.
-  const posts: FxPost[] = [];
-  const banners: FxBanner[] = [];
-  const convenios: FxConvenio[] = [];
-
-  const medicos: FxMedico[] = [
-    {
-      key: 'camila',
-      nome: 'Dra. Camila Rocha',
-      crm: 'CRM/RS 00000',
-      especialidade: 'Ressonância Magnética',
-      unidades: ['GRAVATAI'],
-      diasAtendimento: ['SEG', 'QUA', 'SEX'],
-    },
-    {
-      key: 'ricardo',
-      nome: 'Dr. Ricardo Alves',
-      crm: 'CRM/RS 00000',
-      especialidade: 'Tomografia',
-      unidades: ['GRAVATAI', 'CACHOEIRINHA'],
-      diasAtendimento: ['TER', 'QUI'],
-    },
-    {
-      key: 'fernanda',
-      nome: 'Dra. Fernanda Lima',
-      crm: 'CRM/RS 00000',
-      especialidade: 'Ultrassonografia',
-      unidades: ['GRAVATAI'],
-      diasAtendimento: ['SEG', 'TER', 'QUA', 'QUI', 'SEX'],
-    },
-    {
-      key: 'marcelo',
-      nome: 'Dr. Marcelo Teixeira',
-      crm: 'CRM/RS 00000',
-      especialidade: 'Radiologia',
-      unidades: ['GRAVATAI'],
-      diasAtendimento: ['SEG', 'TER', 'QUA'],
-    },
-    {
-      key: 'patricia',
-      nome: 'Dra. Patrícia Souza',
-      crm: 'CRM/RS 00000',
-      especialidade: 'Mamografia',
-      unidades: ['GRAVATAI'],
-      diasAtendimento: ['TER', 'QUI', 'SAB'],
-    },
-    {
-      key: 'andre',
-      nome: 'Dr. André Moreira',
-      crm: 'CRM/RS 00000',
-      especialidade: 'Ultrassonografia',
-      unidades: ['CACHOEIRINHA'],
-      diasAtendimento: ['SEG', 'TER', 'QUA', 'QUI', 'SEX'],
-    },
-    {
-      key: 'luiza',
-      nome: 'Dra. Luiza Campos',
-      crm: 'CRM/RS 00000',
-      especialidade: 'Ressonância Magnética',
-      unidades: ['GRAVATAI'],
-      diasAtendimento: ['QUA', 'SEX'],
-    },
-    {
-      key: 'rafael',
-      nome: 'Dr. Rafael Pinto',
-      crm: 'CRM/RS 00000',
-      especialidade: 'Radiologia',
-      unidades: ['CACHOEIRINHA'],
-      diasAtendimento: ['SEG', 'QUI', 'SEX'],
-    },
-  ];
-
-  const ramais: FxRamal[] = [
-    ['recepcao', '201', 'GRAVATAI', true],
-    ['recepcao', '301', 'CACHOEIRINHA', false],
-    ['agendamento', '205', 'GRAVATAI', true],
-    ['faturamento', '240', 'GRAVATAI', true],
-    ['ti', '230', 'GRAVATAI', true],
-    ['rh', '250', 'GRAVATAI', false],
-    ['enfermagem', '210', 'GRAVATAI', false],
-    ['tomografia', '215', 'GRAVATAI', false],
-    ['tomografia', '315', 'CACHOEIRINHA', false],
-    ['ressonancia', '220', 'GRAVATAI', false],
-    ['ultrassom', '225', 'GRAVATAI', false],
-    ['raiox', '227', 'GRAVATAI', false],
-    ['mamografia', '228', 'GRAVATAI', false],
-    ['laudos', '235', 'GRAVATAI', false],
-    ['financeiro', '245', 'GRAVATAI', false],
-    ['diretoria', '260', 'GRAVATAI', false],
-  ].map(([setor, numero, unidade, destaque], i) => ({
-    key: `${setor}-${numero}`,
-    setor: setor as string,
-    numero: numero as string,
-    unidade: unidade as Unidade,
-    destaque: destaque as boolean,
-    ordem: i,
-  }));
-
-  const celulares: FxCelular[] = [
-    ['Recepção Gravataí', 'GRAVATAI', true],
-    ['Recepção Cachoeirinha', 'CACHOEIRINHA', true],
-    ['Agendamento', null, true],
-    ['Enfermagem', null, true],
-    ['Coordenação', null, true],
-    ['Faturamento', null, false],
-    ['Supervisão técnica', null, false],
-    ['Diretoria', null, false],
-  ].map(([descricao, unidade, destaque], i) => ({
-    key: `cel-${i}`,
-    descricao: descricao as string,
-    numero: TELEFONE_FICTICIO,
-    unidade: unidade as Unidade | null,
-    destaque: destaque as boolean,
-    ordem: i,
-  }));
-
-  const sobreaviso: FxSobreaviso[] = [
-    {
-      key: 'sa-eduardo',
-      usuario: 'eduardo',
-      rotulo: 'TI · Sobreaviso',
-      telefone: TELEFONE_FICTICIO,
-      inicio: semana,
-      fim: new Date(semana.getTime() + 7 * DIA),
-      ordem: 0,
-    },
-    {
-      key: 'sa-fernando',
-      usuario: 'fernando',
-      rotulo: 'Gestor de TI',
-      telefone: TELEFONE_FICTICIO,
-      inicio: semana,
-      fim: new Date(semana.getTime() + 7 * DIA),
-      ordem: 1,
-    },
-  ];
-
+  // Os 5 sistemas existem desde o início; as URLs são preenchidas no painel.
   const externalLinks: FxExternalLink[] = [
     {
       chave: 'webmail',
       titulo: 'Webmail',
       tituloCurto: 'Webmail',
       resumo: 'E-mail corporativo',
-      descricao: 'Acesse o e-mail corporativo de qualquer computador da rede.',
+      descricao: 'E-mail corporativo da clínica.',
       icone: 'WM',
       ordem: 0,
       noMenu: true,
-      url: 'https://webmail.raiosom.com',
+      url: '',
     },
     {
       chave: 'pacs',
       titulo: 'PACS',
       tituloCurto: 'PACS',
-      resumo: 'Resultados e imagens',
-      descricao: 'Consulte imagens e resultados de exames realizados na clínica.',
+      resumo: 'Imagens e laudos',
+      descricao: 'Imagens e resultados de exames.',
       icone: 'PX',
       ordem: 1,
       noMenu: true,
-      url: 'https://pacs.raiosom.com',
+      url: '',
     },
     {
       chave: 'chamados',
-      titulo: 'Portal de Chamados TI',
+      titulo: 'Chamados TI',
       tituloCurto: 'Chamados TI',
-      resumo: null,
-      descricao: 'Abra chamados para a TI e acompanhe o andamento de cada solicitação.',
+      resumo: 'Suporte técnico',
+      descricao: 'Abertura e acompanhamento de chamados para a TI.',
       icone: 'TI',
       ordem: 2,
       noMenu: false,
-      url: 'https://chamados.raiosom.com',
+      url: '',
     },
     {
       chave: 'nc',
       titulo: 'Não Conformidade',
       tituloCurto: 'Não Conformidade',
       resumo: 'Registrar ocorrência',
-      descricao:
-        'Registre ocorrências, desvios de processo e oportunidades de melhoria para a Qualidade.',
+      descricao: 'Registro de ocorrências para a Qualidade.',
       icone: 'NC',
       ordem: 3,
       noMenu: false,
-      url: 'https://qualidade.raiosom.com',
+      url: '',
     },
     {
       chave: 'etica',
       titulo: 'Canal de Ética',
       tituloCurto: 'Canal de Ética',
-      resumo: null,
-      descricao:
-        'Relatos confidenciais sobre condutas contrárias ao código de ética. Pode ser anônimo.',
+      resumo: 'Relato confidencial',
+      descricao: 'Relatos confidenciais; pode ser anônimo.',
       icone: 'ET',
       ordem: 4,
       noMenu: false,
-      url: 'https://etica.raiosom.com',
+      url: '',
     },
   ];
-
-  const eventos: FxEvento[] = [
-    {
-      key: 'nr32',
-      titulo: 'Treinamento NR-32',
-      local: 'Auditório',
-      dataHora: naData(agora, -9, '14:00'),
-    },
-    {
-      key: 'outubro-rosa',
-      titulo: 'Outubro Rosa com as colaboradoras',
-      local: 'Unidade Gravataí',
-      dataHora: naData(agora, -16, '00:00'),
-    },
-    {
-      key: 'integracao',
-      titulo: 'Integração de novos colaboradores',
-      local: 'RH',
-      dataHora: naData(agora, -25, '09:00'),
-    },
-  ];
-
-  // Conversas começam vazias: só as reais, criadas no chat.
-  const conversas: FxConversa[] = [];
 
   return {
     agora,
     setores,
     usuarios,
-    posts,
-    banners,
-    convenios,
-    medicos,
-    ramais,
-    celulares,
-    sobreaviso,
+    posts: [],
+    banners: [],
+    convenios: [],
+    medicos: [],
+    ramais: [],
+    celulares: [],
+    sobreaviso: [],
     externalLinks,
-    eventos,
-    conversas,
+    eventos: [],
+    conversas: [],
   };
 }
 
-/** Senha dos usuários fictícios no seed:dev e no modo demonstração. */
-export const SENHA_DEMO = 'demo-raiosom-2026';
+/** Senha das contas de teste no seed:dev. No modo demonstração qualquer senha é aceita. */
+export const SENHA_DEMO = 'teste-raiosom-2026';

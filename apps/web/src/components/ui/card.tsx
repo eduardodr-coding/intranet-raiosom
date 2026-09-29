@@ -1,7 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-/** Superfície padrão: fundo surface, borda fina, cantos retos. */
 export function Card({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div className={cn('rounded-card border border-border bg-surface', className)} {...props} />
@@ -9,18 +8,10 @@ export function Card({ className, ...props }: ComponentProps<'div'>) {
 }
 
 export function CardTitle({ className, ...props }: ComponentProps<'h2'>) {
-  return (
-    <h2
-      className={cn(
-        'font-display text-[16px] font-semibold tracking-[-0.005em] text-text lg:text-[17px]',
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <h2 className={cn('text-[15px] font-semibold text-text', className)} {...props} />;
 }
 
-/** Cabeçalho de painel: título à esquerda, apoio (mono) à direita, linha abaixo. */
+/** Cabeçalho de painel: título à esquerda, contagem ou apoio à direita. */
 export function PanelHeader({
   titulo,
   id,
@@ -35,16 +26,34 @@ export function PanelHeader({
   return (
     <div
       className={cn(
-        'flex items-baseline justify-between gap-3 border-b border-border px-4 py-3.5 lg:px-5',
+        'flex items-center justify-between gap-3 border-b border-border px-4 py-3 lg:px-5',
         className,
       )}
     >
       <CardTitle id={id}>{titulo}</CardTitle>
-      {apoio ? (
-        <span className="font-mono text-[11px] tracking-[0.08em] text-muted uppercase">
-          {apoio}
-        </span>
-      ) : null}
+      {apoio ? <span className="text-[12px] text-muted">{apoio}</span> : null}
+    </div>
+  );
+}
+
+/** Título de seção da página. */
+export function SectionTitle({
+  titulo,
+  id,
+  acao,
+  className,
+}: {
+  titulo: string;
+  id?: string;
+  acao?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn('flex flex-wrap items-center justify-between gap-3', className)}>
+      <h2 id={id} className="text-[18px] font-semibold text-text">
+        {titulo}
+      </h2>
+      {acao}
     </div>
   );
 }

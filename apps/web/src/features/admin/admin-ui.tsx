@@ -14,9 +14,7 @@ export function AdminHeader({
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-[24px] font-semibold tracking-[-0.02em] text-text lg:text-[30px]">
-          {titulo}
-        </h1>
+        <h1 className="text-[24px] font-semibold text-text lg:text-[30px]">{titulo}</h1>
         <p className="text-[14px] text-muted lg:text-[15px]">{descricao}</p>
       </div>
       {acao}
@@ -53,7 +51,7 @@ export function Th({ className, ...props }: ComponentProps<'th'>) {
     <th
       scope="col"
       className={cn(
-        'border-b border-border bg-bg px-4 py-2.5 text-[12px] font-semibold text-muted uppercase',
+        'border-b border-border bg-bg px-4 py-2.5 text-[12px] font-semibold text-muted',
         className,
       )}
       {...props}

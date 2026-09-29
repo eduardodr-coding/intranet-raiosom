@@ -179,7 +179,7 @@ export function ConversationView({
           className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-3.5 py-4 lg:gap-[18px] lg:px-8 lg:py-6"
           aria-live="polite"
         >
-          <p className="mx-auto max-w-sm text-center font-mono text-[10.5px] leading-relaxed tracking-[0.04em] text-muted">
+          <p className="mx-auto max-w-sm text-center text-[12px] leading-relaxed text-muted">
             Mensagens e anexos com mais de {Math.round(retencaoDias / 30)} meses são apagados
             automaticamente.
           </p>
@@ -192,16 +192,16 @@ export function ConversationView({
                 {novoDia ? (
                   <div className="flex items-center gap-3">
                     <span aria-hidden className="h-px flex-1 bg-border" />
-                    <span className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">
+                    <span className="text-[12px] text-muted">
                       {formatSeparadorDia(m.createdAt)}
                     </span>
                     <span aria-hidden className="h-px flex-1 bg-border" />
                   </div>
                 ) : null}
                 {minha ? (
-                  <div className="flex animate-rise justify-end [animation-duration:0.35s]">
+                  <div className="flex animate-entrar justify-end [animation-duration:0.35s]">
                     <div className="flex max-w-[80%] flex-col items-end gap-1 lg:max-w-[472px]">
-                      <span className="flex items-center gap-1 font-mono text-[10.5px] text-muted">
+                      <span className="flex items-center gap-1 text-[12px] text-muted">
                         <time dateTime={m.createdAt}>{formatHora(m.createdAt)}</time>
                         {m.status === 'enviando' ? (
                           <Check size={13} aria-label="Enviando" className="opacity-50" />
@@ -213,7 +213,7 @@ export function ConversationView({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex max-w-[85%] animate-rise items-start gap-2 [animation-duration:0.35s] lg:max-w-[520px] lg:gap-3">
+                  <div className="flex max-w-[85%] animate-entrar items-start gap-2 [animation-duration:0.35s] lg:max-w-[520px] lg:gap-3">
                     <Avatar
                       nome={m.autor.nome}
                       sizeClassName="size-[30px] text-[11px] lg:size-9 lg:text-[13px]"
@@ -223,7 +223,7 @@ export function ConversationView({
                         <span className="text-[12px] font-semibold text-text lg:text-[13px]">
                           {m.autor.nome}
                         </span>
-                        <time dateTime={m.createdAt} className="font-mono text-[10.5px] text-muted">
+                        <time dateTime={m.createdAt} className="text-[12px] text-muted">
                           {formatHora(m.createdAt)}
                         </time>
                       </span>

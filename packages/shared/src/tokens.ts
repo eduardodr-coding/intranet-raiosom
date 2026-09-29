@@ -2,7 +2,7 @@
  * Fonte única da identidade visual. `pnpm tokens` gera packages/shared/tokens.css
  * a partir daqui; o Tailwind do web mapeia essas variáveis em apps/web/src/app/globals.css.
  *
- * Tokens base vêm da coleção "Tema" do Figma (modo claro). Os tokens *-ink e on-primary
+ * Cores tiradas do logo da Raio Som. Os tokens *-ink e on-primary
  * não existem no Figma: separam "cor de preenchimento" de "cor de texto" para que os dois
  * temas passem WCAG AA (ver tokens.test.ts).
  */
@@ -35,20 +35,21 @@ export type ColorToken = (typeof COLOR_TOKENS)[number];
 export type ThemeName = 'light' | 'dark';
 
 export const THEMES: Record<ThemeName, Record<ColorToken, string>> = {
+  // Cores da marca Raio Som (logo dos 50 anos): azul-marinho e cinza-azulado.
   light: {
-    primary: '#0B4F9C',
-    'primary-dark': '#083A74',
-    'primary-soft': '#E4ECF6',
-    'primary-ink': '#0B4F9C',
+    primary: '#041F5A',
+    'primary-dark': '#021340',
+    'primary-soft': '#E8EBF4',
+    'primary-ink': '#041F5A',
     'on-primary': '#FFFFFF',
-    accent: '#12A5A0',
-    'accent-soft': '#DCF1EF',
-    'accent-ink': '#0B7470',
-    bg: '#F1F2EE',
+    accent: '#979CB9',
+    'accent-soft': '#EFF0F6',
+    'accent-ink': '#4A5178',
+    bg: '#F4F5F8',
     surface: '#FFFFFF',
-    text: '#111C2D',
-    muted: '#56616C',
-    border: '#DCDFD8',
+    text: '#111733',
+    muted: '#596077',
+    border: '#E2E5EC',
     success: '#1E8E4F',
     'success-soft': '#E3F4EA',
     'success-ink': '#187A43',
@@ -58,24 +59,22 @@ export const THEMES: Record<ThemeName, Record<ColorToken, string>> = {
     danger: '#C0392B',
     'danger-soft': '#FBE7E5',
     'danger-ink': '#B03427',
-    rail: '#0B2240',
+    rail: '#021340',
   },
   dark: {
-    // #3D82D6 (proposta original) não dá 4.5:1 com texto branco; o preenchimento
-    // escureceu e a cor de texto azul (primary-ink) clareou.
-    primary: '#2E6BB5',
-    'primary-dark': '#1F4F8A',
-    'primary-soft': '#16304F',
-    'primary-ink': '#7FB2F0',
+    primary: '#2A4BA8',
+    'primary-dark': '#1D3A8A',
+    'primary-soft': '#1A2444',
+    'primary-ink': '#A9BDF2',
     'on-primary': '#FFFFFF',
-    accent: '#2BC2BC',
-    'accent-soft': '#0F3533',
-    'accent-ink': '#2BC2BC',
-    bg: '#0A1017',
-    surface: '#111A24',
-    text: '#E6EBF2',
-    muted: '#93A1B3',
-    border: '#22303E',
+    accent: '#A9AFCF',
+    'accent-soft': '#1E2338',
+    'accent-ink': '#B7BCD8',
+    bg: '#0C1120',
+    surface: '#141A2C',
+    text: '#E7EAF2',
+    muted: '#9AA3B8',
+    border: '#252D44',
     success: '#4CC285',
     'success-soft': '#13301F',
     'success-ink': '#4CC285',
@@ -85,14 +84,14 @@ export const THEMES: Record<ThemeName, Record<ColorToken, string>> = {
     danger: '#EF6B5E',
     'danger-soft': '#3A1916',
     'danger-ink': '#EF6B5E',
-    rail: '#060B12',
+    rail: '#070B16',
   },
 };
 
-/** Raios: linguagem mais reta, de instrumento (cards e controles 6px). */
+/** Raios: cards 10px, controles 8px. */
 export const SHAPE_TOKENS = {
-  'shape-card': '6px',
-  'shape-control': '6px',
+  'shape-card': '10px',
+  'shape-control': '8px',
   'shape-pill': '999px',
 } as const;
 

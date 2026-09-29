@@ -2,14 +2,11 @@ import Link from 'next/link';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
-/**
- * Filtros como controle segmentado (não pílulas soltas): um trilho único com a opção
- * ativa preenchida. Links com o filtro na URL, funciona sem JS.
- */
+/** Filtros em controle segmentado. Links com o filtro na URL (funcionam sem JS). */
 export function chipClasses(ativo: boolean): string {
   return cn(
-    'inline-flex h-8 shrink-0 items-center rounded-[4px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-200',
-    ativo ? 'bg-rail text-on-primary shadow-sm' : 'text-muted hover:bg-bg hover:text-text',
+    'inline-flex h-8 shrink-0 items-center rounded-[6px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+    ativo ? 'bg-primary text-on-primary' : 'text-muted hover:bg-bg hover:text-text',
   );
 }
 
