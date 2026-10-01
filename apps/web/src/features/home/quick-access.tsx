@@ -86,11 +86,15 @@ export function QuickAccess({ links }: { links: ExternalLinkDTO[] }) {
                 aria-hidden
                 className="shrink-0 text-primary-ink"
               />
-              <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-text">
+              <span className="min-w-0 flex-1 text-[14px] leading-tight font-medium text-text sm:truncate">
                 {a.titulo}
               </span>
               {a.externo ? (
-                <ArrowUpRight size={14} aria-hidden className="shrink-0 text-muted" />
+                <ArrowUpRight
+                  size={14}
+                  aria-hidden
+                  className="hidden shrink-0 text-muted sm:block"
+                />
               ) : null}
             </Destino>
           </li>
