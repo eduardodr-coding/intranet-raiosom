@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 
 /** URLs oficiais (fixtures do modo demonstração = seed de produção). */
 const ATALHOS_EXTERNOS = {
@@ -14,6 +14,10 @@ const ATALHOS_INTERNOS = {
   'corpo-clinico': '/corpo-clinico',
   ramais: '/ramais',
 };
+
+const alternar = (page: Page) => page.getByRole('button', { name: /^Ativar modo (claro|escuro)$/ });
+const cookieTema = async (context: BrowserContext) =>
+  (await context.cookies()).find((c) => c.name === 'rs_tema')?.value;
 
 test.describe('tema', () => {
   test('Sistema: abre no tema do aparelho e acompanha a troca ao vivo', async ({ page }) => {
@@ -39,59 +43,83 @@ test.describe('tema', () => {
     await ctx.close();
   });
 
-  test('escolha pelo cabeçalho vai para o cookie e o servidor já renderiza nela', async ({
+  test('com Sistema, o ícone do botão segue o modo do aparelho', async ({ browser }) => {
+    for (const [esquema, rotulo, visivel, oculto] of [
+      ['light', 'Ativar modo escuro', 'lucide-moon', 'lucide-sun'],
+      ['dark', 'Ativar modo claro', 'lucide-sun', 'lucide-moon'],
+    ] as const) {
+      const ctx = await browser.newContext({ colorScheme: esquema });
+      const page = await ctx.newPage();
+      await page.goto('/');
+      const botao = page.getByRole('button', { name: rotulo });
+      await expect(botao).toHaveAttribute('title', rotulo);
+      await expect(botao.locator(`svg.${visivel}`)).toBeVisible();
+      await expect(botao.locator(`svg.${oculto}`)).toBeHidden();
+      await ctx.close();
+    }
+  });
+
+  test('um clique alterna claro/escuro, grava o cookie e o servidor já renderiza nele', async ({
     page,
     context,
   }) => {
+    const erros: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error' || m.type() === 'warning') erros.push(m.text());
+    });
     await page.goto('/');
-    await page.getByRole('button', { name: /Alterar tema/ }).click();
-    await page.getByRole('radio', { name: 'Escuro' }).click();
-
     const html = page.locator('html');
+
+    await alternar(page).click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect
-      .poll(async () => (await context.cookies()).find((c) => c.name === 'rs_tema')?.value)
-      .toBe('dark');
+    await expect(page.getByRole('button', { name: 'Ativar modo claro' })).toBeVisible();
+    await expect.poll(() => cookieTema(context)).toBe('dark');
 
     // O HTML do servidor já sai escuro (sem depender do JS do cliente).
     const doServidor = await (await page.request.get('/')).text();
     expect(doServidor).toMatch(/<html[^>]*data-theme="dark"/);
 
-    // O cookie manda: um localStorage antigo deste navegador não ganha dele.
+    // Persiste ao recarregar, e o cookie manda sobre um localStorage antigo.
     await page.evaluate(() => localStorage.setItem('theme', 'light'));
     await page.reload();
     await expect(html).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark');
 
-    // Voltar para Sistema segue o aparelho (claro neste teste).
-    await page.getByRole('button', { name: /Alterar tema/ }).click();
-    await page.getByRole('radio', { name: 'Sistema' }).click();
+    await alternar(page).click();
     await expect(html).toHaveAttribute('data-theme', 'light');
-    await expect
-      .poll(async () => (await context.cookies()).find((c) => c.name === 'rs_tema')?.value)
-      .toBe('system');
+    await expect.poll(() => cookieTema(context)).toBe('light');
+
+    expect(erros.filter((e) => /hydrat/i.test(e))).toEqual([]);
   });
 
-  test('seletor funciona só pelo teclado', async ({ page }) => {
+  test('o botão funciona pelo teclado (Enter e Espaço)', async ({ page }) => {
     await page.goto('/');
-    const gatilho = page.getByRole('button', { name: /Alterar tema/ });
-    await gatilho.focus();
+    const html = page.locator('html');
+    const botao = alternar(page);
+    await botao.focus();
     await page.keyboard.press('Enter');
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+    await expect(botao).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(html).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('"Sistema" continua no perfil, com setas no seletor', async ({ page, context }) => {
+    await context.addCookies([
+      { name: 'rs_demo_user', value: 'admin.teste', url: 'http://localhost:3000' },
+      { name: 'rs_tema', value: 'dark', url: 'http://localhost:3000' },
+    ]);
+    await page.goto('/perfil');
+    const escuro = page.getByRole('radio', { name: 'Escuro' });
+    await expect(escuro).toHaveAttribute('aria-checked', 'true');
+
+    await escuro.focus();
+    await page.keyboard.press('Home');
     const sistema = page.getByRole('radio', { name: 'Sistema' });
     await expect(sistema).toBeFocused();
     await expect(sistema).toHaveAttribute('aria-checked', 'true');
-
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('radio', { name: 'Claro' })).toBeFocused();
-    await expect(page.getByRole('radio', { name: 'Claro' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    await page.keyboard.press('ArrowRight');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('radiogroup', { name: 'Tema' })).toHaveCount(0);
-    await expect(gatilho).toBeFocused();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light'); // aparelho claro
+    await expect.poll(() => cookieTema(context)).toBe('system');
   });
 });
 
@@ -102,9 +130,9 @@ test.describe('acesso rápido e sistemas externos', () => {
     await expect(grade.getByRole('listitem')).toHaveCount(9);
     await expect(grade.locator('[aria-disabled="true"]')).toHaveCount(0);
 
-    for (const tema of ['Claro', 'Escuro'] as const) {
-      await page.getByRole('button', { name: /Alterar tema/ }).click();
-      await page.getByRole('radio', { name: tema }).click();
+    for (const tema of ['light', 'dark'] as const) {
+      if (tema === 'dark') await alternar(page).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', tema);
 
       for (const [chave, url] of Object.entries(ATALHOS_EXTERNOS)) {
         const link = grade.locator(`a[data-atalho="${chave}"]`);

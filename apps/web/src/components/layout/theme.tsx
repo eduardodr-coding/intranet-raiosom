@@ -8,9 +8,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
-  useId,
   useRef,
-  useState,
   useSyncExternalStore,
 } from 'react';
 import { cn } from '@/lib/cn';
@@ -151,73 +149,32 @@ export function ThemeSegmented({
   );
 }
 
-/** Botão do cabeçalho (desktop e mobile): mostra o tema atual e abre as três opções. */
-export function ThemeMenuButton({ className }: { className?: string }) {
-  const [tema] = useTemaEscolhido();
-  const [aberto, setAberto] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const gatilho = useRef<HTMLButtonElement>(null);
-  const painelId = useId();
-  const atual = OPCOES.find((o) => o.valor === tema) ?? OPCOES[0];
-
-  useEffect(() => {
-    if (!aberto) return;
-    // Foco na opção marcada ao abrir.
-    ref.current?.querySelector<HTMLButtonElement>('[role="radio"][tabindex="0"]')?.focus();
-    const fora = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setAberto(false);
-    };
-    const tecla = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setAberto(false);
-        gatilho.current?.focus();
-      }
-    };
-    const saiuDoFoco = (e: FocusEvent) => {
-      if (e.relatedTarget && !ref.current?.contains(e.relatedTarget as Node)) setAberto(false);
-    };
-    const el = ref.current;
-    document.addEventListener('mousedown', fora);
-    document.addEventListener('keydown', tecla);
-    el?.addEventListener('focusout', saiuDoFoco);
-    return () => {
-      document.removeEventListener('mousedown', fora);
-      document.removeEventListener('keydown', tecla);
-      el?.removeEventListener('focusout', saiuDoFoco);
-    };
-  }, [aberto]);
+/**
+ * Botão do cabeçalho (desktop, mobile e login): um clique alterna claro/escuro.
+ * Mostra o ícone do modo para onde o clique leva. Os dois ícones vão no HTML e o CSS
+ * (variante dark, que lê data-theme no <html>) escolhe qual aparece: sem pisca na hidratação.
+ * "Sistema" continua no menu do usuário e no perfil (ThemeSegmented).
+ */
+export function ThemeToggleButton({ className }: { className?: string }) {
+  const { resolvedTheme, setTheme } = useTheme();
+  const montado = useMontado();
+  const escuro = resolvedTheme === 'dark';
+  const rotulo = !montado ? 'Alternar tema' : escuro ? 'Ativar modo claro' : 'Ativar modo escuro';
 
   return (
-    <div ref={ref} className={cn('relative', className)}>
-      <button
-        ref={gatilho}
-        type="button"
-        aria-expanded={aberto}
-        aria-controls={painelId}
-        aria-label={`Tema: ${atual.label}. Alterar tema`}
-        title={`Tema: ${atual.label}`}
-        onClick={() => setAberto((v) => !v)}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-bg hover:text-text"
-      >
-        <atual.Icone size={17} aria-hidden key={atual.valor} className="animate-entrar" />
-      </button>
-      {aberto ? (
-        <div
-          id={painelId}
-          className="absolute top-full right-0 z-50 mt-2 w-72 origin-top-right animate-entrar rounded-card border border-border bg-surface p-3 shadow-xl"
-        >
-          <p className="pb-2 text-[12px] font-medium text-muted">Tema</p>
-          <ThemeSegmented
-            onEscolher={() => {
-              setAberto(false);
-              gatilho.current?.focus();
-            }}
-          />
-          <p className="pt-2 text-[12px] leading-4 text-muted">
-            &ldquo;Sistema&rdquo; acompanha o modo claro ou escuro do aparelho.
-          </p>
-        </div>
-      ) : null}
-    </div>
+    <button
+      type="button"
+      onClick={() => setTheme(escuro ? 'light' : 'dark')}
+      aria-label={rotulo}
+      title={rotulo}
+      className={cn(
+        'inline-flex size-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-bg hover:text-text',
+        className,
+      )}
+    >
+      {/* animate-entrar reinicia quando o ícone volta a aparecer; reduced-motion zera no globals.css. */}
+      <Moon size={17} aria-hidden className="animate-entrar dark:hidden" />
+      <Sun size={17} aria-hidden className="hidden animate-entrar dark:block" />
+    </button>
   );
 }
