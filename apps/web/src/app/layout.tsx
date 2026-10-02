@@ -1,13 +1,16 @@
 import { THEMES } from '@intranet/shared';
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Manrope } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ThemeProvider } from '@/components/layout/theme';
 import { TEMA_STORAGE_KEY } from '@/lib/tema';
 import { getTemaDoCookie } from '@/lib/tema-server';
 import './globals.css';
 
+// next/font baixa as fontes no build e serve do próprio app: nada sai para o Google em runtime
+// (a intranet roda só na rede interna).
 const corpo = Inter({ subsets: ['latin'], variable: '--font-corpo', display: 'swap' });
+const titulo = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: 'Intranet Raio Som', template: '%s · Intranet Raio Som' },
@@ -33,7 +36,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     // suppressHydrationWarning: o next-themes grava data-theme antes da hidratação (sem flash).
-    <html lang="pt-BR" className={corpo.variable} data-theme={explicito} suppressHydrationWarning>
+    <html
+      lang="pt-BR"
+      className={`${corpo.variable} ${titulo.variable}`}
+      data-theme={explicito}
+      suppressHydrationWarning
+    >
       <head>
         {tema ? (
           // O cookie manda: alinha o localStorage do next-themes antes do script dele rodar,

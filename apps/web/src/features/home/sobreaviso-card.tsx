@@ -1,6 +1,6 @@
 import type { SobreavisoDTO } from '@intranet/shared';
 import { Avatar } from '@/components/ui/avatar';
-import { PanelHeader } from '@/components/ui/card';
+import { cartao, PanelHeader } from '@/components/ui/card';
 import { Phone } from '@/components/ui/phone';
 import { cn } from '@/lib/cn';
 
@@ -15,10 +15,7 @@ export function SobreavisoCard({
   className?: string;
 }) {
   return (
-    <section
-      aria-labelledby="sobreaviso-titulo"
-      className={cn('flex flex-col rounded-card border border-border bg-surface', className)}
-    >
+    <section aria-labelledby="sobreaviso-titulo" className={cn(cartao, 'flex flex-col', className)}>
       <PanelHeader
         titulo="Sobreaviso"
         id="sobreaviso-titulo"

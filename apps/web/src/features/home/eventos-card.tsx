@@ -5,7 +5,7 @@ import {
   formatHora,
   formatHoraCurta,
 } from '@intranet/shared';
-import { PanelHeader } from '@/components/ui/card';
+import { cartao, PanelHeader } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
 
 /** Evento às 00:00 é tratado como "dia inteiro" e mostra só o local. */
@@ -16,10 +16,7 @@ function linhaDoEvento(e: EventoDTO): string {
 
 export function EventosCard({ eventos, className }: { eventos: EventoDTO[]; className?: string }) {
   return (
-    <section
-      aria-labelledby="eventos-titulo"
-      className={cn('flex flex-col rounded-card border border-border bg-surface', className)}
-    >
+    <section aria-labelledby="eventos-titulo" className={cn(cartao, 'flex flex-col', className)}>
       <PanelHeader titulo="Agenda" id="eventos-titulo" />
       {eventos.length === 0 ? (
         <p className="px-4 py-4 text-[13px] text-muted lg:px-5">Nenhum evento programado.</p>

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PanelHeader } from '@/components/ui/card';
+import { cartao, PanelHeader } from '@/components/ui/card';
 import { CopyNumber } from '@/components/ui/copy-number';
 import { Phone } from '@/components/ui/phone';
 import { cn } from '@/lib/cn';
@@ -31,10 +31,7 @@ export function ContactListCard({
 }) {
   const id = `lista-${titulo.toLowerCase().replace(/\W+/g, '-')}`;
   return (
-    <section
-      aria-labelledby={id}
-      className={cn('flex flex-col rounded-card border border-border bg-surface', className)}
-    >
+    <section aria-labelledby={id} className={cn(cartao, 'flex flex-col', className)}>
       <PanelHeader
         titulo={titulo}
         id={id}

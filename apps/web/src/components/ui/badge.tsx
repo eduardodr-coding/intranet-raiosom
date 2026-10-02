@@ -13,7 +13,7 @@ const TAG: Record<Tone, string> = {
 
 const PONTO: Record<Tone, string> = {
   primary: 'bg-primary',
-  accent: 'bg-accent',
+  accent: 'bg-accent-ink',
   success: 'bg-success',
   warning: 'bg-warning',
   danger: 'bg-danger',

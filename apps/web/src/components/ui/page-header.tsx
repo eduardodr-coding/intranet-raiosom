@@ -17,7 +17,9 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex flex-col gap-1">
-        <h1 className="text-[24px] font-semibold text-text lg:text-[28px]">{titulo}</h1>
+        <h1 className="font-titulo text-[24px] font-bold tracking-[-0.01em] text-text lg:text-[28px]">
+          {titulo}
+        </h1>
         {descricao ? <p className="text-[14px] text-muted lg:text-[15px]">{descricao}</p> : null}
       </div>
       {acao || lateral ? (

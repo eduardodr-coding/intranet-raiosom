@@ -17,6 +17,7 @@ export function Dialog({
   children,
   rodape,
   variante = 'modal',
+  largura = 'max-w-[480px]',
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,6 +26,8 @@ export function Dialog({
   children?: ReactNode;
   rodape?: ReactNode;
   variante?: 'modal' | 'drawer';
+  /** Largura máxima do modal (classe Tailwind). */
+  largura?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const tituloId = useId();
@@ -45,16 +48,19 @@ export function Dialog({
         if (e.target === ref.current) onClose();
       }}
       className={cn(
-        'bg-surface text-text backdrop:bg-scrim/50',
+        'bg-raised text-text shadow-raised backdrop:bg-scrim/50',
         variante === 'modal'
-          ? 'm-auto w-[calc(100%-32px)] max-w-[480px] rounded-card border border-border'
+          ? cn(
+              'm-auto max-h-[calc(100dvh-48px)] w-[calc(100%-32px)] rounded-card border border-border open:animate-modal',
+              largura,
+            )
           : 'm-0 ml-auto h-dvh max-h-dvh w-full max-w-[440px] border-l border-border',
       )}
     >
       <div className="flex h-full flex-col">
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 lg:px-6">
           <div className="flex flex-col gap-1">
-            <h2 id={tituloId} className="text-[18px] font-bold">
+            <h2 id={tituloId} className="font-titulo text-[18px] font-bold">
               {titulo}
             </h2>
             {descricao ? <p className="text-[13px] leading-5 text-muted">{descricao}</p> : null}

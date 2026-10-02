@@ -21,6 +21,7 @@
   --color-on-accent: var(--on-accent);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-border: var(--border);
@@ -41,12 +42,73 @@
   --radius-card: var(--shape-card);
   --radius-control: var(--shape-control);
 
+  /* Elevação (tokens.css): cartão em repouso, cartão no hover, popovers e modais. */
+  --shadow-card: var(--shadow-card);
+  --shadow-card-hover: var(--shadow-card-hover);
+  --shadow-raised: var(--shadow-raised);
+
   --font-sans: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
+  /* Títulos, nomes e números de destaque. Servida pelo próprio app (next/font). */
+  --font-titulo: var(--font-manrope), var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Movimento discreto: só entrada suave do conteúdo. */
+/* Movimento: 150–300ms, saída suave. A regra de prefers-reduced-motion no fim zera tudo. */
 @theme {
+  --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-entrar: entrar 0.35s ease-out both;
+  --animate-entrar-post: entrar-post 0.3s var(--ease-suave) both;
+  --animate-pop: pop 0.28s var(--ease-suave);
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-modal: modal 0.22s var(--ease-suave) both;
+  --animate-revelar: revelar 0.15s ease-out both;
+
+  @keyframes entrar-post {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(1.3) rotate(-8deg);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
+  @keyframes modal {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes revelar {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 
   @keyframes entrar {
     from {
@@ -69,6 +131,13 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Escala: títulos e nomes em Manrope (font-titulo), corpo em Inter. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titulo);
+  }
+
   body {
     font-family: var(--font-sans);
     min-height: 100dvh;
@@ -77,6 +146,20 @@
   :focus-visible {
     outline: 2px solid var(--primary-ink);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--primary-soft);
+    color: var(--text);
+  }
+
+  html {
+    caret-color: var(--primary-ink);
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  dialog::backdrop {
+    animation: revelar 0.2s ease-out both;
   }
 
   input::placeholder,
@@ -92,6 +175,20 @@
   min-width: 1.5rem;
   border-bottom: 1px dotted var(--border);
   transform: translateY(-4px);
+}
+
+/* Cartão que sobe 2px com sombra maior no hover, só com mouse (pointer: fine). */
+@utility elevar {
+  transition:
+    transform 200ms var(--ease-suave),
+    box-shadow 200ms var(--ease-suave),
+    border-color 200ms var(--ease-suave);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-card-hover);
+    }
+  }
 }
 
 @utility scrollbar-none {
