@@ -118,8 +118,12 @@ export default async function Busca({
                     key={ramal.id}
                     className="flex items-baseline gap-2 border-b border-border/70 py-3 last:border-b-0"
                   >
-                    <span className="text-[14.5px] font-medium text-text">{ramal.setor}</span>
-                    <span className="text-[12px] text-muted">{UNIDADE_LABEL[ramal.unidade]}</span>
+                    <span className="text-[14.5px] font-medium text-text">{ramal.descricao}</span>
+                    <span className="text-[12px] text-muted">
+                      {[ramal.local, UNIDADE_LABEL[ramal.unidade]]
+                        .filter((t, i, a) => t && a.indexOf(t) === i)
+                        .join(' · ')}
+                    </span>
                     <span aria-hidden className="leader" />
                     <CopyNumber numero={ramal.numero} className="text-[16px]" />
                   </li>

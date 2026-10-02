@@ -16,7 +16,6 @@ import {
   type SessionUser,
   type SetorDTO,
   type SobreavisoDTO,
-  UNIDADE_LABEL,
   type UserAdminDTO,
 } from '@intranet/shared';
 
@@ -200,26 +199,22 @@ export class DemoSource {
       }));
   }
 
+  /** Ramais reais da planilha da TI (packages/fixtures/src/ramais.ts). */
   ramais(): RamalDTO[] {
-    const unidadesPorSetor = new Map<string, Set<string>>();
-    for (const r of this.fx.ramais) {
-      unidadesPorSetor.set(r.setor, (unidadesPorSetor.get(r.setor) ?? new Set()).add(r.unidade));
-    }
-    return this.fx.ramais
+    return [...this.fx.ramais]
       .sort((a, b) => a.ordem - b.ordem)
-      .map((r) => {
-        const setor = this.setor(r.setor).nome;
-        const variasUnidades = (unidadesPorSetor.get(r.setor)?.size ?? 0) > 1;
-        return {
-          id: fid(`ramal:${r.key}`),
-          setor,
-          rotulo: variasUnidades ? `${setor} ${UNIDADE_LABEL[r.unidade]}` : setor,
-          numero: r.numero,
-          unidade: r.unidade,
-          observacao: null,
-          destaque: r.destaque,
-        };
-      });
+      .map((r) => ({
+        id: fid(`ramal:${r.key}`),
+        setor: r.setor,
+        descricao: r.descricao,
+        rotulo: r.descricao,
+        local: r.local,
+        numero: r.numero,
+        unidade: r.unidade,
+        observacao: null,
+        destaque: r.destaque,
+        ordem: r.ordem,
+      }));
   }
 
   eventos(): EventoDTO[] {

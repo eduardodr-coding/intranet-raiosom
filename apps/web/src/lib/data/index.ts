@@ -12,6 +12,7 @@ import {
   type MessageDTO,
   normalizarBusca,
   type PessoaDTO,
+  ramalCasaBusca,
   type PostCategoria,
   type PostDTO,
   type PublicConfigDTO,
@@ -72,12 +73,11 @@ export async function getCelulares(opts: { destaque?: boolean } = {}): Promise<C
 export async function getRamais(
   opts: { destaque?: boolean; unidade?: Unidade; q?: string } = {},
 ): Promise<RamalDTO[]> {
-  const termo = normalizarBusca(opts.q ?? '');
   const lista = (fonte()?.ramais() ?? []).filter(
     (r) =>
       (!opts.destaque || r.destaque) &&
       (!opts.unidade || r.unidade === opts.unidade) &&
-      (!termo || contem(r.setor, termo) || r.numero.includes(termo)),
+      ramalCasaBusca(r, opts.q ?? ''),
   );
   // "Ramais mais usados" da home seguem a ordem numérica (Figma); a página usa a ordem cadastrada.
   return opts.destaque ? lista.sort((a, b) => a.numero.localeCompare(b.numero)) : lista;

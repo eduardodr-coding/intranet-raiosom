@@ -1,4 +1,4 @@
-import { UNIDADE_LABEL, UNIDADES, type Unidade } from '@intranet/shared';
+import { agruparRamaisPorLocal, UNIDADE_LABEL, UNIDADES, type Unidade } from '@intranet/shared';
 import { Container } from '@/components/layout/container';
 import { ButtonLink } from '@/components/ui/button';
 import { PanelHeader } from '@/components/ui/card';
@@ -29,20 +29,24 @@ export default async function Ramais({
     getCelulares(),
     getSobreavisoVigente(),
   ]);
+  const grupos = agruparRamaisPorLocal(ramais);
 
   return (
     <Container>
       <PageHeader
         titulo="Ramais e Contatos"
-        descricao="Ramais por setor, celulares internos e sobreaviso. Clique no ramal para copiar."
+        descricao="Ramais por andar e unidade, celulares internos e sobreaviso. Clique no ramal para copiar."
+        lateral={
+          ramais.length ? `${ramais.length} ${ramais.length === 1 ? 'ramal' : 'ramais'}` : undefined
+        }
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <SearchForm
           id="busca-ramais"
           action="/ramais"
-          label="Buscar setor ou ramal"
-          placeholder="Setor ou número"
+          label="Buscar ramal por nome, setor ou número"
+          placeholder="Nome, setor ou número"
           defaultValue={q}
           hidden={{ unidade }}
           className="lg:w-[300px]"
@@ -60,17 +64,12 @@ export default async function Ramais({
       </div>
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
-        <section
-          aria-labelledby="ramais-titulo"
-          className="overflow-hidden rounded-card border border-border bg-surface"
-        >
-          <PanelHeader
-            titulo="Ramais internos"
-            id="ramais-titulo"
-            apoio={ramais.length ? `${ramais.length} ramais` : undefined}
-          />
+        <div className="flex min-w-0 flex-col gap-4">
           {ramais.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <section
+              aria-label="Ramais internos"
+              className="flex flex-col items-center gap-3 rounded-card border border-border bg-surface px-6 py-10 text-center"
+            >
               <p className="text-[14px] text-muted">
                 {q || unidade ? 'Nenhum ramal encontrado.' : 'Nenhum ramal cadastrado.'}
               </p>
@@ -79,22 +78,46 @@ export default async function Ramais({
                   Limpar filtros
                 </ButtonLink>
               ) : null}
-            </div>
+            </section>
           ) : (
-            <ul className="grid px-4 py-1 md:grid-cols-2 md:gap-x-8 lg:px-5">
-              {ramais.map((r) => (
-                <li key={r.id} className="flex items-baseline gap-2 border-b border-border py-2.5">
-                  <span className="min-w-0 truncate text-[14px] text-text">{r.setor}</span>
-                  <span className="shrink-0 text-[12px] text-muted">
-                    {UNIDADE_LABEL[r.unidade]}
-                  </span>
-                  <span aria-hidden className="leader" />
-                  <CopyNumber numero={r.numero} className="shrink-0 text-[15px]" />
-                </li>
-              ))}
-            </ul>
+            grupos.map((g) => {
+              const titulo = g.local ?? 'Outros';
+              const n = `${g.ramais.length} ${g.ramais.length === 1 ? 'ramal' : 'ramais'}`;
+              // A unidade só aparece quando a lista mistura as duas e o título não já é ela.
+              const comUnidade = !unidade && titulo !== UNIDADE_LABEL[g.unidade];
+              return (
+                <section
+                  key={g.chave}
+                  aria-labelledby={`grupo-${g.chave}`}
+                  className="overflow-hidden rounded-card border border-border bg-surface"
+                >
+                  <PanelHeader
+                    titulo={titulo}
+                    id={`grupo-${g.chave}`}
+                    apoio={comUnidade ? `${UNIDADE_LABEL[g.unidade]} · ${n}` : n}
+                  />
+                  <ul className="grid px-4 py-1 md:grid-cols-2 md:gap-x-8 lg:px-5">
+                    {g.ramais.map((r) => (
+                      <li
+                        key={r.id}
+                        className="flex items-baseline gap-2 border-b border-border py-2.5"
+                      >
+                        <span
+                          className="min-w-0 truncate text-[14px] text-text"
+                          title={r.descricao}
+                        >
+                          {r.descricao}
+                        </span>
+                        <span aria-hidden className="leader" />
+                        <CopyNumber numero={r.numero} className="shrink-0 text-[15px]" />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })
           )}
-        </section>
+        </div>
 
         <div className="flex flex-col gap-4">
           <SobreavisoCard pessoas={sobreaviso} />
