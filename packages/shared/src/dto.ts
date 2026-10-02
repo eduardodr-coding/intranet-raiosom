@@ -134,13 +134,21 @@ export interface MedicoDTO {
 
 export interface RamalDTO {
   id: string;
-  setor: string;
-  /** "Recepção Gravataí" quando o setor tem ramais nas duas unidades; senão só o setor. */
+  /** Nome do setor associado, ou null (Portaria, Telefonia... não têm setor cadastrado). */
+  setor: string | null;
+  /** Texto exibido: posto ou pessoa ("Recep Clinica Terreo", "Faturamento (Isadora)"). */
+  descricao: string;
+  /** Mantido por compatibilidade: igual a `descricao`. */
   rotulo: string;
+  /** Andar ou prédio ("Térreo", "Prédio ADM"); agrupa a página /ramais. */
+  local: string | null;
+  /** Texto, igual à planilha da TI: "0+4001" é válido. */
   numero: string;
   unidade: Unidade;
   observacao: string | null;
   destaque: boolean;
+  /** Posição na planilha; a lista e os grupos seguem esta ordem. */
+  ordem: number;
 }
 
 export interface CelularDTO {

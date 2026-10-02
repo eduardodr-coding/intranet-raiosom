@@ -1,7 +1,8 @@
 /**
- * Base mínima para desenvolvimento: setores, os 6 sistemas externos e 3 contas de TESTE,
- * uma por perfil, para exercitar as permissões. Nenhum dado de pessoa ou contato real/inventado:
- * convênios, médicos, ramais, celulares, sobreaviso, eventos e publicações são cadastrados pelo painel.
+ * Base mínima para desenvolvimento: setores, os 6 sistemas externos, 3 contas de TESTE (uma por
+ * perfil, para exercitar as permissões) e os ramais REAIS da planilha da TI (./ramais.ts).
+ * Nenhum dado inventado: convênios, médicos, celulares, sobreaviso, eventos e publicações são
+ * cadastrados pelo painel.
  * Serve ao `pnpm seed:dev` e ao modo demonstração do front (INTRANET_DEMO=1).
  */
 import { createHash } from 'node:crypto';
@@ -15,6 +16,9 @@ import type {
   Role,
   Unidade,
 } from '@intranet/shared';
+import { RAMAIS_REAIS, type RamalPlanilha } from './ramais.ts';
+
+export { LOCAIS_RAMAIS, RAMAIS_REAIS, type RamalPlanilha } from './ramais.ts';
 
 /** UUID determinístico (formato v5) a partir de uma chave legível. Mantém ids estáveis entre execuções. */
 export function fid(chave: string): string {
@@ -91,13 +95,9 @@ export interface FxMedico {
   diasAtendimento: DiaSemana[];
 }
 
-export interface FxRamal {
+/** Ramal da planilha da TI; `key` estável para ids determinísticos (unidade:numero). */
+export interface FxRamal extends RamalPlanilha {
   key: string;
-  setor: string;
-  numero: string;
-  unidade: Unidade;
-  destaque: boolean;
-  ordem: number;
 }
 
 export interface FxCelular {
@@ -306,7 +306,7 @@ export function buildFixtures(agora: Date = new Date()): Fixtures {
     banners: [],
     convenios: [],
     medicos: [],
-    ramais: [],
+    ramais: RAMAIS_REAIS.map((r) => ({ ...r, key: `${r.unidade}:${r.numero}` })),
     celulares: [],
     sobreaviso: [],
     externalLinks,

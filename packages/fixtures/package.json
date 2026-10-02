@@ -2,7 +2,7 @@
   "name": "@intranet/fixtures",
   "version": "0.1.0",
   "private": true,
-  "description": "Dados FICTÍCIOS do protótipo do Figma. Usados só pelo seed:dev e pelo modo demonstração do front. Nunca em produção.",
+  "description": "Dados de desenvolvimento: contas de TESTE e setores para o seed:dev e o modo demonstração (nunca em produção), e os ramais reais da planilha da TI (src/ramais.ts), fonte também do seed:ramais.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
