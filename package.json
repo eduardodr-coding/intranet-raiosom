@@ -20,7 +20,8 @@
     "db:migrate": "pnpm --filter @intranet/api db:migrate",
     "db:deploy": "pnpm --filter @intranet/api db:deploy",
     "seed": "pnpm --filter @intranet/api seed",
-    "seed:dev": "pnpm --filter @intranet/api seed:dev"
+    "seed:dev": "pnpm --filter @intranet/api seed:dev",
+    "seed:ramais": "pnpm --filter @intranet/api seed:ramais"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

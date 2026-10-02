@@ -8,6 +8,7 @@ import { buildFixtures, fid, SENHA_DEMO } from '@intranet/fixtures';
 import { hashPassword } from '../src/auth/password.js';
 import { criarPrisma } from './client.js';
 import { seedBase } from './seed.js';
+import { seedRamais } from './seed-ramais.js';
 
 if (process.env.NODE_ENV === 'production') {
   console.error('seed:dev não roda em produção (NODE_ENV=production). Abortado.');
@@ -92,20 +93,8 @@ try {
     };
     await prisma.medico.upsert({ where: { id }, create: { id, ...dados }, update: dados });
   }
-  for (const r of fx.ramais) {
-    const dados = {
-      setorId: setorId.get(r.setor)!,
-      numero: r.numero,
-      unidade: r.unidade,
-      destaque: r.destaque,
-      ordem: r.ordem,
-    };
-    await prisma.ramal.upsert({
-      where: { numero_unidade: { numero: r.numero, unidade: r.unidade } },
-      create: dados,
-      update: dados,
-    });
-  }
+  // Ramais reais (planilha da TI): mesma importação do pnpm seed:ramais.
+  await seedRamais(prisma);
   for (const c of fx.celulares) {
     const id = fid(`celular:${c.key}`);
     const dados = {

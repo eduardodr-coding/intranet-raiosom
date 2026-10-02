@@ -397,17 +397,26 @@ model Medico {
   @@map("medicos")
 }
 
+/// Um ramal é um posto ou uma pessoa ("Faturamento (Isadora)", "Agendamento - Guichê 8"),
+/// nem sempre um setor inteiro. Origem dos dados reais: packages/fixtures/src/ramais.ts.
 model Ramal {
   id         String  @id @default(uuid(7)) @db.Uuid
-  setorId    String  @map("setor_id") @db.Uuid
+  /// Nulo quando o posto não corresponde a um setor cadastrado (Portaria, Telefonia...).
+  setorId    String? @map("setor_id") @db.Uuid
+  /// "0+4001" é um número válido: guardado como texto, igual à planilha da TI.
   numero     String  @db.VarChar(10)
   unidade    Unidade
+  /// Texto exibido na lista ("Recep Clinica Terreo", "Faturamento (Isadora)").
+  descricao  String  @db.VarChar(120)
+  /// Andar ou prédio; agrupa a página /ramais ("Térreo", "Prédio ADM").
+  local      String? @db.VarChar(40)
   observacao String? @db.VarChar(200)
   /// Aparece em "Ramais mais usados" na home.
   destaque   Boolean @default(false)
   ordem      Int     @default(0)
 
-  setor Setor @relation(fields: [setorId], references: [id])
+  // Restrict explícito: mantém a FK como estava (o padrão do Prisma para relação opcional é SetNull).
+  setor Setor? @relation(fields: [setorId], references: [id], onDelete: Restrict)
 
   @@unique([numero, unidade])
   @@index([setorId])
