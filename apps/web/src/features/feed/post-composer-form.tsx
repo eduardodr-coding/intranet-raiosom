@@ -31,18 +31,26 @@ interface Previa {
   nome: string;
 }
 
-/** Composer (Figma D/Nova publicação e M/Nova publicação). */
+/**
+ * Composer (Figma D/Nova publicação e M/Nova publicação). `variante="modal"`: dentro do modal
+ * da home, sem a barra própria da página (o modal já traz título e fechar).
+ */
 export function PostComposerForm({
   user,
   categoriaInicial,
   maxTtlDays,
   abrirFoto,
+  variante = 'pagina',
+  onFechar,
 }: {
   user: SessionUser;
   categoriaInicial: PostCategoria;
   maxTtlDays: number;
   abrirFoto: boolean;
+  variante?: 'pagina' | 'modal';
+  onFechar?: () => void;
 }) {
+  const pagina = variante === 'pagina';
   const [estado, enviar, enviando] = useActionState<FormState, FormData>(criarPublicacao, {});
   const [categoria, setCategoria] = useState(categoriaInicial);
   const hoje = ymdInTz(new Date());
@@ -83,7 +91,10 @@ export function PostComposerForm({
   return (
     <>
       {/* Barra do mobile: Cancelar | Criar publicação | Publicar */}
-      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-surface px-4 pt-3.5 pb-3 lg:hidden">
+      <div
+        hidden={!pagina}
+        className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-surface px-4 pt-3.5 pb-3 lg:hidden"
+      >
         <Link href="/" className="text-[15px] font-medium text-muted">
           Cancelar
         </Link>
@@ -98,13 +109,17 @@ export function PostComposerForm({
         </button>
       </div>
 
-      <div className="mx-auto w-full max-w-[680px] lg:pt-10">
+      <div className={cn(pagina && 'mx-auto w-full max-w-[680px] lg:pt-10')}>
         <form
           id={FORM_ID}
           action={enviar}
-          className="flex flex-col gap-[18px] p-4 lg:gap-5 lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-7"
+          className={cn(
+            'flex flex-col gap-[18px] lg:gap-5',
+            pagina &&
+              'p-4 lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-7 lg:shadow-card',
+          )}
         >
-          <div className="hidden items-center justify-between lg:flex">
+          <div className={cn('hidden items-center justify-between', pagina && 'lg:flex')}>
             <h1 className="text-[26px] font-semibold text-text">Criar publicação</h1>
             <Link
               href="/"
@@ -272,10 +287,16 @@ export function PostComposerForm({
             <p className="text-[12px] leading-[17px] text-muted lg:max-w-[330px]">
               Somente supervisores e administradores podem publicar.
             </p>
-            <div className="hidden gap-2.5 lg:flex">
-              <ButtonLink href="/" variant="outline">
-                Cancelar
-              </ButtonLink>
+            <div className={cn('gap-2.5', pagina ? 'hidden lg:flex' : 'flex')}>
+              {pagina ? (
+                <ButtonLink href="/" variant="outline">
+                  Cancelar
+                </ButtonLink>
+              ) : (
+                <Button variant="outline" onClick={onFechar}>
+                  Cancelar
+                </Button>
+              )}
               <Button type="submit" disabled={enviando}>
                 {enviando ? 'Publicando…' : 'Publicar'}
               </Button>

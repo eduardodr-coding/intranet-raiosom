@@ -1,38 +1,135 @@
-import type { SessionUser } from '@intranet/shared';
-import { ImagePlus } from 'lucide-react';
-import Link from 'next/link';
-import { Avatar } from '@/components/ui/avatar';
-import { cn } from '@/lib/cn';
+'use client';
 
-/** Barra "Escrever no mural". Só para quem tem post:create (Superior e Admin). */
-export function ComposerCard({ user, className }: { user: SessionUser; className?: string }) {
+import type { PostCategoria, SessionUser } from '@intranet/shared';
+import { ImagePlus, type LucideIcon } from 'lucide-react';
+import Link from 'next/link';
+import { type MouseEvent, useState } from 'react';
+import { Avatar } from '@/components/ui/avatar';
+import { cartao } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { cn } from '@/lib/cn';
+import { CATEGORIA_ICONE, CATEGORIA_TINTA } from './categoria';
+import { PostComposerForm } from './post-composer-form';
+
+interface Abertura {
+  categoria: PostCategoria;
+  foto: boolean;
+}
+
+interface Atalho extends Abertura {
+  rotulo: string;
+  Icone: LucideIcon;
+  tinta: string;
+}
+
+/** Cada atalho abre o formulário com a categoria escolhida; a cor vem dos tokens -ink (AA). */
+const ATALHOS: Atalho[] = [
+  {
+    rotulo: 'Foto',
+    Icone: ImagePlus,
+    tinta: 'text-accent-ink',
+    categoria: 'COMUNICADO',
+    foto: true,
+  },
+  {
+    rotulo: 'Comunicado',
+    Icone: CATEGORIA_ICONE.COMUNICADO,
+    tinta: CATEGORIA_TINTA.COMUNICADO,
+    categoria: 'COMUNICADO',
+    foto: false,
+  },
+  {
+    rotulo: 'Contratação',
+    Icone: CATEGORIA_ICONE.CONTRATACAO,
+    tinta: CATEGORIA_TINTA.CONTRATACAO,
+    categoria: 'CONTRATACAO',
+    foto: false,
+  },
+  {
+    rotulo: 'Agenda',
+    Icone: CATEGORIA_ICONE.AGENDA,
+    tinta: CATEGORIA_TINTA.AGENDA,
+    categoria: 'AGENDA',
+    foto: false,
+  },
+];
+
+const href = ({ categoria, foto }: Abertura) =>
+  `/publicacoes/nova?categoria=${categoria}${foto ? '&foto=1' : ''}`;
+
+/**
+ * "Comece uma publicação…" + atalhos por categoria. Só aparece para quem tem post:create
+ * (a API repete a checagem). No desktop abre o formulário num modal; no celular (e sem JS,
+ * ou com Ctrl/⌘+clique) segue para a tela cheia /publicacoes/nova.
+ */
+export function ComposerCard({
+  user,
+  maxTtlDays,
+  className,
+}: {
+  user: SessionUser;
+  maxTtlDays: number;
+  className?: string;
+}) {
+  const [aberto, setAberto] = useState<Abertura | null>(null);
+
+  function abrir(e: MouseEvent<HTMLAnchorElement>, a: Abertura) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (!window.matchMedia('(min-width: 1024px)').matches) return;
+    e.preventDefault();
+    setAberto(a);
+  }
+
+  const padrao: Abertura = { categoria: 'COMUNICADO', foto: false };
+
   return (
-    <div
-      className={cn(
-        'group flex items-center gap-3 rounded-card border border-border bg-surface p-2.5 pl-3 transition-colors hover:border-text/25',
-        className,
-      )}
+    <section
+      aria-label="Criar publicação"
+      className={cn(cartao, 'flex flex-col gap-1 p-3 sm:p-4', className)}
     >
-      <Avatar nome={user.nome} size={34} tone="accent" />
-      <Link
-        href="/publicacoes/nova"
-        className="flex-1 py-2 text-[14px] text-muted transition-colors group-hover:text-text"
+      <div className="flex items-center gap-3">
+        <Avatar nome={user.nome} size={48} tone="accent" />
+        <Link
+          href={href(padrao)}
+          onClick={(e) => abrir(e, padrao)}
+          className="flex h-12 flex-1 items-center rounded-full border border-border-strong px-5 text-[14.5px] font-medium text-muted transition-colors hover:bg-bg hover:text-text"
+        >
+          Comece uma publicação…
+        </Link>
+      </div>
+      <ul className="mt-1 grid grid-cols-4 gap-1">
+        {ATALHOS.map((a) => (
+          <li key={a.rotulo}>
+            <Link
+              href={href(a)}
+              onClick={(e) => abrir(e, a)}
+              className="flex h-14 flex-col items-center justify-center gap-1 rounded-control px-1 text-[12px] font-semibold text-muted transition-colors hover:bg-bg hover:text-text sm:h-11 sm:flex-row sm:gap-2 sm:text-[14px]"
+            >
+              <a.Icone size={19} aria-hidden className={cn('shrink-0', a.tinta)} />
+              <span className="truncate">{a.rotulo}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <Dialog
+        open={aberto !== null}
+        onClose={() => setAberto(null)}
+        titulo="Criar publicação"
+        largura="max-w-[640px]"
       >
-        Escrever no mural…
-      </Link>
-      <Link
-        href="/publicacoes/nova?foto=1"
-        aria-label="Publicar com foto"
-        className="inline-flex size-9 items-center justify-center rounded-control text-muted transition-colors hover:bg-bg hover:text-text"
-      >
-        <ImagePlus size={18} aria-hidden />
-      </Link>
-      <Link
-        href="/publicacoes/nova"
-        className="hidden h-9 items-center rounded-control bg-primary px-3.5 text-[13px] font-semibold text-on-primary transition-colors hover:bg-primary-dark sm:inline-flex"
-      >
-        Publicar
-      </Link>
-    </div>
+        {aberto ? (
+          <PostComposerForm
+            key={`${aberto.categoria}-${aberto.foto}`}
+            user={user}
+            categoriaInicial={aberto.categoria}
+            maxTtlDays={maxTtlDays}
+            abrirFoto={aberto.foto}
+            variante="modal"
+            onFechar={() => setAberto(null)}
+          />
+        ) : null}
+      </Dialog>
+    </section>
   );
 }
