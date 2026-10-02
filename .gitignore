@@ -22,6 +22,9 @@ assets-originais/*
 test-results/
 playwright-report/
 
+# Impeccable: configuração local de cada máquina
+.impeccable/config.local.json
+
 # SO / editor
 .DS_Store
 Thumbs.db

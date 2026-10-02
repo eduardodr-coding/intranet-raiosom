@@ -1,6 +1,7 @@
 import type { ExternalLinkKey } from '@intranet/shared';
 import {
   ClipboardCheck,
+  GraduationCap,
   LifeBuoy,
   type LucideIcon,
   Mail,
@@ -15,6 +16,7 @@ const ICONES: Record<ExternalLinkKey, LucideIcon> = {
   chamados: LifeBuoy,
   nc: ClipboardCheck,
   etica: ShieldCheck,
+  treinamentos: GraduationCap,
 };
 
 /** Ícone de cada sistema externo (substitui os blocos de sigla WM/PX do protótipo). */

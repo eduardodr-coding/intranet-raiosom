@@ -6,7 +6,7 @@ import { ButtonLink } from '../ui/button';
 import { CommandPalette } from './command-palette';
 import { Logo } from './logo';
 import { MainMenu } from './main-menu';
-import { ThemeCycleButton } from './theme';
+import { ThemeMenuButton } from './theme';
 import { UserMenu } from './user-menu';
 
 const iconeBotao =
@@ -32,7 +32,7 @@ export function SiteHeader({
 
         <div className="ml-auto flex items-center gap-1.5">
           <CommandPalette links={links} logado={!!user} />
-          <ThemeCycleButton className="hidden sm:inline-flex" />
+          <ThemeMenuButton />
 
           {user ? (
             <>

@@ -15,14 +15,16 @@
   --primary-soft: #E8EBF4;
   --primary-ink: #041F5A;
   --on-primary: #FFFFFF;
-  --accent: #979CB9;
-  --accent-soft: #EFF0F6;
-  --accent-ink: #4A5178;
-  --bg: #F4F5F8;
+  --accent: #12A5A0;
+  --accent-soft: #E2F5F4;
+  --accent-ink: #0B7470;
+  --on-accent: #041F5A;
+  --bg: #F3F5F8;
   --surface: #FFFFFF;
-  --text: #111733;
-  --muted: #596077;
-  --border: #E2E5EC;
+  --text: #111C2D;
+  --muted: #5D6B7E;
+  --border: #DFE5EC;
+  --border-strong: #7A8899;
   --success: #1E8E4F;
   --success-soft: #E3F4EA;
   --success-ink: #187A43;
@@ -32,24 +34,28 @@
   --danger: #C0392B;
   --danger-soft: #FBE7E5;
   --danger-ink: #B03427;
-  --rail: #021340;
+  --rail: #0B2240;
+  --seal: #FFFFFF;
+  --scrim: #0B2240;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --primary: #2A4BA8;
-  --primary-dark: #1D3A8A;
+  --primary: #3C62CE;
+  --primary-dark: #2A4BA8;
   --primary-soft: #1A2444;
   --primary-ink: #A9BDF2;
   --on-primary: #FFFFFF;
   --accent: #A9AFCF;
   --accent-soft: #1E2338;
   --accent-ink: #B7BCD8;
+  --on-accent: #0C1120;
   --bg: #0C1120;
   --surface: #141A2C;
   --text: #E7EAF2;
   --muted: #9AA3B8;
   --border: #252D44;
+  --border-strong: #65718F;
   --success: #4CC285;
   --success-soft: #13301F;
   --success-ink: #4CC285;
@@ -60,25 +66,29 @@
   --danger-soft: #3A1916;
   --danger-ink: #EF6B5E;
   --rail: #070B16;
+  --seal: #FFFFFF;
+  --scrim: #000000;
 }
 
 /* Sem JS (ou antes do next-themes aplicar), respeita a preferência do sistema. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --primary: #2A4BA8;
-    --primary-dark: #1D3A8A;
+    --primary: #3C62CE;
+    --primary-dark: #2A4BA8;
     --primary-soft: #1A2444;
     --primary-ink: #A9BDF2;
     --on-primary: #FFFFFF;
     --accent: #A9AFCF;
     --accent-soft: #1E2338;
     --accent-ink: #B7BCD8;
+    --on-accent: #0C1120;
     --bg: #0C1120;
     --surface: #141A2C;
     --text: #E7EAF2;
     --muted: #9AA3B8;
     --border: #252D44;
+    --border-strong: #65718F;
     --success: #4CC285;
     --success-soft: #13301F;
     --success-ink: #4CC285;
@@ -89,5 +99,7 @@
     --danger-soft: #3A1916;
     --danger-ink: #EF6B5E;
     --rail: #070B16;
+    --seal: #FFFFFF;
+    --scrim: #000000;
   }
 }

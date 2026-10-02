@@ -22,6 +22,8 @@ interface Item {
   id: string;
   grupo: 'Buscar' | 'Páginas' | 'Sistemas';
   label: string;
+  /** Texto extra que também casa com a busca (ex.: resumo do sistema). */
+  termos?: string;
   Icone: LucideIcon;
   acao: () => void;
 }
@@ -122,6 +124,7 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
         id: `ext-${l.chave}`,
         grupo: 'Sistemas',
         label: l.titulo,
+        termos: [l.tituloCurto, l.resumo, l.descricao].filter(Boolean).join(' '),
         Icone: iconeDoLink(l.chave),
         acao: () => {
           fechar();
@@ -130,7 +133,7 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
       }));
     const n = normalizarBusca(termo);
     const filtrados = [...paginas, ...sistemas].filter(
-      (i) => !n || normalizarBusca(i.label).includes(n),
+      (i) => !n || normalizarBusca(`${i.label} ${i.termos ?? ''}`).includes(n),
     );
     const busca: Item[] =
       n.length >= 2
@@ -173,7 +176,7 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
         onClick={(e) => {
           if (e.target === dialogo.current) fechar();
         }}
-        className="mx-auto mt-[12vh] w-[calc(100%-24px)] max-w-[560px] overflow-hidden rounded-card border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-text/30"
+        className="mx-auto mt-[12vh] w-[calc(100%-24px)] max-w-[560px] overflow-hidden rounded-card border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-scrim/40"
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search size={18} aria-hidden className="text-muted" />

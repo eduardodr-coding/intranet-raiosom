@@ -55,7 +55,8 @@ export const SECOES_ADMIN: SecaoAdmin[] = [
   {
     slug: 'servicos',
     label: 'Serviços',
-    descricao: 'URLs de Webmail, PACS, chamados, Não Conformidade e Ética.',
+    descricao:
+      'URLs de Webmail, PACS, Chamados, Não Conformidade, Canal de Ética e Portal de Treinamentos.',
     permissao: 'directory:write',
     fase: 3,
   },

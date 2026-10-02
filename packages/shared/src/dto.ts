@@ -220,6 +220,8 @@ export interface SearchResultsDTO {
   convenios: ConvenioDTO[];
   medicos: MedicoDTO[];
   ramais: RamalDTO[];
+  /** Sistemas externos com endereço configurado (Webmail, PACS, Portal de Treinamentos...). */
+  sistemas: ExternalLinkDTO[];
 }
 
 export interface PublicConfigDTO {

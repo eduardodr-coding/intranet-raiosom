@@ -444,11 +444,11 @@ model Sobreaviso {
   @@map("sobreaviso")
 }
 
-/// Links externos com chave fixa (webmail, pacs, chamados, nc, etica). URL editável pelo painel.
+/// Links externos com chave fixa (webmail, pacs, chamados, nc, etica, treinamentos). URL editável pelo painel.
 model ExternalLink {
   chave       String  @id @db.VarChar(32)
   titulo      String  @db.VarChar(60)
-  /// Versão curta para os atalhos da home ("Chamados TI").
+  /// Versão curta para os atalhos da home (ex.: "Não Conformidade").
   tituloCurto String? @map("titulo_curto") @db.VarChar(30)
   /// Linha de apoio nos atalhos da home ("E-mail corporativo").
   resumo      String? @db.VarChar(60)

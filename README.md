@@ -30,13 +30,13 @@ Só o front, sem banco: `INTRANET_DEMO=1` no `.env` e `pnpm dev:web`. O login ac
 
 ## Comandos
 
-| Comando                                        | O que faz                                                                        |
-| ---------------------------------------------- | -------------------------------------------------------------------------------- |
-| `pnpm test`                                    | Testes (matriz de permissões, contraste AA dos tokens, formatadores, guard HTTP) |
-| `pnpm typecheck` / `pnpm lint` / `pnpm format` | Qualidade                                                                        |
-| `pnpm tokens`                                  | Regera `packages/shared/tokens.css` a partir de `tokens.ts`                      |
-| `pnpm db:migrate`                              | Nova migration em desenvolvimento                                                |
-| `pnpm seed`                                    | Seed de produção: admin (via `SEED_ADMIN_*`), setores e links externos vazios    |
+| Comando                                        | O que faz                                                                          |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm test`                                    | Testes (matriz de permissões, contraste AA dos tokens, formatadores, guard HTTP)   |
+| `pnpm typecheck` / `pnpm lint` / `pnpm format` | Qualidade                                                                          |
+| `pnpm tokens`                                  | Regera `packages/shared/tokens.css` a partir de `tokens.ts`                        |
+| `pnpm db:migrate`                              | Nova migration em desenvolvimento                                                  |
+| `pnpm seed`                                    | Seed de produção idempotente: admin (via `SEED_ADMIN_*`), setores e links externos |
 
 ## Identidade visual
 

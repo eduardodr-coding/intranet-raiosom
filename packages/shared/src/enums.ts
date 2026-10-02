@@ -77,5 +77,12 @@ export const GROUP_ROLES = ['OWNER', 'MEMBER'] as const;
 export type GroupRole = (typeof GROUP_ROLES)[number];
 
 /** Chaves fixas dos links externos. As URLs reais ficam na tabela external_links. */
-export const EXTERNAL_LINK_KEYS = ['webmail', 'pacs', 'chamados', 'nc', 'etica'] as const;
+export const EXTERNAL_LINK_KEYS = [
+  'webmail',
+  'pacs',
+  'chamados',
+  'nc',
+  'etica',
+  'treinamentos',
+] as const;
 export type ExternalLinkKey = (typeof EXTERNAL_LINK_KEYS)[number];

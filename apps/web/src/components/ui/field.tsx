@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export const inputClasses =
-  'w-full rounded-control border border-border bg-surface px-3.5 py-3 text-[14px] leading-[normal] text-text transition-colors outline-none focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-ink aria-invalid:border-danger';
+  'w-full rounded-control border border-border-strong bg-surface px-3.5 py-3 text-[14px] leading-[normal] text-text transition-colors outline-none focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary-ink aria-invalid:border-danger';
 
 export function Field({
   label,

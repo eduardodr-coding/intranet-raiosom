@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { changePasswordSchema } from './auth.js';
 import { sendMessageSchema } from './chat.js';
+import { externalLinkSchema } from './directory.js';
 import { expiresAtSchema, makeCreatePostSchema, maxExpiresAt } from './posts.js';
 
 const AGORA = new Date('2026-09-29T13:50:00Z');
@@ -63,5 +64,29 @@ describe('mensagem do chat', () => {
     expect(
       sendMessageSchema.safeParse({ conversationId: UUID, clientId: UUID, conteudo: 'oi' }).success,
     ).toBe(true);
+  });
+});
+
+describe('link externo (painel Serviços)', () => {
+  const base = { chave: 'treinamentos', titulo: 'Portal de Treinamentos' } as const;
+  const url = (u: string) => externalLinkSchema.safeParse({ ...base, url: u });
+
+  it('aceita https://', () => {
+    expect(url('https://raiosom.com.br/portal_treinamento/index.html').success).toBe(true);
+  });
+
+  it('aceita vazio (sistema ainda sem endereço)', () => {
+    expect(url('').success).toBe(true);
+  });
+
+  it.each([
+    'http://raiosom.com.br/chamados/',
+    'raiosom.com.br',
+    'javascript:alert(1)',
+    'ftp://x.y',
+  ])('recusa %s', (u) => {
+    const r = url(u);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toMatch(/https:\/\//);
   });
 });

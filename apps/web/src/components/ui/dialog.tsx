@@ -45,7 +45,7 @@ export function Dialog({
         if (e.target === ref.current) onClose();
       }}
       className={cn(
-        'bg-surface text-text backdrop:bg-text/40',
+        'bg-surface text-text backdrop:bg-scrim/50',
         variante === 'modal'
           ? 'm-auto w-[calc(100%-32px)] max-w-[480px] rounded-card border border-border'
           : 'm-0 ml-auto h-dvh max-h-dvh w-full max-w-[440px] border-l border-border',

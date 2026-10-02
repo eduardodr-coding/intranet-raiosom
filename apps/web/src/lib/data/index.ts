@@ -150,12 +150,15 @@ export async function getConversa(
 /** Busca global. Não inclui usuários: a lista de pessoas só aparece no chat. */
 export async function buscar(q: string, viewerUsername: string | null): Promise<SearchResultsDTO> {
   const termo = normalizarBusca(q);
-  if (termo.length < 2) return { termo: q, posts: [], convenios: [], medicos: [], ramais: [] };
-  const [posts, convenios, medicos, ramais] = await Promise.all([
+  if (termo.length < 2) {
+    return { termo: q, posts: [], convenios: [], medicos: [], ramais: [], sistemas: [] };
+  }
+  const [posts, convenios, medicos, ramais, links] = await Promise.all([
     getFeed({ viewerUsername }),
     getConvenios({ q }),
     getMedicos({ q }),
     getRamais({ q }),
+    getExternalLinks(),
   ]);
   return {
     termo: q,
@@ -163,5 +166,9 @@ export async function buscar(q: string, viewerUsername: string | null): Promise<
     convenios,
     medicos,
     ramais,
+    sistemas: links.filter(
+      (l) =>
+        l.url && [l.titulo, l.tituloCurto, l.resumo, l.descricao].some((t) => contem(t, termo)),
+    ),
   };
 }

@@ -83,7 +83,11 @@ export const externalLinkSchema = z.object({
   chave: z.enum(EXTERNAL_LINK_KEYS),
   titulo: z.string().trim().min(2).max(60),
   descricao: opcional(200),
-  url: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]),
+  /** Vazio = sistema ainda sem endereço (o atalho aparece desativado). */
+  url: z.union([
+    z.url({ protocol: /^https$/, error: 'Use um endereço completo começando com https://' }),
+    z.literal(''),
+  ]),
   icone: z
     .string()
     .trim()

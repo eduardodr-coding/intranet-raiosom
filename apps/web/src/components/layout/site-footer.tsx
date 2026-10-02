@@ -11,7 +11,7 @@ export function SiteFooter() {
           alt="Qualidade PADI acreditada pelo CBR"
           width={52}
           height={52}
-          className="rounded-full bg-[#fff] p-0.5"
+          className="rounded-full bg-seal p-0.5"
         />
       </div>
     </footer>

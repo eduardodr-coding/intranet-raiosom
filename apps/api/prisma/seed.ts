@@ -1,13 +1,14 @@
 /**
  * Seed de PRODUÇÃO. Idempotente: pode rodar de novo sem sobrescrever o que o admin já alterou.
- * Cria só: o admin inicial (credenciais via env), os setores e as 5 chaves de links externos
- * com URL vazia. Os dados reais (ramais, convênios, médicos...) são cadastrados pelo painel.
+ * Cria só: o admin inicial (credenciais via env), os setores e os 6 links externos (com as
+ * URLs oficiais). Os dados reais (ramais, convênios, médicos...) são cadastrados pelo painel.
  *
  *   SEED_ADMIN_USERNAME=admin SEED_ADMIN_PASSWORD='...' pnpm seed
  */
 import { pathToFileURL } from 'node:url';
 import { EXTERNAL_LINK_KEYS, LIMITS, type ExternalLinkKey } from '@intranet/shared';
 import { hashPassword } from '../src/auth/password.js';
+import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { criarPrisma } from './client.js';
 
 export const SETORES_BASE: { nome: string; nomePublico?: string; sigla?: string }[] = [
@@ -39,6 +40,7 @@ export const LINKS_BASE: Record<
     descricao: string;
     icone: string;
     noMenu: boolean;
+    url: string;
   }
 > = {
   webmail: {
@@ -48,6 +50,7 @@ export const LINKS_BASE: Record<
     descricao: 'Acesse o e-mail corporativo de qualquer computador da rede.',
     icone: 'WM',
     noMenu: true,
+    url: 'https://webmail-seguro.com.br/',
   },
   pacs: {
     titulo: 'PACS',
@@ -56,14 +59,16 @@ export const LINKS_BASE: Record<
     descricao: 'Consulte imagens e resultados de exames realizados na clínica.',
     icone: 'PX',
     noMenu: true,
+    url: 'https://pacs.raiosom.com.br/',
   },
   chamados: {
-    titulo: 'Portal de Chamados TI',
-    tituloCurto: 'Chamados TI',
+    titulo: 'Chamados',
+    tituloCurto: 'Chamados',
     resumo: null,
     descricao: 'Abra chamados para a TI e acompanhe o andamento de cada solicitação.',
     icone: 'TI',
     noMenu: false,
+    url: 'https://raiosom.com.br/chamados/',
   },
   nc: {
     titulo: 'Não Conformidade',
@@ -73,6 +78,7 @@ export const LINKS_BASE: Record<
       'Registre ocorrências, desvios de processo e oportunidades de melhoria para a Qualidade.',
     icone: 'NC',
     noMenu: false,
+    url: 'https://raiosom.com.br/nao-conformidade/',
   },
   etica: {
     titulo: 'Canal de Ética',
@@ -82,6 +88,16 @@ export const LINKS_BASE: Record<
       'Relatos confidenciais sobre condutas contrárias ao código de ética. Pode ser anônimo.',
     icone: 'ET',
     noMenu: false,
+    url: 'https://raiosom.com.br/canal-de-etica/',
+  },
+  treinamentos: {
+    titulo: 'Portal de Treinamentos',
+    tituloCurto: 'Portal de Treinamentos',
+    resumo: 'Cursos e treinamentos internos',
+    descricao: 'Cursos e treinamentos internos.',
+    icone: 'TR',
+    noMenu: false,
+    url: 'https://raiosom.com.br/portal_treinamento/index.html',
   },
 };
 
@@ -95,14 +111,34 @@ export async function seedBase(prisma = criarPrisma()): Promise<void> {
   }
   console.log(`✓ ${SETORES_BASE.length} setores`);
 
+  await seedLinksExternos(prisma);
+  console.log(`✓ ${EXTERNAL_LINK_KEYS.length} links externos`);
+}
+
+/**
+ * Upsert por chave. Idempotente e seguro em produção: cria o que falta com os valores
+ * oficiais e, nas linhas que já existem, só preenche URL vazia. O que o admin alterou
+ * no painel nunca é sobrescrito.
+ */
+export async function seedLinksExternos(prisma: Pick<PrismaClient, 'externalLink'>): Promise<void> {
   for (const [ordem, chave] of EXTERNAL_LINK_KEYS.entries()) {
+    const { url, ...dados } = LINKS_BASE[chave];
     await prisma.externalLink.upsert({
       where: { chave },
-      create: { chave, ...LINKS_BASE[chave], url: '', ordem },
+      create: { chave, ...dados, url, ordem },
       update: {},
     });
+    await prisma.externalLink.updateMany({ where: { chave, url: '' }, data: { url } });
   }
-  console.log(`✓ ${EXTERNAL_LINK_KEYS.length} links externos (URLs vazias: preencha pelo painel)`);
+  // O seed anterior criava o link de chamados com nomes terminados em " TI". Renomeia só
+  // enquanto o nome antigo estiver lá (se o admin já trocou, fica como está).
+  await prisma.externalLink.updateMany({
+    where: {
+      chave: 'chamados',
+      OR: [{ titulo: { endsWith: ' TI' } }, { tituloCurto: { endsWith: ' TI' } }],
+    },
+    data: { titulo: LINKS_BASE.chamados.titulo, tituloCurto: LINKS_BASE.chamados.tituloCurto },
+  });
 }
 
 async function seedAdmin(prisma = criarPrisma()): Promise<void> {

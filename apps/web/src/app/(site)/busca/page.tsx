@@ -1,5 +1,5 @@
 import { formatDiasAtendimento, formatUnidades, UNIDADE_LABEL } from '@intranet/shared';
-import { Search } from 'lucide-react';
+import { ArrowUpRight, Search } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Container } from '@/components/layout/container';
@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ConvenioList } from '@/features/directory/convenio-row';
 import { PostCard, Timeline } from '@/features/feed/post-card';
 import { buscar } from '@/lib/data';
+import { iconeDoLink } from '@/lib/icones';
 import { getSession } from '@/lib/session';
 import { textoParam } from '@/lib/url';
 
@@ -47,13 +48,14 @@ export default async function Busca({
   const q = textoParam((await searchParams).q) ?? '';
   const user = await getSession();
   const r = await buscar(q, user?.username ?? null);
-  const total = r.posts.length + r.convenios.length + r.medicos.length + r.ramais.length;
+  const total =
+    r.sistemas.length + r.posts.length + r.convenios.length + r.medicos.length + r.ramais.length;
 
   return (
     <>
       <PageHeader
         titulo="Busca"
-        descricao="Publicações, convênios, médicos e ramais. A busca ignora acentos."
+        descricao="Sistemas, publicações, convênios, médicos e ramais. A busca ignora acentos."
       />
       <Container className="max-w-[960px]">
         <SearchForm
@@ -77,6 +79,38 @@ export default async function Busca({
             <p className="text-[12px] text-muted tabular-nums" role="status">
               {total} {total === 1 ? 'resultado' : 'resultados'} para “{q}”
             </p>
+            <Grupo titulo="Sistemas" total={r.sistemas.length}>
+              <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+                {r.sistemas.map((s) => {
+                  const Icone = iconeDoLink(s.chave);
+                  return (
+                    <li key={s.chave}>
+                      <a
+                        href={s.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-primary-soft/40 lg:px-5"
+                      >
+                        <Icone
+                          size={18}
+                          strokeWidth={1.8}
+                          aria-hidden
+                          className="text-primary-ink"
+                        />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="text-[15px] font-semibold text-text">{s.titulo}</span>
+                          {s.resumo ? (
+                            <span className="text-[13px] text-muted">{s.resumo}</span>
+                          ) : null}
+                        </span>
+                        <ArrowUpRight size={16} aria-hidden className="shrink-0 text-muted" />
+                        <span className="sr-only"> (abre em nova aba)</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Grupo>
             <Grupo titulo="Ramais" total={r.ramais.length}>
               <ul className="rounded-card border border-border bg-surface px-4 py-1 lg:px-5">
                 {r.ramais.map((ramal) => (

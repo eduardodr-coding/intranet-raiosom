@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ThemeProvider } from '@/components/layout/theme';
+import { TEMA_STORAGE_KEY } from '@/lib/tema';
+import { getTemaDoCookie } from '@/lib/tema-server';
 import './globals.css';
 
 const corpo = Inter({ subsets: ['latin'], variable: '--font-corpo', display: 'swap' });
@@ -23,10 +25,26 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const tema = await getTemaDoCookie();
+  // Claro/Escuro: o HTML já sai do servidor no tema certo. Sistema: o servidor não sabe o
+  // tema do aparelho; o CSS (prefers-color-scheme) cobre até o next-themes assumir.
+  const explicito = tema === 'light' || tema === 'dark' ? tema : undefined;
+
   return (
     // suppressHydrationWarning: o next-themes grava data-theme antes da hidratação (sem flash).
-    <html lang="pt-BR" className={corpo.variable} suppressHydrationWarning>
+    <html lang="pt-BR" className={corpo.variable} data-theme={explicito} suppressHydrationWarning>
+      <head>
+        {tema ? (
+          // O cookie manda: alinha o localStorage do next-themes antes do script dele rodar,
+          // para ele nunca aplicar uma escolha antiga deste navegador por cima.
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `try{localStorage.setItem(${JSON.stringify(TEMA_STORAGE_KEY)},${JSON.stringify(tema)})}catch(e){}`,
+            }}
+          />
+        ) : null}
+      </head>
       <body>
         <a
           href="#conteudo"
@@ -34,7 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Pular para o conteúdo
         </a>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider temaInicial={tema ?? 'system'}>{children}</ThemeProvider>
       </body>
     </html>
   );

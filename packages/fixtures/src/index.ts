@@ -1,5 +1,5 @@
 /**
- * Base mínima para desenvolvimento: setores, os 5 sistemas (sem URL) e 3 contas de TESTE,
+ * Base mínima para desenvolvimento: setores, os 6 sistemas externos e 3 contas de TESTE,
  * uma por perfil, para exercitar as permissões. Nenhum dado de pessoa ou contato real/inventado:
  * convênios, médicos, ramais, celulares, sobreaviso, eventos e publicações são cadastrados pelo painel.
  * Serve ao `pnpm seed:dev` e ao modo demonstração do front (INTRANET_DEMO=1).
@@ -228,7 +228,7 @@ export function buildFixtures(agora: Date = new Date()): Fixtures {
     },
   ];
 
-  // Os 5 sistemas existem desde o início; as URLs são preenchidas no painel.
+  // Os 6 sistemas externos, com as URLs reais (mesmos valores do seed de produção).
   const externalLinks: FxExternalLink[] = [
     {
       chave: 'webmail',
@@ -239,7 +239,7 @@ export function buildFixtures(agora: Date = new Date()): Fixtures {
       icone: 'WM',
       ordem: 0,
       noMenu: true,
-      url: '',
+      url: 'https://webmail-seguro.com.br/',
     },
     {
       chave: 'pacs',
@@ -250,18 +250,18 @@ export function buildFixtures(agora: Date = new Date()): Fixtures {
       icone: 'PX',
       ordem: 1,
       noMenu: true,
-      url: '',
+      url: 'https://pacs.raiosom.com.br/',
     },
     {
       chave: 'chamados',
-      titulo: 'Chamados TI',
-      tituloCurto: 'Chamados TI',
+      titulo: 'Chamados',
+      tituloCurto: 'Chamados',
       resumo: 'Suporte técnico',
       descricao: 'Abertura e acompanhamento de chamados para a TI.',
       icone: 'TI',
       ordem: 2,
       noMenu: false,
-      url: '',
+      url: 'https://raiosom.com.br/chamados/',
     },
     {
       chave: 'nc',
@@ -272,7 +272,7 @@ export function buildFixtures(agora: Date = new Date()): Fixtures {
       icone: 'NC',
       ordem: 3,
       noMenu: false,
-      url: '',
+      url: 'https://raiosom.com.br/nao-conformidade/',
     },
     {
       chave: 'etica',
@@ -283,7 +283,18 @@ export function buildFixtures(agora: Date = new Date()): Fixtures {
       icone: 'ET',
       ordem: 4,
       noMenu: false,
-      url: '',
+      url: 'https://raiosom.com.br/canal-de-etica/',
+    },
+    {
+      chave: 'treinamentos',
+      titulo: 'Portal de Treinamentos',
+      tituloCurto: 'Portal de Treinamentos',
+      resumo: 'Cursos e treinamentos internos',
+      descricao: 'Cursos e treinamentos internos.',
+      icone: 'TR',
+      ordem: 5,
+      noMenu: false,
+      url: 'https://raiosom.com.br/portal_treinamento/index.html',
     },
   ];
 

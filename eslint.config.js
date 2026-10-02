@@ -15,6 +15,8 @@ export default defineConfig(
       '**/next-env.d.ts',
       'apps/api/src/generated/**',
       'coverage/**',
+      // Ferramentas de agente vendorizadas (skills do Claude Code), não são código do projeto.
+      '.claude/**',
     ],
   },
   js.configs.recommended,

@@ -69,4 +69,4 @@ export function Td({ className, ...props }: ComponentProps<'td'>) {
 }
 
 export const selectClasses =
-  'rounded-control border border-border bg-surface px-3 py-2.5 text-[14px] text-text outline-none focus:border-primary';
+  'rounded-control border border-border-strong bg-surface px-3 py-2.5 text-[14px] text-text outline-none focus:border-primary';
