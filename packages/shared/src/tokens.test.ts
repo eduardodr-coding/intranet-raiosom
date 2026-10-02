@@ -4,6 +4,8 @@ import { contrastRatio } from './contrast.js';
 import {
   CONTRAST_PAIRS,
   NON_TEXT_CONTRAST_PAIRS,
+  SHADOW_TOKENS,
+  SHADOWS,
   THEMES,
   type ThemeName,
   renderTokensCss,
@@ -27,14 +29,22 @@ describe('tokens de tema', () => {
     });
   }
 
-  it('mantém o azul-marinho do logo Raio Som como primary', () => {
-    expect(THEMES.light.primary).toBe('#041F5A');
+  it('usa as duas cores do logo Raio Som: azul-marinho (primary) e cinza-azulado (accent)', () => {
+    expect(THEMES.light).toMatchObject({ primary: '#041F5A', accent: '#979CB9' });
   });
 
-  it('tema claro segue a coleção "Tema" do Figma (exceto primary e derivados)', () => {
+  it('sombras: claro com o tom da marca (nunca preto puro), escuro mais profundo', () => {
+    const opacidadeMax = (v: string) =>
+      Math.max(...[...v.matchAll(/\/ ([\d.]+)\)/g)].map((m) => Number(m[1])));
+    for (const k of SHADOW_TOKENS) {
+      expect(SHADOWS.light[k]).toContain('rgb(4 31 90');
+      expect(SHADOWS.light[k]).not.toMatch(/rgb\(0 0 0/);
+      expect(opacidadeMax(SHADOWS.dark[k])).toBeGreaterThan(opacidadeMax(SHADOWS.light[k]));
+    }
+  });
+
+  it('tema claro segue a coleção "Tema" do Figma nos demais tokens', () => {
     expect(THEMES.light).toMatchObject({
-      accent: '#12A5A0',
-      'accent-soft': '#E2F5F4',
       bg: '#F3F5F8',
       surface: '#FFFFFF',
       text: '#111C2D',
