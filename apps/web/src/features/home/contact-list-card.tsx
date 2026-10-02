@@ -1,3 +1,4 @@
+import { ArrowRight, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { cartao, PanelHeader } from '@/components/ui/card';
 import { CopyNumber } from '@/components/ui/copy-number';
@@ -20,6 +21,7 @@ export function ContactListCard({
   itens,
   rodape,
   vazio = 'Nada cadastrado ainda.',
+  IconeVazio,
   className,
 }: {
   titulo: string;
@@ -27,6 +29,8 @@ export function ContactListCard({
   itens: ContatoItem[];
   rodape?: { href: string; label: string };
   vazio?: string;
+  /** Ícone do estado vazio. */
+  IconeVazio?: LucideIcon;
   className?: string;
 }) {
   const id = `lista-${titulo.toLowerCase().replace(/\W+/g, '-')}`;
@@ -38,7 +42,14 @@ export function ContactListCard({
         apoio={apoio ?? (itens.length ? String(itens.length) : undefined)}
       />
       {itens.length === 0 ? (
-        <p className="px-4 py-5 text-[13px] text-muted lg:px-5">{vazio}</p>
+        <p className="flex items-center gap-3 px-4 py-4 text-[13px] text-muted lg:px-5">
+          {IconeVazio ? (
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
+              <IconeVazio size={17} aria-hidden />
+            </span>
+          ) : null}
+          {vazio}
+        </p>
       ) : (
         <ul className="px-4 py-2 lg:px-5">
           {itens.map((i) => (
@@ -68,9 +79,11 @@ export function ContactListCard({
           className="group mt-auto flex items-center justify-between border-t border-border px-4 py-3 text-[13px] font-medium text-muted transition-colors hover:text-text lg:px-5"
         >
           {rodape.label}
-          <span aria-hidden className="transition-transform group-hover:translate-x-1">
-            →
-          </span>
+          <ArrowRight
+            size={16}
+            aria-hidden
+            className="transition-transform group-hover:translate-x-1"
+          />
         </Link>
       ) : null}
     </section>

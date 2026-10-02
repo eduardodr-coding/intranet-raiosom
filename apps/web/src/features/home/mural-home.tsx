@@ -11,7 +11,7 @@ import {
   type SessionUser,
   type SobreavisoDTO,
 } from '@intranet/shared';
-import { Newspaper } from 'lucide-react';
+import { Newspaper, Phone, Smartphone } from 'lucide-react';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/ui/button';
@@ -126,10 +126,15 @@ export function MuralHome({
         >
           {banners.length > 0 ? <BannerCard banners={banners} /> : null}
           {user && podePublicar ? <ComposerCard user={user} maxTtlDays={maxTtlDays} /> : null}
+          {/* Celular: "quem chamar" antes do feed (abaixo dele ficaria fora de alcance). */}
+          <SobreavisoCard pessoas={sobreaviso} id="sobreaviso-celular" className="lg:hidden" />
 
           <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-col">
-              <h2 id="mural-titulo" className="font-titulo text-[20px] font-bold text-text">
+              <h2
+                id="mural-titulo"
+                className="font-titulo text-[24px] font-bold tracking-[-0.01em] text-text lg:text-[26px]"
+              >
                 Mural
               </h2>
               <p className="text-[12.5px] text-muted first-letter:uppercase">{hoje}</p>
@@ -177,12 +182,13 @@ export function MuralHome({
         </section>
 
         <aside aria-label="Contatos e agenda" className="flex flex-col gap-4">
-          <SobreavisoCard pessoas={sobreaviso} />
+          <SobreavisoCard pessoas={sobreaviso} className="hidden lg:flex" />
           <ContactListCard
             titulo="Ramais mais usados"
             itens={ramais.map((r) => ({ id: r.id, rotulo: r.rotulo, valor: r.numero }))}
             rodape={{ href: '/ramais', label: 'Todos os ramais' }}
             vazio="Nenhum ramal cadastrado."
+            IconeVazio={Phone}
           />
           <ContactListCard
             titulo="Celulares internos"
@@ -194,8 +200,9 @@ export function MuralHome({
             }))}
             rodape={{ href: '/ramais', label: 'Todos os contatos' }}
             vazio="Nenhum celular cadastrado."
+            IconeVazio={Smartphone}
           />
-          <EventosCard eventos={eventos} />
+          <EventosCard eventos={eventos} podeCadastrar={can(user?.role, 'directory:write')} />
           <SeloPadi />
         </aside>
       </div>

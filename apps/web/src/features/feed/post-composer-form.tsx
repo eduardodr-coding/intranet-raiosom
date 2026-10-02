@@ -10,7 +10,7 @@ import {
   type SessionUser,
   ymdInTz,
 } from '@intranet/shared';
-import { CheckCircle2, X } from 'lucide-react';
+import { CalendarDays, Check, CheckCircle2, ImagePlus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useEffect, useId, useRef, useState } from 'react';
 import { linhaDoPerfil } from '@/lib/perfil';
@@ -147,8 +147,20 @@ export function PostComposerForm({
           </div>
 
           {nomeSetor ? (
-            <label className="flex items-center gap-2 text-[13px] text-text">
-              <input type="checkbox" name="comoSetor" className="size-4 accent-primary" />
+            <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-text">
+              <span className="relative inline-flex">
+                <input
+                  type="checkbox"
+                  name="comoSetor"
+                  className="peer size-[18px] cursor-pointer appearance-none rounded-[5px] border border-border-strong bg-surface transition-colors checked:border-primary checked:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
+                />
+                <Check
+                  size={13}
+                  strokeWidth={3}
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 m-auto text-on-primary opacity-0 peer-checked:opacity-100"
+                />
+              </span>
               Publicar em nome do setor ({nomeSetor})
             </label>
           ) : null}
@@ -208,7 +220,9 @@ export function PostComposerForm({
               htmlFor={`${ids}-imagens`}
               className="flex h-[110px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-border bg-bg leading-[normal] hover:border-primary has-focus-visible:outline-2 has-focus-visible:outline-primary-ink lg:h-[120px] lg:gap-1.5"
             >
-              <span className="text-[14px] font-semibold text-primary-ink">+ Adicionar imagem</span>
+              <span className="flex items-center gap-1.5 text-[14px] font-semibold text-primary-ink">
+                <ImagePlus size={17} aria-hidden /> Adicionar imagem
+              </span>
               <span className="text-[12px] text-muted">
                 PNG, JPG ou WEBP até 5 MB · até {LIMITS.POST_MAX_IMAGES} imagens
               </span>
@@ -244,17 +258,28 @@ export function PostComposerForm({
             <label htmlFor={`${ids}-expira`} className="text-[13px] font-medium text-text">
               Visível até
             </label>
-            <input
-              id={`${ids}-expira`}
-              type="date"
-              name="expiraEm"
-              required
-              min={hoje}
-              max={maximo}
-              value={expira}
-              onChange={(e) => setExpira(e.target.value)}
-              className={cn(inputClasses, 'max-w-[220px]')}
-            />
+            <div className="relative max-w-[220px]">
+              <CalendarDays
+                size={17}
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 right-3 z-10 -translate-y-1/2 text-primary-ink"
+              />
+              <input
+                id={`${ids}-expira`}
+                type="date"
+                name="expiraEm"
+                required
+                min={hoje}
+                max={maximo}
+                value={expira}
+                onChange={(e) => setExpira(e.target.value)}
+                // O seletor nativo fica transparente sobre o ícone do tema (continua clicável).
+                className={cn(
+                  inputClasses,
+                  'relative pr-10 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-10 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0',
+                )}
+              />
+            </div>
             <p className="text-[12px] text-muted">
               Esta publicação ficará visível até {visivelAte}. Depois disso ela sai do mural e é
               apagada (máximo de {maxTtlDays} dias).

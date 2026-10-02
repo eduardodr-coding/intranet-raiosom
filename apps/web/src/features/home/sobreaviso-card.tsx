@@ -1,37 +1,77 @@
 import type { SobreavisoDTO } from '@intranet/shared';
+import { ArrowRight, LifeBuoy } from 'lucide-react';
+import Link from 'next/link';
 import { Avatar } from '@/components/ui/avatar';
-import { cartao, PanelHeader } from '@/components/ui/card';
+import { cartao } from '@/components/ui/card';
 import { Phone } from '@/components/ui/phone';
 import { cn } from '@/lib/cn';
 
-/** Quem está de sobreaviso agora (urgências de TI fora do horário comercial). */
+/**
+ * Quem está de sobreaviso agora (urgências de TI fora do horário comercial). Diferente dos
+ * cartões de lista: faixa da marca no topo (o mesmo marinho → cinza-azulado do crachá) e
+ * ícone, porque é o "quem chamar" da página.
+ */
 export function SobreavisoCard({
   pessoas,
   descricao = 'Urgências de TI fora do horário comercial.',
+  id = 'sobreaviso-titulo',
   className,
 }: {
   pessoas: SobreavisoDTO[];
   descricao?: string;
+  /** Único por página quando há mais de uma instância (celular e coluna direita). */
+  id?: string;
   className?: string;
 }) {
   return (
-    <section aria-labelledby="sobreaviso-titulo" className={cn(cartao, 'flex flex-col', className)}>
-      <PanelHeader
-        titulo="Sobreaviso"
-        id="sobreaviso-titulo"
-        apoio={pessoas.length ? 'agora' : undefined}
-      />
-      <div className="flex flex-col gap-3 px-4 py-4 lg:px-5">
-        <p className="text-[13px] text-muted">{descricao}</p>
+    <section
+      aria-labelledby={id}
+      className={cn(cartao, 'flex flex-col overflow-hidden', className)}
+    >
+      <span aria-hidden className="h-1 bg-linear-to-r from-primary to-accent" />
+      <div className="flex items-start gap-3 px-4 pt-3.5 pb-3 lg:px-5">
+        <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
+          <LifeBuoy size={18} aria-hidden />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id={id} className="font-titulo text-[16px] font-bold text-text">
+              Sobreaviso
+            </h2>
+            {pessoas.length ? (
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-success-ink">
+                <span aria-hidden className="size-2 rounded-full bg-success" /> agora
+              </span>
+            ) : null}
+          </div>
+          <p className="text-[12.5px] text-muted">{descricao}</p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 border-t border-border px-4 py-3.5 lg:px-5">
         {pessoas.length === 0 ? (
-          <p className="text-[14px] text-muted">Ninguém escalado no momento.</p>
+          <>
+            <p className="text-[13.5px] text-text">Ninguém escalado no momento.</p>
+            <Link
+              href="/ramais"
+              className="group inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-primary-ink hover:underline"
+            >
+              Ver ramais e contatos
+              <ArrowRight
+                size={15}
+                aria-hidden
+                className="transition-transform group-hover:translate-x-0.5"
+              />
+            </Link>
+          </>
         ) : (
           <ul className="flex flex-col gap-3">
             {pessoas.map((p) => (
               <li key={p.id} className="flex items-center gap-3">
                 <Avatar nome={p.nome} size={36} />
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[14px] font-medium text-text">{p.nome}</span>
+                  <span className="truncate font-titulo text-[14px] font-semibold text-text">
+                    {p.nome}
+                  </span>
                   {p.rotulo ? (
                     <span className="truncate text-[12px] text-muted">{p.rotulo}</span>
                   ) : null}

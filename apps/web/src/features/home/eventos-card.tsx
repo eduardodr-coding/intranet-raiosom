@@ -5,6 +5,8 @@ import {
   formatHora,
   formatHoraCurta,
 } from '@intranet/shared';
+import { CalendarDays } from 'lucide-react';
+import Link from 'next/link';
 import { cartao, PanelHeader } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
 
@@ -14,12 +16,36 @@ function linhaDoEvento(e: EventoDTO): string {
   return [e.local, hora].filter(Boolean).join(' · ');
 }
 
-export function EventosCard({ eventos, className }: { eventos: EventoDTO[]; className?: string }) {
+export function EventosCard({
+  eventos,
+  podeCadastrar = false,
+  className,
+}: {
+  eventos: EventoDTO[];
+  /** directory:write: mostra o atalho para cadastrar no painel. */
+  podeCadastrar?: boolean;
+  className?: string;
+}) {
   return (
     <section aria-labelledby="eventos-titulo" className={cn(cartao, 'flex flex-col', className)}>
       <PanelHeader titulo="Agenda" id="eventos-titulo" />
       {eventos.length === 0 ? (
-        <p className="px-4 py-4 text-[13px] text-muted lg:px-5">Nenhum evento programado.</p>
+        <div className="flex items-center gap-3 px-4 py-4 lg:px-5">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
+            <CalendarDays size={17} aria-hidden />
+          </span>
+          <div className="flex flex-col gap-0.5">
+            <p className="text-[13px] text-muted">Nenhum evento programado.</p>
+            {podeCadastrar ? (
+              <Link
+                href="/admin/eventos"
+                className="self-start text-[13px] font-semibold text-primary-ink hover:underline"
+              >
+                Cadastrar evento
+              </Link>
+            ) : null}
+          </div>
+        </div>
       ) : (
         <ul className="divide-y divide-border">
           {eventos.map((e) => {

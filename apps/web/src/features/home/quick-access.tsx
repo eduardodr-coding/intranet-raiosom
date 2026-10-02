@@ -123,7 +123,7 @@ export function QuickAccess({
   if (variante === 'lista') {
     return (
       <section aria-labelledby={id} className={cn(cartao, 'flex flex-col py-2', className)}>
-        <h2 id={id} className="px-4 pt-1.5 pb-1 font-titulo text-[13px] font-bold text-muted">
+        <h2 id={id} className="px-4 pt-1.5 pb-1.5 font-titulo text-[16px] font-bold text-text">
           Acesso rápido
         </h2>
         <ul className={cn('flex flex-col px-1.5', listaClassName)}>

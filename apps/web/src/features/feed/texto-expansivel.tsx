@@ -1,41 +1,46 @@
 'use client';
 
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import { cn } from '@/lib/cn';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Linkify } from './linkify';
 
 /**
  * Texto do post limitado a 3 linhas, com "…mais" para expandir no lugar, sem navegar.
- * O conteúdo (com links) vem renderizado do servidor; aqui só se mede se ele foi cortado.
+ * Fechado, as quebras de linha viram espaço: a 3ª linha sempre tem texto e o "…mais"
+ * cobre as reticências dela. Aberto (ou curto), o texto volta com os parágrafos originais.
  */
-export function TextoExpansivel({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
+export function TextoExpansivel({ texto, className }: { texto: string; className?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
   const [aberto, setAberto] = useState(false);
-  const [cortado, setCortado] = useState(false);
+  // null = ainda não medido (servidor e 1º render): mostra a versão cortada.
+  const [cortado, setCortado] = useState<boolean | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || aberto) return;
+    if (!el) return;
     const medir = () => setCortado(el.scrollHeight > el.clientHeight + 1);
     medir();
     const obs = new ResizeObserver(medir);
     obs.observe(el);
     return () => obs.disconnect();
-  }, [aberto]);
+  }, []);
+
+  if (aberto || cortado === false) {
+    return (
+      <div className={className}>
+        <p className="whitespace-pre-line">
+          <Linkify texto={texto} />
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className={className}>
       <div className="relative">
-        <div ref={ref} className={cn(!aberto && 'line-clamp-3')}>
-          {children}
-        </div>
-        {cortado && !aberto ? (
-          // Cobre as reticências do corte no fim da 3ª linha, como "…mais".
+        <p ref={ref} className="line-clamp-3">
+          <Linkify texto={texto.replace(/\s*\n+\s*/g, ' ')} />
+        </p>
+        {cortado ? (
           <button
             type="button"
             onClick={() => setAberto(true)}

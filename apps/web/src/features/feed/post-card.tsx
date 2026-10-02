@@ -5,7 +5,6 @@ import { Avatar } from '@/components/ui/avatar';
 import { cartao } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
 import { CATEGORIA_ICONE, CATEGORIA_TOM, POST_CATEGORIA_LABEL } from './categoria';
-import { Linkify } from './linkify';
 import { PostActions } from './post-actions';
 import { PostMedia } from './post-media';
 import { PostMenu } from './post-menu';
@@ -62,7 +61,7 @@ export function PostCard({
             className="ring-2 ring-transparent ring-offset-2 ring-offset-surface transition-[box-shadow] duration-200 group-hover/post:ring-accent"
           />
           <div className="flex min-w-0 flex-1 flex-col leading-tight">
-            <p id={autorId} className="truncate font-titulo text-[15px] font-bold text-text">
+            <p id={autorId} className="truncate font-titulo text-[15px] font-semibold text-text">
               {post.autor.nome}
             </p>
             {post.autor.subtitulo ? (
@@ -89,11 +88,10 @@ export function PostCard({
           <PostMenu postId={post.id} podeEditar={podeEditar} podeExcluir={podeExcluir} />
         </header>
 
-        <TextoExpansivel className="px-4 pt-3 text-[14.5px] leading-[1.6] text-text">
-          <p className="whitespace-pre-line">
-            <Linkify texto={post.conteudo} />
-          </p>
-        </TextoExpansivel>
+        <TextoExpansivel
+          texto={post.conteudo}
+          className="px-4 pt-3 text-[14.5px] leading-[1.6] text-text"
+        />
 
         {post.media.length > 0 ? (
           <div className="px-4 pt-3">

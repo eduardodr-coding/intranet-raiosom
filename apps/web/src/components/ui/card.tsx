@@ -9,7 +9,7 @@ export function Card({ className, ...props }: ComponentProps<'div'>) {
 }
 
 export function CardTitle({ className, ...props }: ComponentProps<'h2'>) {
-  return <h2 className={cn('font-titulo text-[15px] font-bold text-text', className)} {...props} />;
+  return <h2 className={cn('font-titulo text-[16px] font-bold text-text', className)} {...props} />;
 }
 
 /** Cabeçalho de painel: título à esquerda, contagem ou apoio à direita. */

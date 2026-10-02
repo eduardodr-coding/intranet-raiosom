@@ -13,7 +13,8 @@ export function FeedFilters({
     <ChipRow
       role="navigation"
       aria-label="Filtrar publicações por categoria"
-      className="shadow-card"
+      // Celular: a borda direita esmaece e há folga no fim, indicando que a fila rola.
+      className="shadow-card max-sm:mask-r-from-80% max-sm:pr-10"
     >
       <ChipLink href={`${base}#mural`} ativo={!ativa}>
         Todas
