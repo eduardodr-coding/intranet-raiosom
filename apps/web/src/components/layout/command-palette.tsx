@@ -176,7 +176,7 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
         onClick={(e) => {
           if (e.target === dialogo.current) fechar();
         }}
-        className="mx-auto mt-[12vh] w-[calc(100%-24px)] max-w-[560px] overflow-hidden rounded-card border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-scrim/40"
+        className="mx-auto mt-[12vh] w-[calc(100%-24px)] max-w-[560px] overflow-hidden rounded-card border border-border bg-raised p-0 text-text shadow-raised backdrop:bg-scrim/40"
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search size={18} aria-hidden className="text-muted" />

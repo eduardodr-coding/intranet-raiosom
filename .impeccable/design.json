@@ -1,0 +1,745 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-03T01:25:46.237Z",
+  "title": "Design System: Intranet Raio Som",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Azul Raio Som",
+        "canonical": "oklch(26.5% 0.111 262.4)",
+        "tonalRamp": [
+          "#000729",
+          "#041F5A",
+          "#203F7C",
+          "#3E5FA0",
+          "#5E81C5",
+          "#7FA5EB",
+          "#AECAFD",
+          "#E6EFFE"
+        ]
+      },
+      "primary-dark": {
+        "role": "primary",
+        "displayName": "Azul Raio Som Profundo",
+        "canonical": "oklch(20.9% 0.089 262.7)",
+        "tonalRamp": [
+          "#00062B",
+          "#0C2250",
+          "#284071",
+          "#466094",
+          "#6682B8",
+          "#87A5DE",
+          "#ADCAFF",
+          "#E6EFFF"
+        ]
+      },
+      "primary-soft": {
+        "role": "primary",
+        "displayName": "Névoa Azul",
+        "canonical": "oklch(94.0% 0.013 271.3)",
+        "tonalRamp": [
+          "#090B11",
+          "#23252B",
+          "#3F4249",
+          "#5E6169",
+          "#7F828A",
+          "#A2A5AD",
+          "#C6C9D2",
+          "#EBEEF7"
+        ]
+      },
+      "primary-ink": {
+        "role": "primary",
+        "displayName": "Tinta Azul",
+        "canonical": "oklch(26.5% 0.111 262.4)",
+        "tonalRamp": [
+          "#000729",
+          "#041F5A",
+          "#203F7C",
+          "#3E5FA0",
+          "#5E81C5",
+          "#7FA5EB",
+          "#AECAFD",
+          "#E6EFFE"
+        ]
+      },
+      "accent": {
+        "role": "secondary",
+        "displayName": "Cinza-Azulado Raio Som",
+        "canonical": "oklch(69.9% 0.043 277.5)",
+        "tonalRamp": [
+          "#07081D",
+          "#20233A",
+          "#3C4059",
+          "#5B5F7A",
+          "#7C809C",
+          "#9EA3C0",
+          "#C2C7E6",
+          "#EAEDFE"
+        ]
+      },
+      "accent-soft": {
+        "role": "secondary",
+        "displayName": "Névoa Cinza-Azulada",
+        "canonical": "oklch(95.6% 0.008 278.6)",
+        "tonalRamp": [
+          "#0A0B0F",
+          "#242529",
+          "#414246",
+          "#606166",
+          "#818287",
+          "#A4A5AA",
+          "#C8C9CE",
+          "#EDEEF4"
+        ]
+      },
+      "accent-ink": {
+        "role": "secondary",
+        "displayName": "Tinta Cinza-Azulada",
+        "canonical": "oklch(44.6% 0.065 275.7)",
+        "tonalRamp": [
+          "#060625",
+          "#1D2144",
+          "#383F64",
+          "#575E86",
+          "#777FA9",
+          "#99A2CE",
+          "#BDC6F4",
+          "#EAEEFF"
+        ]
+      },
+      "on-accent": {
+        "role": "secondary",
+        "displayName": "Sobre Cinza-Azulado",
+        "canonical": "oklch(26.5% 0.111 262.4)",
+        "tonalRamp": [
+          "#000729",
+          "#041F5A",
+          "#203F7C",
+          "#3E5FA0",
+          "#5E81C5",
+          "#7FA5EB",
+          "#AECAFD",
+          "#E6EFFE"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Cinza Gelo",
+        "canonical": "oklch(96.9% 0.005 258.3)",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#242527",
+          "#404244",
+          "#606164",
+          "#818285",
+          "#A3A5A8",
+          "#C7C9CC",
+          "#EDEFF1"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Branco Balcão",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Superfície Elevada",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Grafite Azulado",
+        "canonical": "oklch(22.5% 0.037 258.8)",
+        "tonalRamp": [
+          "#030B1A",
+          "#1A2537",
+          "#364356",
+          "#556277",
+          "#758399",
+          "#97A6BD",
+          "#BBCAE2",
+          "#E5EFFF"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Cinza Ardósia",
+        "canonical": "oklch(52.3% 0.035 256.1)",
+        "tonalRamp": [
+          "#030B19",
+          "#1A2636",
+          "#364354",
+          "#556275",
+          "#758497",
+          "#97A6BB",
+          "#BBCBE0",
+          "#E5F0FE"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Linha Fina",
+        "canonical": "oklch(91.9% 0.012 252.1)",
+        "tonalRamp": [
+          "#080C10",
+          "#21262B",
+          "#3E4248",
+          "#5D6268",
+          "#7D8389",
+          "#A0A6AC",
+          "#C4CAD1",
+          "#E9EFF6"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Borda de Controle",
+        "canonical": "oklch(62.1% 0.031 253.3)",
+        "tonalRamp": [
+          "#030C18",
+          "#1A2634",
+          "#374352",
+          "#556373",
+          "#768495",
+          "#98A7B8",
+          "#BCCBDD",
+          "#E4F0FE"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Faixa Marinho",
+        "canonical": "oklch(25.2% 0.064 256.2)",
+        "tonalRamp": [
+          "#000A20",
+          "#0E2543",
+          "#2B4364",
+          "#496385",
+          "#6984A9",
+          "#8BA7CD",
+          "#AFCCF3",
+          "#E5F0FE"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Véu",
+        "canonical": "oklch(25.2% 0.064 256.2)",
+        "tonalRamp": [
+          "#000A20",
+          "#0E2543",
+          "#2B4364",
+          "#496385",
+          "#6984A9",
+          "#8BA7CD",
+          "#AFCCF3",
+          "#E5F0FE"
+        ]
+      },
+      "seal": {
+        "role": "neutral",
+        "displayName": "Fundo do Selo",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Sucesso",
+        "canonical": "oklch(57.1% 0.136 153.0)",
+        "tonalRamp": [
+          "#001004",
+          "#012E14",
+          "#045028",
+          "#0B743D",
+          "#2E9959",
+          "#57BD7B",
+          "#7DE39E",
+          "#C8FED6"
+        ]
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Atenção",
+        "canonical": "oklch(57.8% 0.121 68.1)",
+        "tonalRamp": [
+          "#140800",
+          "#371F01",
+          "#5D3804",
+          "#87540B",
+          "#B17320",
+          "#D79649",
+          "#FDBA6E",
+          "#FEEBD7"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Perigo",
+        "canonical": "oklch(54.3% 0.174 29.7)",
+        "tonalRamp": [
+          "#1F0000",
+          "#4C0301",
+          "#7F0903",
+          "#AE261A",
+          "#D64E3E",
+          "#FB7765",
+          "#FEB4A7",
+          "#FFE9E5"
+        ]
+      },
+      "dark-primary": {
+        "role": "primary",
+        "displayName": "Azul Raio Som (escuro)",
+        "canonical": "oklch(52.9% 0.173 266.0)",
+        "tonalRamp": [
+          "#010133",
+          "#060577",
+          "#17339C",
+          "#3257C2",
+          "#517AE9",
+          "#7BA1FD",
+          "#B1C9FE",
+          "#E7EFFF"
+        ]
+      },
+      "dark-accent": {
+        "role": "secondary",
+        "displayName": "Cinza-Azulado Raio Som (escuro)",
+        "canonical": "oklch(76.0% 0.046 276.9)",
+        "tonalRamp": [
+          "#07081E",
+          "#1F233B",
+          "#3B405B",
+          "#5A5F7C",
+          "#7B809E",
+          "#9DA3C3",
+          "#C1C7E8",
+          "#EAEDFF"
+        ]
+      },
+      "dark-accent-ink": {
+        "role": "secondary",
+        "displayName": "Tinta Cinza-Azulada (escuro)",
+        "canonical": "oklch(80.0% 0.040 277.5)",
+        "tonalRamp": [
+          "#08091C",
+          "#202338",
+          "#3D4057",
+          "#5B5F78",
+          "#7C819B",
+          "#9EA3BE",
+          "#C2C7E4",
+          "#EAEDFF"
+        ]
+      },
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Noite (fundo)",
+        "canonical": "oklch(18.1% 0.032 269.1)",
+        "tonalRamp": [
+          "#060A19",
+          "#1F2435",
+          "#3B4253",
+          "#5A6174",
+          "#7A8296",
+          "#9DA5BA",
+          "#C0C9DF",
+          "#E8EEFF"
+        ]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Noite (superfície)",
+        "canonical": "oklch(22.1% 0.037 269.2)",
+        "tonalRamp": [
+          "#060A1A",
+          "#1E2437",
+          "#3A4156",
+          "#596177",
+          "#798299",
+          "#9CA5BD",
+          "#BFC9E2",
+          "#E8EEFF"
+        ]
+      },
+      "dark-raised": {
+        "role": "neutral",
+        "displayName": "Noite (elevada)",
+        "canonical": "oklch(25.9% 0.041 267.6)",
+        "tonalRamp": [
+          "#050A1C",
+          "#1C2439",
+          "#384158",
+          "#576179",
+          "#77829C",
+          "#9AA5C0",
+          "#BDC9E5",
+          "#E7EEFF"
+        ]
+      },
+      "dark-border-strong": {
+        "role": "neutral",
+        "displayName": "Borda de Controle (escuro)",
+        "canonical": "oklch(55.0% 0.049 267.8)",
+        "tonalRamp": [
+          "#040920",
+          "#1B243D",
+          "#37415C",
+          "#55617E",
+          "#7582A1",
+          "#98A5C5",
+          "#BBC9EA",
+          "#E8EEFE"
+        ]
+      },
+      "dark-scrim": {
+        "role": "neutral",
+        "displayName": "Véu (escuro)",
+        "canonical": "oklch(0.0% 0.000 0.0)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles (PageHeader), Manrope 700; the home \"Mural\" title at 26px."
+      },
+      "headline-mobile": {
+        "displayName": "Headline (mobile)",
+        "purpose": "Page titles below 1024px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section titles (Acesso rápido) and dialog titles."
+      },
+      "title-card": {
+        "displayName": "Title Card",
+        "purpose": "Card and panel headers, badge-card name."
+      },
+      "author": {
+        "displayName": "Author",
+        "purpose": "Post author names; person names in lists at 13.5–14px."
+      },
+      "body-post": {
+        "displayName": "Body Post",
+        "purpose": "Post text, clamped to three lines with an inline \"…mais\"."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, list rows, form values."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, chips, menu items, buttons."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Metadata, helper text, counts, footer."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px rgb(4 31 90 / 0.06), 0 2px 8px -2px rgb(4 31 90 / 0.08)",
+        "purpose": "Light theme. Every resting card, tile, empty state, the PADI seal disc and the badge-card avatar."
+      },
+      {
+        "name": "shadow-card-hover",
+        "value": "0 2px 4px rgb(4 31 90 / 0.06), 0 12px 28px -8px rgb(4 31 90 / 0.18)",
+        "purpose": "Light theme. Interactive cards (posts, Acesso rápido grid tiles) on mouse hover, with a 2px lift."
+      },
+      {
+        "name": "shadow-raised",
+        "value": "0 4px 12px -2px rgb(4 31 90 / 0.10), 0 20px 44px -10px rgb(4 31 90 / 0.24)",
+        "purpose": "Light theme. Menus, popovers, toast, carousel arrows and dialogs on raised."
+      },
+      {
+        "name": "dark-shadow-card",
+        "value": "0 1px 2px rgb(0 0 0 / 0.40), 0 2px 10px -2px rgb(0 0 0 / 0.35)",
+        "purpose": "Dark theme resting card; the subtle border keeps the edge."
+      },
+      {
+        "name": "dark-shadow-card-hover",
+        "value": "0 2px 4px rgb(0 0 0 / 0.45), 0 14px 30px -8px rgb(0 0 0 / 0.60)",
+        "purpose": "Dark theme hover lift."
+      },
+      {
+        "name": "dark-shadow-raised",
+        "value": "0 8px 20px -4px rgb(0 0 0 / 0.55), 0 26px 56px -12px rgb(0 0 0 / 0.70)",
+        "purpose": "Dark theme floating layers on raised (#1B2338)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-suave",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default easing for lifts, entrances, pops and modals (150–300ms)."
+      },
+      {
+        "name": "elevar",
+        "value": "transform, box-shadow, border-color 200ms ease-suave; translateY(-2px) + shadow-card-hover on hover under (hover: hover) and (pointer: fine)",
+        "purpose": "Hover lift for interactive cards only."
+      },
+      {
+        "name": "entrar-post",
+        "value": "entrar-post 0.3s ease-suave both (opacity 0 to 1, translateY 8px to 0), delay 50ms × index up to the sixth post",
+        "purpose": "Staggered entrance of feed posts."
+      },
+      {
+        "name": "entrar",
+        "value": "entrar 0.35s ease-out both (opacity 0 to 1, translateY 4px to 0)",
+        "purpose": "Entrance for empty states, comments, counters and the theme icon."
+      },
+      {
+        "name": "pop",
+        "value": "pop 0.28s ease-suave (scale 1 to 1.3 with -8deg, back to 1)",
+        "purpose": "Reaction and copy-confirm feedback."
+      },
+      {
+        "name": "shimmer",
+        "value": "shimmer 1.4s linear infinite",
+        "purpose": "Skeleton loading band."
+      },
+      {
+        "name": "modal",
+        "value": "modal 0.22s ease-suave both (opacity 0, translateY 6px, scale 0.97 to none)",
+        "purpose": "Dialog and menu entrance; the backdrop fades in over 0.2s."
+      },
+      {
+        "name": "state-transition",
+        "value": "color/background transition, 150ms",
+        "purpose": "Hover and selection color changes on controls."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation-duration and transition-duration 0.01ms !important",
+        "purpose": "Global prefers-reduced-motion rule zeroes all motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action per view (Entrar, Publicar, Enviar).",
+      "html": "<button class=\"ds-btn-primary\">Publicar</button>",
+      "css": ".ds-btn-primary { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; border: 0; border-radius: var(--shape-control, 8px); background: var(--primary); color: var(--on-primary); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color .15s; } .ds-btn-primary:hover { background: var(--primary-dark); } .ds-btn-primary:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions next to a primary (Cancelar, Ver todas).",
+      "html": "<button class=\"ds-btn-outline\">Cancelar</button>",
+      "css": ".ds-btn-outline { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--shape-control, 8px); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color .15s; } .ds-btn-outline:hover { background: var(--bg); } .ds-btn-outline:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Inputs, selects and textareas share this outline (border-strong, 3:1).",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Usuário</span><input class=\"ds-input\" placeholder=\"nome.sobrenome\" /></label>",
+      "css": ".ds-field { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; display: flex; flex-direction: column; gap: 6px; } .ds-field-label { font-size: 13px; font-weight: 500; color: var(--text); } .ds-input { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; width: 100%; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--shape-control, 8px); background: var(--surface); color: var(--text); font-size: 14px; outline: none; transition: border-color .15s; } .ds-input::placeholder { color: var(--muted); } .ds-input:focus { border-color: var(--primary); } .ds-input:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 0; }"
+    },
+    {
+      "name": "Filter Chips",
+      "kind": "chip",
+      "refersTo": "chip-active",
+      "description": "Segmented filters on the Mural; the active chip is filled navy.",
+      "html": "<div class=\"ds-chips\"><a class=\"ds-chip ds-chip-on\" href=\"#\">Todas</a><a class=\"ds-chip\" href=\"#\">Contratações</a><a class=\"ds-chip\" href=\"#\">Agenda</a><a class=\"ds-chip\" href=\"#\">Comunicados</a></div>",
+      "css": ".ds-chips { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; display: inline-flex; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: var(--shape-control, 8px); background: var(--surface); } .ds-chip { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 6px; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; transition: background-color .15s, color .15s; } .ds-chip:hover { background: var(--bg); color: var(--text); } .ds-chip-on, .ds-chip-on:hover { background: var(--primary); color: var(--on-primary); } .ds-chip:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Panel Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Resting card: surface, hairline border, shadow-card; Manrope panel header with a divider.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-card-head\"><h3 class=\"ds-card-title\">Ramais mais usados</h3><span class=\"ds-card-count\">3</span></div><ul class=\"ds-card-list\"><li><span>Central Telefônica</span><span class=\"ds-lead\"></span><b>4000</b></li><li><span>Recepção Térreo</span><span class=\"ds-lead\"></span><b>103</b></li><li><span>RH</span><span class=\"ds-lead\"></span><b>126</b></li></ul></section>",
+      "css": ".ds-card { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; max-width: 320px; border: 1px solid var(--border); border-radius: var(--shape-card, 10px); background: var(--surface); box-shadow: var(--shadow-card); } .ds-card-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--border); } .ds-card-title { font-family: var(--font-manrope, Manrope), var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; margin: 0; font-size: 16px; font-weight: 700; color: var(--text); } .ds-card-count { font-size: 12px; color: var(--muted); } .ds-card-list { list-style: none; margin: 0; padding: 8px 20px; } .ds-card-list li { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; font-size: 13.5px; color: var(--text); } .ds-card-list b { color: var(--primary-ink); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-lead { flex: 1; min-width: 24px; border-bottom: 1px dotted var(--border); transform: translateY(-4px); }"
+    },
+    {
+      "name": "Crachá (badge card)",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Signature identity card: navy to blue-grey cover with the logo orbit as hairline ellipses, overlapping avatar.",
+      "html": "<section class=\"ds-cracha\"><div class=\"ds-cracha-capa\"><svg viewBox=\"0 0 240 72\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><ellipse cx=\"150\" cy=\"58\" rx=\"150\" ry=\"30\" transform=\"rotate(-9 150 58)\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/><ellipse cx=\"168\" cy=\"66\" rx=\"112\" ry=\"20\" transform=\"rotate(-9 168 66)\" fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.16\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/></svg></div><div class=\"ds-cracha-corpo\"><span class=\"ds-cracha-avatar\">AT</span><h3 class=\"ds-cracha-nome\">Ana Teixeira</h3><p class=\"ds-cracha-linha\">Recepção · Gravataí</p></div><a class=\"ds-cracha-link\" href=\"#\">Ver perfil</a></section>",
+      "css": ".ds-cracha { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; display: flex; flex-direction: column; width: 240px; border: 1px solid var(--border); border-radius: var(--shape-card, 10px); background: var(--surface); box-shadow: var(--shadow-card); } .ds-cracha-capa { position: relative; height: 72px; overflow: hidden; border-radius: var(--shape-card, 10px) var(--shape-card, 10px) 0 0; background: linear-gradient(118deg, var(--primary) 30%, var(--primary-dark) 55%, var(--accent)); color: var(--on-primary); } .ds-cracha-capa svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ds-cracha-corpo { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 16px 16px; text-align: center; } .ds-cracha-avatar { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin-top: -32px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 23px; font-weight: 600; box-shadow: 0 0 0 4px var(--surface), var(--shadow-card); } .ds-cracha-nome { font-family: var(--font-manrope, Manrope), var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; margin: 8px 0 0; font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--text); } .ds-cracha-linha { margin: 0; font-size: 12.5px; color: var(--muted); } .ds-cracha-link { padding: 10px 16px; border-top: 1px solid var(--border); border-radius: 0 0 var(--shape-card, 10px) var(--shape-card, 10px); color: var(--primary-ink); font-size: 13px; font-weight: 600; text-align: center; text-decoration: none; transition: background-color .15s; } .ds-cracha-link:hover { background: color-mix(in srgb, var(--primary-soft) 50%, transparent); } .ds-cracha-link:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Post Card",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Signature Mural notice: Manrope author, category pill, ghost action bar; lifts and shows the orbit ring on mouse hover.",
+      "html": "<article class=\"ds-post\"><header class=\"ds-post-head\"><span class=\"ds-post-avatar\">TI</span><div class=\"ds-post-meta\"><p class=\"ds-post-autor\">Equipe de TI</p><p class=\"ds-post-sub\">Tecnologia da Informação</p><p class=\"ds-post-quando\">há 18 min · <span class=\"ds-post-pill\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/></svg>Comunicado</span></p></div><button class=\"ds-post-menu\" aria-label=\"Mais opções\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/></svg></button></header><p class=\"ds-post-texto\">O sistema de agendamento fica fora do ar hoje das 19h às 19h30.</p><div class=\"ds-post-acoes\"><button class=\"ds-post-acao ds-post-acao-on\" aria-pressed=\"true\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 10v12\"/><path d=\"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z\"/></svg>Curtir</button><button class=\"ds-post-acao\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg>Amei</button><button class=\"ds-post-acao\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/></svg>Comentar</button></div></article>",
+      "css": ".ds-post { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; max-width: 560px; border: 1px solid var(--border); border-radius: var(--shape-card, 10px); background: var(--surface); box-shadow: var(--shadow-card); transition: transform 200ms cubic-bezier(0.22,1,0.36,1), box-shadow 200ms cubic-bezier(0.22,1,0.36,1); } @media (hover: hover) and (pointer: fine) { .ds-post:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); } } .ds-post-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 0; } .ds-post-avatar { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-ink); font-size: 17px; font-weight: 600; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px transparent; transition: box-shadow 200ms; } .ds-post:hover .ds-post-avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); } .ds-post-meta { flex: 1; min-width: 0; line-height: 1.25; } .ds-post-meta p { margin: 0; } .ds-post-autor { font-family: var(--font-manrope, Manrope), var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 600; color: var(--text); } .ds-post-meta .ds-post-sub { margin-top: 2px; font-size: 12.5px; color: var(--muted); } .ds-post-meta .ds-post-quando { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; color: var(--muted); } .ds-post-pill { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px 2px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-ink); font-size: 11.5px; font-weight: 600; } .ds-post-menu { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; } .ds-post-menu:hover { background: var(--bg); color: var(--text); } .ds-post-texto { margin: 0; padding: 12px 16px 0; font-size: 14.5px; line-height: 1.6; color: var(--text); } .ds-post-acoes { display: flex; gap: 4px; margin: 12px 16px 0; padding: 4px 0; border-top: 1px solid var(--border); } .ds-post-acao { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 8px; padding: 10px 4px; border: 0; border-radius: var(--shape-control, 8px); background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .15s, color .15s; } .ds-post-acao:hover { background: var(--bg); color: var(--text); } .ds-post-acao-on, .ds-post-acao-on:hover { color: var(--primary-ink); } .ds-post-acao-on svg { fill: currentColor; } .ds-post-acao:focus-visible, .ds-post-menu:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Menu (raised layer)",
+      "kind": "custom",
+      "refersTo": "menu",
+      "description": "Floating menu on raised with shadow-raised; enters with the modal scale-and-fade.",
+      "html": "<div class=\"ds-menu\" role=\"menu\"><button class=\"ds-menu-item\" role=\"menuitem\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 17H7A5 5 0 0 1 7 7h2\"/><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"/><line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\"/></svg>Copiar link</button><button class=\"ds-menu-item ds-menu-perigo\" role=\"menuitem\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/></svg>Excluir</button></div>",
+      "css": "@keyframes ds-modal { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } } .ds-menu { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; width: 208px; padding: 6px; border: 1px solid var(--border); border-radius: var(--shape-card, 10px); background: var(--raised); box-shadow: var(--shadow-raised); transform-origin: top right; animation: ds-modal .22s cubic-bezier(0.22,1,0.36,1) both; } .ds-menu-item { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer; outline: none; } .ds-menu-item svg { color: var(--muted); } .ds-menu-item:hover, .ds-menu-item:focus-visible { background: var(--bg); } .ds-menu-perigo, .ds-menu-perigo svg { color: var(--danger-ink); } @media (prefers-reduced-motion: reduce) { .ds-menu { animation-duration: .01ms; } }"
+    },
+    {
+      "name": "Acesso rápido Tile",
+      "kind": "custom",
+      "refersTo": "quick-access-tile",
+      "description": "Grid shortcut card: shadow-card at rest, lifts with a navy-tinted border under a mouse; external systems carry the up-right arrow.",
+      "html": "<a class=\"ds-tile\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/></svg><span class=\"ds-tile-name\">Webmail</span><span class=\"ds-tile-ext\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/></svg></span></a>",
+      "css": ".ds-tile { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; display: flex; align-items: center; gap: 12px; max-width: 260px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--shape-card, 10px); background: var(--surface); color: var(--primary-ink); text-decoration: none; box-shadow: var(--shadow-card); transition: transform 200ms cubic-bezier(0.22,1,0.36,1), box-shadow 200ms cubic-bezier(0.22,1,0.36,1), border-color 200ms cubic-bezier(0.22,1,0.36,1); } @media (hover: hover) and (pointer: fine) { .ds-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); } } .ds-tile:hover { border-color: color-mix(in srgb, var(--primary) 40%, transparent); } .ds-tile-name { flex: 1; color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.25; } .ds-tile-ext { display: inline-flex; color: var(--muted); } .ds-tile:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Main Navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Desktop header menu; the active item gets navy ink and a 2px underline.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-link ds-nav-on\" href=\"#\">Início</a><a class=\"ds-nav-link\" href=\"#\">Convênios</a><a class=\"ds-nav-link\" href=\"#\">Corpo Clínico</a><a class=\"ds-nav-link\" href=\"#\">Serviços</a></nav>",
+      "css": ".ds-nav { font-family: var(--font-corpo, Inter), ui-sans-serif, system-ui, sans-serif; display: flex; height: 56px; border-bottom: 1px solid var(--border); background: var(--surface); } .ds-nav-link { position: relative; display: flex; align-items: center; padding: 0 12px; color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: none; transition: color .15s; } .ds-nav-link:hover { color: var(--text); } .ds-nav-on { color: var(--primary-ink); } .ds-nav-on::after { content: \"\"; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 999px; background: var(--primary); } .ds-nav-link:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Balcão de Informações",
+    "overview": "The intranet behaves like the clinic's best-run front desk. Whatever a receptionist, technician or nurse needs mid-shift (an extension, a convênio rule, who is on call, a link to PACS) is already within reach. Nothing on the counter competes with the answer. The home page puts four answers in one view: who you are (the badge card), what's new (the Mural feed), who to call (Sobreaviso, Ramais, Celulares) and where to go (Acesso rápido).\n\nThe tone is **warm and approachable within a calm, institutional frame**. The two logo colors carry the identity. Azul Raio Som marks action and selection; Cinza-Azulado Raio Som is a quiet decorative fill (the fade of the badge cover, the orbit ring) and never a text color. Cards sit on a cool ground with soft navy-tinted shadows, so the page reads as layered paper rather than a grid of outlined boxes. Manrope gives titles and author names a friendly, rounded voice over compact Inter body text. Warmth also comes from plain, kind Portuguese copy, honest empty states and short, eased entrances. Density is moderate: 12–15px working text and 16–24px gutters.\n\nLight and dark are equal citizens. Each has its own palette that passes WCAG AA, enforced by `packages/shared/src/tokens.test.ts`. Dark mode builds depth by tone in three levels (bg, surface, raised) plus deeper shadows and subtle borders. The choice follows the person (System, Light or Dark) and is rendered by the server with no flash.",
+    "keyCharacteristics": [
+      "Answer first: the most-used action or fact is the first thing on every screen.",
+      "One deep navy voice for the primary action and active state; the blue-grey accent is decoration, never text.",
+      "Cards rest on a soft navy-tinted shadow; only interactive cards lift, and only under a mouse.",
+      "The logo's elliptical orbit is the one signature graphic.",
+      "Manrope titles and names over compact Inter body text.",
+      "Light and dark are designed to the same contrast bar."
+    ],
+    "rules": [
+      {
+        "name": "The One Voice Rule",
+        "body": "Azul Raio Som fills at most one primary action per view, plus the current state (active chip, active tab, active reaction). Everything else is outline, ghost or soft.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Rule",
+        "body": "Never set text in a fill color. Text uses `text`, `muted`, `on-primary`, `on-accent` or an `-ink` token; fills (`primary`, `accent`, status) are for backgrounds, gradients, rings, dots and borders.",
+        "section": "colors"
+      },
+      {
+        "name": "The Decorative Accent Rule",
+        "body": "Pure Cinza-Azulado Raio Som (`accent`) appears only as decoration: a gradient stop, the brand stripe or the orbit ring. Anything that carries meaning in the accent hue uses `accent-ink`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same Bar Rule",
+        "body": "Every new color pair goes into `CONTRAST_PAIRS` (4.5:1) or `NON_TEXT_CONTRAST_PAIRS` (3:1) in `tokens.ts` and must pass in both themes before it ships.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Manrope for titles and people's names, Inter for everything else. No third family, no italics for emphasis, and no all-caps labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "body": "Extensions, phone numbers and counts use tabular figures, so columns of numbers line up.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Orphan Rule",
+        "body": "A grid of N items uses a column count that leaves no single item alone in the last row at any breakpoint.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "A card has one resting shadow (`shadow-card`). Only a card you can act on lifts: 2px up with `shadow-card-hover`, only under `(hover: hover) and (pointer: fine)`, 200ms on the suave curve. Touch screens never see a lift.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Raised Layer Rule",
+        "body": "Anything that floats above the page (menu, popover, dialog) sits on `raised` with `shadow-raised`. Resting content never uses `raised` or `shadow-raised`.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every color and shadow from a token (`bg-surface`, `text-muted`, `shadow-card`...). The Tailwind default palette is removed on purpose.",
+      "**Do** add every new text/background pairing to `tokens.ts` contrast pairs and keep both themes at AA (4.5:1 text, 3:1 non-text).",
+      "**Do** put floating layers on `raised` with `shadow-raised`, and resting cards on `surface` with `shadow-card`.",
+      "**Do** gate hover lifts behind `(hover: hover) and (pointer: fine)` (the `elevar` utility).",
+      "**Do** use the official logo files as delivered: navy (`logo-raiosom.png`) on light and white (`logo-raiosom-branco.png`) on dark, swapped by theme.",
+      "**Do** keep the PADI seal on its `seal` white disc in both themes.",
+      "**Do** show an honest empty state (icon in a primary-soft circle, a title and one helpful line) when there is no real data.",
+      "**Do** mark external links with the up-right arrow, `target=\"_blank\"`, `rel=\"noopener noreferrer\"` and a screen-reader \"(abre em nova aba)\".",
+      "**Do** keep motion within 150–300ms on the suave curve and let the global reduced-motion rule switch it off."
+    ],
+    "donts": [
+      "**Don't** hardcode hex values, use `bg-gray-*`/`bg-white`-style classes, or use Tailwind's default black shadows (`shadow-xl`) in components.",
+      "**Don't** recolor, invert or filter the logo, the RS symbol or the PADI seal (transparency on the watermark is the only treatment).",
+      "**Don't** set text, icons or status dots in pure `accent`; use `accent-ink`.",
+      "**Don't** set white or any fill color as text on `accent` or on status fills. Use the matching `on-*` or `-ink` token.",
+      "**Don't** lift a card that does nothing when clicked, or lift on touch.",
+      "**Don't** use `text` as a scrim or overlay. In dark mode it lightens the page; use `scrim`.",
+      "**Don't** add a third typeface or all-caps labels.",
+      "**Don't** fill a screen with placeholder people, convênios or notices to make it look busy."
+    ]
+  }
+}

@@ -60,7 +60,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
       {aberto ? (
         <div
           id={menuId}
-          className="absolute top-full right-0 z-50 mt-2 w-72 origin-top-right animate-entrar rounded-card border border-border bg-surface p-2 shadow-xl"
+          className="absolute top-full right-0 z-50 mt-2 w-72 origin-top-right animate-modal rounded-card border border-border bg-raised p-2 shadow-raised"
         >
           <div className="mb-1 border-b border-border px-2.5 pt-1 pb-2.5">
             <p className="text-[14px] font-semibold text-text">{user.nome}</p>
