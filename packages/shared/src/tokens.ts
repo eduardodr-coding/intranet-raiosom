@@ -159,7 +159,7 @@ export const CONTRAST_PAIRS: ReadonlyArray<readonly [texto: ColorToken, fundo: C
   ['on-primary', 'primary'],
   ['on-primary', 'primary-dark'],
   ['on-primary', 'rail'],
-  // Rótulos em verde-água sobre a faixa escura do cabeçalho
+  // Rótulos em cinza-azulado sobre a faixa escura (rail)
   ['accent', 'rail'],
   ['accent-ink', 'accent-soft'],
   ['accent-ink', 'surface'],
@@ -171,6 +171,12 @@ export const CONTRAST_PAIRS: ReadonlyArray<readonly [texto: ColorToken, fundo: C
   ['warning-ink', 'surface'],
   ['danger-ink', 'danger-soft'],
   ['danger-ink', 'surface'],
+  // Chat: hora e rótulos dentro do meu balão (primary-soft) e da citação de resposta (bg).
+  ['muted', 'primary-soft'],
+  ['primary-ink', 'bg'],
+  ['accent-ink', 'bg'],
+  // Separador "Novas mensagens" sobre o fundo da conversa.
+  ['danger-ink', 'bg'],
 ];
 
 /**
@@ -189,6 +195,11 @@ export const NON_TEXT_CONTRAST_PAIRS: ReadonlyArray<readonly [cor: ColorToken, f
     ['success', 'surface'],
     ['warning', 'surface'],
     ['danger', 'surface'],
+    // Bolinhas de presença do chat (Disponível, Ocupado, Ausente, Offline) também em menus.
+    ['success', 'raised'],
+    ['danger', 'raised'],
+    ['warning', 'raised'],
+    ['border-strong', 'raised'],
   ];
 
 function bloco(seletor: string, vars: Record<string, string>, extra = ''): string {

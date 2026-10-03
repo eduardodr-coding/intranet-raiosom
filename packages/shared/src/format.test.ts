@@ -5,6 +5,7 @@ import {
   formatDataEvento,
   formatDiasAtendimento,
   formatHoraConversa,
+  formatSeparadorDia,
   formatHoraCurta,
   formatRelativo,
   formatUnidades,
@@ -73,8 +74,17 @@ describe('datas no fuso America/Sao_Paulo', () => {
   it('formatHoraConversa', () => {
     expect(formatHoraConversa('2026-09-29T13:42:00Z', AGORA)).toBe('10:42');
     expect(formatHoraConversa('2026-09-28T13:42:00Z', AGORA)).toBe('Ontem');
-    expect(formatHoraConversa('2026-09-28T02:00:00Z', AGORA)).toBe('Dom');
+    expect(formatHoraConversa('2026-09-28T02:00:00Z', AGORA)).toBe('27/09');
     expect(formatHoraConversa('2026-09-01T13:42:00Z', AGORA)).toBe('01/09');
+  });
+
+  it('formatSeparadorDia', () => {
+    expect(formatSeparadorDia('2026-09-29T13:00:00Z', AGORA)).toBe('Hoje');
+    expect(formatSeparadorDia('2026-09-28T13:00:00Z', AGORA)).toBe('Ontem');
+    expect(formatSeparadorDia('2026-09-21T13:00:00Z', AGORA)).toBe('segunda-feira, 21 de setembro');
+    expect(formatSeparadorDia('2025-12-29T13:00:00Z', AGORA)).toBe(
+      'segunda-feira, 29 de dezembro de 2025',
+    );
   });
 
   it('formatDataEvento e formatHoraCurta', () => {

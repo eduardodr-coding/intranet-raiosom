@@ -70,6 +70,20 @@ export const DIA_SEMANA_LABEL: Record<DiaSemana, string> = {
   DOM: 'Dom',
 };
 
+/** Presença no chat. A cor nunca vem sozinha: o rótulo acompanha (texto e aria-label). */
+export const PRESENCAS = ['DISPONIVEL', 'OCUPADO', 'AUSENTE', 'OFFLINE'] as const;
+export type Presenca = (typeof PRESENCAS)[number];
+export const PRESENCA_LABEL: Record<Presenca, string> = {
+  DISPONIVEL: 'Disponível',
+  OCUPADO: 'Ocupado',
+  AUSENTE: 'Ausente',
+  OFFLINE: 'Offline',
+};
+
+/** Reações rápidas do chat (emojis nativos do sistema, nada de CDN). */
+export const REACOES_CHAT = ['👍', '❤️', '😂', '😮', '✅'] as const;
+export type ReacaoChat = (typeof REACOES_CHAT)[number];
+
 export const CONVERSATION_TIPOS = ['DIRECT', 'GROUP'] as const;
 export type ConversationTipo = (typeof CONVERSATION_TIPOS)[number];
 

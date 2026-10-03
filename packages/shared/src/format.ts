@@ -63,7 +63,8 @@ const dtf = (opts: Intl.DateTimeFormatOptions) =>
 const fmtHora = dtf({ hour: '2-digit', minute: '2-digit' });
 const fmtDiaMes = dtf({ day: '2-digit', month: '2-digit' });
 const fmtData = dtf({ day: '2-digit', month: '2-digit', year: 'numeric' });
-const fmtDiaSemana = dtf({ weekday: 'short' });
+const fmtDiaLongo = dtf({ weekday: 'long', day: 'numeric', month: 'long' });
+const fmtDiaLongoAno = dtf({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const fmtMes = dtf({ month: 'short' });
 const fmtDia = dtf({ day: '2-digit' });
 const fmtYmd = new Intl.DateTimeFormat('en-CA', {
@@ -117,7 +118,6 @@ export const formatHora = (d: DateLike) => fmtHora.format(toDate(d));
 export const formatDiaMes = (d: DateLike) => fmtDiaMes.format(toDate(d));
 export const formatData = (d: DateLike) => fmtData.format(toDate(d));
 
-const capitalizar = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const semPonto = (s: string) => s.replace('.', '');
 
 /** Tempo relativo do mural: "agora", "5 min", "2 h", "ontem", "2 dias", "12/09". */
@@ -132,21 +132,24 @@ export function formatRelativo(d: DateLike, agora: DateLike = new Date()): strin
   return formatDiaMes(d);
 }
 
-/** Horário na lista de conversas: "10:42", "Ontem", "Seg", "12/09". */
+/** Horário curto na lista de conversas: "14:32", "Ontem", "28/09". */
 export function formatHoraConversa(d: DateLike, agora: DateLike = new Date()): string {
   const dias = calendarDaysBetween(d, agora);
   if (dias === 0) return formatHora(d);
   if (dias === 1) return 'Ontem';
-  if (dias < 7) return capitalizar(semPonto(fmtDiaSemana.format(toDate(d))));
   return formatDiaMes(d);
 }
 
-/** Separador de dia no histórico do chat: "Hoje", "Ontem" ou "12/09/2026". */
+/**
+ * Separador de dia no histórico do chat: "Hoje", "Ontem", "segunda-feira, 28 de setembro"
+ * (com o ano quando não é o ano corrente).
+ */
 export function formatSeparadorDia(d: DateLike, agora: DateLike = new Date()): string {
   const dias = calendarDaysBetween(d, agora);
   if (dias === 0) return 'Hoje';
   if (dias === 1) return 'Ontem';
-  return formatData(d);
+  const mesmoAno = ymdInTz(d).slice(0, 4) === ymdInTz(agora).slice(0, 4);
+  return (mesmoAno ? fmtDiaLongo : fmtDiaLongoAno).format(toDate(d));
 }
 
 /** Bloco de data dos eventos: { dia: "08", mes: "OUT" }. */

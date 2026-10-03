@@ -106,7 +106,7 @@ export function NewConversationDialog({
                 onClick={() => setAba(a)}
                 className={cn(
                   'rounded-[6px] py-1.5 text-[13px] font-semibold',
-                  aba === a ? 'bg-surface text-primary-ink shadow-sm' : 'text-muted',
+                  aba === a ? 'bg-surface text-primary-ink shadow-card' : 'text-muted',
                 )}
               >
                 {a === 'direta' ? 'Conversa direta' : 'Grupo'}

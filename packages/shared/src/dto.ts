@@ -5,6 +5,7 @@ import type {
   DiaSemana,
   ExternalLinkKey,
   PostCategoria,
+  Presenca,
   ReactionTipo,
   Role,
   ThemePref,
@@ -43,6 +44,10 @@ export interface PessoaDTO {
   setor: string | null;
   cargo: string | null;
   avatarUrl: string | null;
+  /** TODO(Fase 5): presença em tempo real (Socket.IO). Ausente = não mostrar status. */
+  presenca?: Presenca;
+  /** TODO(Fase 5): unidade da pessoa, para o cabeçalho da conversa. */
+  unidade?: string | null;
 }
 
 export interface UserAdminDTO extends PessoaDTO {
@@ -196,6 +201,19 @@ export interface AttachmentDTO {
   thumbUrl: string | null;
   width: number | null;
   height: number | null;
+  /**
+   * TODO(Fase 5): URL de download servida pela API interna (nunca pelo storage direto).
+   * Ausente = o botão Baixar fica desativado.
+   */
+  url?: string;
+}
+
+/** Reação agrupada por emoji numa mensagem. */
+export interface ReacaoMensagemDTO {
+  emoji: string;
+  total: number;
+  /** O usuário atual reagiu com este emoji. */
+  minha: boolean;
 }
 
 export interface MessageDTO {
@@ -208,6 +226,17 @@ export interface MessageDTO {
   editedAt: string | null;
   deletedAt: string | null;
   anexos: AttachmentDTO[];
+  /** TODO(Fase 5): reações da mensagem, agrupadas por emoji. */
+  reacoes?: ReacaoMensagemDTO[];
+  /** TODO(Fase 5): mensagem respondida (citação). */
+  respostaA?: { id: string; autorNome: string; trecho: string } | null;
+  /** TODO(Fase 5): estado de entrega das minhas mensagens ("Visto" = lida por todos). */
+  entrega?: 'ENVIADA' | 'LIDA';
+  /**
+   * TODO(Fase 5): até quando o autor pode editar/excluir, pela regra do backend. Ausente =
+   * a UI não oferece Editar/Excluir.
+   */
+  editavelAte?: string | null;
 }
 
 export interface ConversationSummaryDTO {
@@ -220,6 +249,14 @@ export interface ConversationSummaryDTO {
   membros: number;
   ultimaMensagem: { autorId: string; autorNome: string; texto: string; createdAt: string } | null;
   naoLidas: number;
+  /** TODO(Fase 5): presença do outro participante (só em DIRECT). */
+  presenca?: Presenca;
+  /** TODO(Fase 5): fixada pelo usuário atual (seção "Fixadas"). */
+  fixada?: boolean;
+  /** TODO(Fase 5): silenciada pelo usuário atual (sem badge de não lidas). */
+  silenciada?: boolean;
+  /** TODO(Fase 5): até 2 membros para o mosaico do avatar de grupo. */
+  membrosPreview?: { nome: string; sigla?: string }[];
 }
 
 export interface SearchResultsDTO {

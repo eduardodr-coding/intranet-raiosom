@@ -22,13 +22,13 @@ export default async function Chat() {
         pessoas={pessoas}
         setores={setores}
         podeCriarGrupo={can(user.role, 'chat:group:create')}
-        className="flex-1 pb-[calc(70px+env(safe-area-inset-bottom))] lg:flex-none lg:pb-0"
+        className="flex-1 pb-[calc(64px+env(safe-area-inset-bottom))] lg:flex-none lg:pb-0"
       />
       <div className="hidden flex-1 flex-col items-center justify-center gap-2 bg-bg p-8 text-center lg:flex">
-        <span className="mb-2 inline-flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
-          <MessageSquare size={22} aria-hidden />
+        <span className="mb-2 inline-flex size-14 items-center justify-center rounded-full bg-surface text-primary-ink shadow-card">
+          <MessageSquare size={24} aria-hidden />
         </span>
-        <p className="text-[17px] font-semibold text-text">
+        <p className="font-titulo text-[18px] font-bold text-text">
           {conversas.length ? 'Escolha uma conversa' : 'Nenhuma conversa ainda'}
         </p>
         <p className="max-w-sm text-[14px] text-muted">
