@@ -40,6 +40,7 @@ export default async function Conversa({ params }: { params: Promise<{ id: strin
         user={user}
         conversa={dados.resumo}
         mensagensIniciais={dados.mensagens}
+        membros={dados.membros}
         retencaoDias={config.chatRetentionDays}
       />
     </>

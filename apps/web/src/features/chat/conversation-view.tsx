@@ -1,159 +1,547 @@
 'use client';
 
 import {
-  CHAT_ATTACHMENT_MIME,
+  type AttachmentDTO,
   type ConversationSummaryDTO,
-  formatHora,
   formatSeparadorDia,
-  LIMITS,
-  type MessageDTO,
+  indicePrimeiraNaoLida,
+  normalizarBusca,
+  type PessoaDTO,
+  posicoesDasMensagens,
+  PRESENCA_LABEL,
+  REACOES_CHAT,
   type SessionUser,
-  ymdInTz,
 } from '@intranet/shared';
-import { Check, CheckCheck, FileText, Paperclip, Pin, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  BellOff,
+  Copy,
+  Ellipsis,
+  FileText,
+  Paperclip,
+  Pencil,
+  Pin,
+  Reply,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { type FormEvent, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Avatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/empty-state';
+import {
+  type DragEvent,
+  Fragment,
+  type KeyboardEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { inputClasses } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
+import { CaixaMensagem, type CaixaMensagemHandle, type EnvioMensagem } from './caixa-mensagem';
+import {
+  type AcoesMensagem,
+  IconeArquivo,
+  Mensagem,
+  type MensagemLocal,
+  podeAlterar,
+  tamanhoArquivo,
+} from './mensagem';
+import { AvatarGrupo, AvatarPresenca, PresencaDot } from './presenca';
 
-type Status = 'enviando' | 'enviada';
-interface Local extends MessageDTO {
-  status?: Status;
-  arquivos?: { nome: string; tamanho: number }[];
+const ABAS = ['Chat', 'Arquivos'] as const;
+type Aba = (typeof ABAS)[number];
+
+const iconeBtn =
+  'inline-flex size-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-bg hover:text-text aria-expanded:bg-primary-soft aria-expanded:text-primary-ink aria-pressed:bg-primary-soft aria-pressed:text-primary-ink';
+
+function trecho(m: MensagemLocal): string {
+  if (m.conteudo) return m.conteudo.length > 120 ? `${m.conteudo.slice(0, 120)}…` : m.conteudo;
+  const n = m.anexos.length + (m.arquivos?.length ?? 0);
+  return n ? `${n} anexo${n > 1 ? 's' : ''}` : '';
 }
 
-const ABAS = ['Chat', 'Arquivos', 'Fixados'] as const;
+function alternarReacao(m: MensagemLocal, emoji: string): MensagemLocal {
+  const lista = [...(m.reacoes ?? [])];
+  const i = lista.findIndex((r) => r.emoji === emoji);
+  if (i < 0) lista.push({ emoji, total: 1, minha: true });
+  else {
+    const r = lista[i]!;
+    const total = r.total + (r.minha ? -1 : 1);
+    if (total <= 0) lista.splice(i, 1);
+    else lista[i] = { ...r, total, minha: !r.minha };
+  }
+  return { ...m, reacoes: lista };
+}
 
-function tamanho(bytes: number): string {
-  return bytes >= 1024 * 1024
-    ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
-    : `${Math.ceil(bytes / 1024)} KB`;
+const linhaToque =
+  'flex items-center gap-3 rounded-control px-2 py-3 text-left text-[15px] font-medium text-text hover:bg-bg';
+
+/** Bottom sheet do toque longo (celular): reações rápidas e ações da mensagem. */
+function AcoesDoToque({
+  pode,
+  temTexto,
+  onFechar,
+  onReagir,
+  onResponder,
+  onCopiar,
+  onEditar,
+  onExcluir,
+}: {
+  pode: boolean;
+  temTexto: boolean;
+  onFechar: () => void;
+  onReagir: (emoji: string) => void;
+  onResponder: () => void;
+  onCopiar: () => void;
+  onEditar: () => void;
+  onExcluir: () => void;
+}) {
+  const e = (fn: () => void) => () => {
+    fn();
+    onFechar();
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex justify-between gap-1">
+        {REACOES_CHAT.map((emoji) => (
+          <button
+            key={emoji}
+            type="button"
+            aria-label={`Reagir com ${emoji}`}
+            onClick={e(() => onReagir(emoji))}
+            className="inline-flex size-12 items-center justify-center rounded-full bg-bg text-[22px] active:scale-110"
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-col">
+        <button type="button" onClick={e(onResponder)} className={linhaToque}>
+          <Reply size={18} aria-hidden className="text-muted" /> Responder
+        </button>
+        {temTexto ? (
+          <button type="button" onClick={e(onCopiar)} className={linhaToque}>
+            <Copy size={18} aria-hidden className="text-muted" /> Copiar texto
+          </button>
+        ) : null}
+        {pode ? (
+          <>
+            <button type="button" onClick={e(onEditar)} className={linhaToque}>
+              <Pencil size={18} aria-hidden className="text-muted" /> Editar
+            </button>
+            <button
+              type="button"
+              onClick={e(onExcluir)}
+              className={cn(linhaToque, 'text-danger-ink')}
+            >
+              <Trash2 size={18} aria-hidden /> Excluir
+            </button>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Pontos pulsando do "digitando". */
+function Digitando({ nomes }: { nomes: string[] }) {
+  if (!nomes.length) return null;
+  const texto =
+    nomes.length === 1
+      ? `${nomes[0]} está digitando`
+      : nomes.length === 2
+        ? `${nomes[0]} e ${nomes[1]} estão digitando`
+        : 'Várias pessoas estão digitando';
+  return (
+    <p className="mt-3 flex items-center gap-2 px-10 text-[12.5px] text-muted" aria-live="polite">
+      <span
+        aria-hidden
+        className="flex items-center gap-[3px] rounded-full bg-surface px-2.5 py-2 shadow-card"
+      >
+        {[0, 160, 320].map((d) => (
+          <span
+            key={d}
+            className="size-1.5 animate-ponto rounded-full bg-muted"
+            style={{ animationDelay: `${d}ms` }}
+          />
+        ))}
+      </span>
+      {texto}…
+    </p>
+  );
 }
 
 /**
- * Conversa (Figma D/Chat · Equipe TI e M/Conversa · Equipe TI).
- * Hoje o envio é local e otimista. Na Fase 5 entra o Socket.IO: fila com clientId,
- * reenvio após reconexão, confirmação de entrega, "digitando" e presença.
+ * Conversa no layout do Teams: cabeçalho (status, abas Chat/Arquivos, participantes, buscar,
+ * "…"), mensagens agrupadas com reações e respostas, caixa de escrever. Sem chamadas de voz
+ * ou vídeo. Hoje o envio é local e otimista; na Fase 5 entram Socket.IO (fila com clientId,
+ * entrega/lida, digitando, presença) e as rotas internas de anexos.
  */
 export function ConversationView({
   user,
   conversa,
   mensagensIniciais,
+  membros = [],
   retencaoDias,
+  digitando = [],
+  base = '/chat',
+  simularChegada,
 }: {
   user: SessionUser;
   conversa: ConversationSummaryDTO;
-  mensagensIniciais: MessageDTO[];
+  mensagensIniciais: MensagemLocal[];
+  membros?: PessoaDTO[];
   retencaoDias: number;
+  /** TODO(Fase 5): nomes de quem está digitando agora (evento do Socket.IO). */
+  digitando?: string[];
+  base?: string;
+  /** Só na pré-visualização: uma mensagem chega depois de alguns segundos. */
+  simularChegada?: MensagemLocal;
 }) {
-  const [mensagens, setMensagens] = useState<Local[]>(mensagensIniciais);
-  const [aba, setAba] = useState<(typeof ABAS)[number]>('Chat');
-  const [texto, setTexto] = useState('');
-  const [anexos, setAnexos] = useState<File[]>([]);
-  const [erro, setErro] = useState<string | null>(null);
-  const fim = useRef<HTMLDivElement>(null);
-  const arquivoRef = useRef<HTMLInputElement>(null);
-
-  useLayoutEffect(() => {
-    fim.current?.scrollIntoView({ block: 'end' });
-  }, [mensagens.length]);
-
+  const [mensagens, setMensagens] = useState<MensagemLocal[]>(mensagensIniciais);
+  const [aba, setAba] = useState<Aba>('Chat');
+  const [respondendo, setRespondendo] = useState<MensagemLocal | null>(null);
+  const [editando, setEditando] = useState<MensagemLocal | null>(null);
+  const [excluir, setExcluir] = useState<MensagemLocal | null>(null);
+  const [imagem, setImagem] = useState<AttachmentDTO | null>(null);
+  const [toqueEm, setToqueEm] = useState<MensagemLocal | null>(null);
+  const [participantes, setParticipantes] = useState(false);
+  const [buscando, setBuscando] = useState(false);
+  const [busca, setBusca] = useState('');
+  const [menuTopo, setMenuTopo] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [arrastando, setArrastando] = useState(false);
+  const [novasAbaixo, setNovasAbaixo] = useState(0);
+  const lista = useRef<HTMLDivElement>(null);
+  const separador = useRef<HTMLLIElement>(null);
+  const caixa = useRef<CaixaMensagemHandle>(null);
+  const perto = useRef(true);
   const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  const [naoLidasIniciais] = useState(conversa.naoLidas);
 
-  function enviar(e?: FormEvent) {
-    e?.preventDefault();
-    const conteudo = texto.trim();
-    if (!conteudo && anexos.length === 0) return;
+  const outro = conversa.tipo === 'DIRECT' ? membros.find((p) => p.id !== user.id) : undefined;
+  const linhaStatus =
+    conversa.tipo === 'GROUP'
+      ? `${conversa.membros} participantes`
+      : [
+          conversa.presenca ? PRESENCA_LABEL[conversa.presenca] : null,
+          outro?.setor ?? conversa.subtitulo,
+          outro?.unidade,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  useEffect(() => {
+    if (!aviso) return;
+    const t = window.setTimeout(() => setAviso(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [aviso]);
+
+  // Abre no separador "Novas mensagens" (ou no fim).
+  useLayoutEffect(() => {
+    const el = lista.current;
+    if (!el) return;
+    if (separador.current) separador.current.scrollIntoView({ block: 'center' });
+    else el.scrollTop = el.scrollHeight;
+  }, []);
+
+  // Mensagem chegando com o usuário rolado para cima: botão "Novas mensagens" em vez de pular.
+  function chegou(m: MensagemLocal) {
+    setMensagens((l) => [...l, m]);
+    if (perto.current)
+      requestAnimationFrame(() => lista.current?.scrollTo({ top: lista.current.scrollHeight }));
+    else setNovasAbaixo((n) => n + 1);
+  }
+
+  useEffect(() => {
+    if (!simularChegada) return;
+    const t = window.setTimeout(
+      () => chegou({ ...simularChegada, createdAt: new Date().toISOString() }),
+      6000,
+    );
+    return () => window.clearTimeout(t);
+  }, [simularChegada]);
+
+  function aoRolar() {
+    const el = lista.current;
+    if (!el) return;
+    perto.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (perto.current && novasAbaixo) setNovasAbaixo(0);
+  }
+
+  function irParaFim() {
+    const el = lista.current;
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el?.scrollTo({ top: el.scrollHeight, behavior: suave ? 'smooth' : 'auto' });
+    setNovasAbaixo(0);
+  }
+
+  function enviar({ texto, arquivos }: EnvioMensagem) {
+    if (editando) {
+      setMensagens((l) =>
+        l.map((m) =>
+          m.id === editando.id ? { ...m, conteudo: texto, editedAt: new Date().toISOString() } : m,
+        ),
+      );
+      setEditando(null);
+      return;
+    }
     const clientId = crypto.randomUUID();
-    const agora = new Date().toISOString();
-    setMensagens((m) => [
-      ...m,
-      {
-        id: clientId,
-        clientId,
-        autor: { id: user.id, nome: user.nome },
-        conteudo: conteudo || null,
-        createdAt: agora,
-        editedAt: null,
-        deletedAt: null,
-        anexos: [],
-        arquivos: anexos.map((a) => ({ nome: a.name, tamanho: a.size })),
-        status: 'enviando',
-      },
-    ]);
-    setTexto('');
-    setAnexos([]);
+    const nova: MensagemLocal = {
+      id: clientId,
+      clientId,
+      autor: { id: user.id, nome: user.nome },
+      conteudo: texto || null,
+      createdAt: new Date().toISOString(),
+      editedAt: null,
+      deletedAt: null,
+      anexos: [],
+      arquivos: arquivos.map((a) => ({ nome: a.name, tamanho: a.size, mime: a.type })),
+      respostaA: respondendo
+        ? { id: respondendo.id, autorNome: respondendo.autor.nome, trecho: trecho(respondendo) }
+        : null,
+      status: 'enviando',
+    };
+    setRespondendo(null);
+    perto.current = true;
+    chegou(nova);
     timers.current.push(
       window.setTimeout(
         () =>
-          setMensagens((m) =>
-            m.map((x) => (x.clientId === clientId ? { ...x, status: 'enviada' } : x)),
+          setMensagens((l) =>
+            l.map((m) => (m.clientId === clientId ? { ...m, status: 'enviada' } : m)),
           ),
         500,
       ),
     );
   }
 
-  function escolher(lista: FileList | null) {
-    if (!lista) return;
-    const todos = [...anexos, ...lista];
-    const invalidos = todos.filter(
-      (f) =>
-        !(CHAT_ATTACHMENT_MIME as readonly string[]).includes(f.type) ||
-        f.size > LIMITS.CHAT_ATTACHMENT_MAX_BYTES,
-    );
-    if (invalidos.length)
-      setErro('Aceitos: PDF, Word, Excel e imagens (JPG, PNG, WEBP, HEIC) até 25 MB.');
-    else if (todos.length > LIMITS.CHAT_ATTACHMENT_MAX_FILES)
-      setErro(`Até ${LIMITS.CHAT_ATTACHMENT_MAX_FILES} arquivos por mensagem.`);
-    else setErro(null);
-    setAnexos(
-      todos.filter((f) => !invalidos.includes(f)).slice(0, LIMITS.CHAT_ATTACHMENT_MAX_FILES),
-    );
-  }
+  const acoes: AcoesMensagem = {
+    reagir: (m, emoji) =>
+      setMensagens((l) => l.map((x) => (x.id === m.id ? alternarReacao(x, emoji) : x))),
+    responder: (m) => {
+      setEditando(null);
+      setRespondendo(m);
+      caixa.current?.focar();
+    },
+    editar: (m) => {
+      setRespondendo(null);
+      setEditando(m);
+      caixa.current?.editar(m.conteudo ?? '');
+    },
+    excluir: (m) => setExcluir(m),
+    abrirImagem: (a) => setImagem(a),
+    abrirAcoesToque: (m) => setToqueEm(m),
+  };
 
-  const subtitulo =
-    conversa.tipo === 'GROUP'
-      ? `${conversa.membros} membros${conversa.subtitulo ? ` · ${conversa.subtitulo}` : ''}`
-      : conversa.subtitulo;
-  const arquivosDaConversa = mensagens.flatMap((m) => m.arquivos ?? []);
+  // Arrastar e soltar arquivos na conversa abre o anexo na caixa de escrever.
+  const arrasto = {
+    onDragEnter: (e: DragEvent) => {
+      if ([...e.dataTransfer.types].includes('Files')) setArrastando(true);
+    },
+    onDragOver: (e: DragEvent) => {
+      if ([...e.dataTransfer.types].includes('Files')) e.preventDefault();
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) setArrastando(false);
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      setArrastando(false);
+      if (e.dataTransfer.files.length) {
+        setAba('Chat');
+        caixa.current?.anexar(e.dataTransfer.files);
+      }
+    },
+  };
+
+  const termo = normalizarBusca(busca);
+  const buscaAtiva = buscando && termo.length >= 2;
+  const casa = (m: MensagemLocal) => !!m.conteudo && normalizarBusca(m.conteudo).includes(termo);
+  const visiveis = buscaAtiva ? mensagens.filter(casa) : mensagens;
+  const posicoes = posicoesDasMensagens(visiveis);
+  const iNaoLida = buscaAtiva ? -1 : indicePrimeiraNaoLida(visiveis, naoLidasIniciais, user.id);
+  const iMinhaUltima = visiveis.findLastIndex((m) => m.autor.id === user.id && !m.deletedAt);
+  const statusMinha = (m: MensagemLocal) =>
+    m.status === 'enviando' ? 'Enviando…' : m.entrega === 'LIDA' ? '✓✓ Visto' : '✓ Enviada';
+
+  const anexosDaConversa = mensagens.flatMap((m) =>
+    m.deletedAt
+      ? []
+      : [
+          ...m.anexos.map((a) => ({ a, m })),
+          ...(m.arquivos ?? []).map((x, i) => ({
+            a: {
+              id: `${m.id}-l${i}`,
+              nome: x.nome,
+              mime: x.mime,
+              tamanhoBytes: x.tamanho,
+              thumbUrl: null,
+              width: null,
+              height: null,
+            } as AttachmentDTO,
+            m,
+          })),
+        ],
+  );
+
+  function teclasAbas(e: KeyboardEvent) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const prox =
+      ABAS[(ABAS.indexOf(aba) + (e.key === 'ArrowRight' ? 1 : -1) + ABAS.length) % ABAS.length]!;
+    setAba(prox);
+    document.getElementById(`aba-${prox}`)?.focus();
+  }
 
   return (
     <section
       aria-label={`Conversa: ${conversa.nome}`}
-      className="flex h-dvh min-w-0 flex-1 flex-col bg-bg"
+      className="relative flex h-full min-w-0 flex-1 flex-col bg-bg"
+      {...arrasto}
     >
-      <header className="flex items-center gap-2 border-b border-border bg-surface px-2.5 pt-3 pb-2.5 lg:gap-3 lg:px-6 lg:py-3.5">
-        <Link
-          href="/chat"
-          aria-label="Voltar para as conversas"
-          className="inline-flex size-9 items-center justify-center rounded-full text-[20px] text-text hover:bg-bg lg:hidden"
-        >
-          <span aria-hidden>←</span>
-        </Link>
-        <Avatar
-          nome={conversa.nome}
-          sigla={conversa.sigla}
-          sizeClassName="size-9 text-[13px] lg:size-10 lg:text-[14px]"
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-px leading-[normal] lg:flex-none lg:gap-0.5">
-          <h1 className="truncate text-[15px] font-semibold text-text lg:text-[16px]">
-            {conversa.nome}
-          </h1>
-          {subtitulo ? (
-            <p className="truncate text-[12px] text-muted">
-              <span className="lg:hidden">
-                {conversa.tipo === 'GROUP' ? `${conversa.membros} membros` : subtitulo}
-              </span>
-              <span className="hidden lg:inline">{subtitulo}</span>
-            </p>
-          ) : null}
+      <header className="flex flex-col border-b border-border bg-surface">
+        <div className="flex items-center gap-2.5 px-2 pt-2.5 pb-2 lg:gap-3 lg:px-5 lg:pt-3 lg:pb-0">
+          <Link
+            href={base}
+            aria-label="Voltar para as conversas"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-text hover:bg-bg lg:hidden"
+          >
+            <ArrowLeft size={20} aria-hidden />
+          </Link>
+          {conversa.tipo === 'GROUP' ? (
+            <AvatarGrupo
+              nome={conversa.nome}
+              sigla={conversa.sigla}
+              size={36}
+              membros={conversa.membrosPreview}
+            />
+          ) : (
+            <AvatarPresenca
+              nome={conversa.nome}
+              sigla={conversa.sigla}
+              size={36}
+              presenca={conversa.presenca}
+            />
+          )}
+          <div className="flex min-w-0 flex-1 flex-col leading-tight lg:flex-none">
+            <h1 className="truncate font-titulo text-[16px] font-bold text-text">
+              {conversa.nome}
+            </h1>
+            {linhaStatus ? (
+              <p className="flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted">
+                {conversa.tipo === 'DIRECT' && conversa.presenca ? (
+                  <PresencaDot presenca={conversa.presenca} tamanho={8} />
+                ) : null}
+                <span className="truncate">{linhaStatus}</span>
+              </p>
+            ) : null}
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Seções da conversa"
+            onKeyDown={teclasAbas}
+            className="ml-4 hidden items-stretch self-stretch lg:flex"
+          >
+            {ABAS.map((a) => (
+              <button
+                key={a}
+                id={`aba-${a}`}
+                type="button"
+                role="tab"
+                aria-selected={aba === a}
+                aria-controls="painel-conversa"
+                tabIndex={aba === a ? 0 : -1}
+                onClick={() => setAba(a)}
+                className={cn(
+                  'relative px-3 text-[14px] font-semibold transition-colors',
+                  aba === a
+                    ? 'text-primary-ink after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-full after:bg-primary'
+                    : 'text-muted hover:text-text',
+                )}
+              >
+                {a}
+              </button>
+            ))}
+          </div>
+
+          <div className="ml-auto flex items-center gap-0.5 lg:pb-2">
+            {conversa.tipo === 'GROUP' ? (
+              <button
+                type="button"
+                aria-label={`Participantes (${conversa.membros})`}
+                title="Participantes"
+                onClick={() => setParticipantes(true)}
+                className={iconeBtn}
+              >
+                <Users size={18} aria-hidden />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              aria-label="Buscar na conversa"
+              title="Buscar na conversa"
+              aria-pressed={buscando}
+              onClick={() => {
+                setBuscando((v) => !v);
+                setBusca('');
+                setAba('Chat');
+              }}
+              className={iconeBtn}
+            >
+              <Search size={18} aria-hidden />
+            </button>
+            <span className="relative">
+              <button
+                type="button"
+                aria-label="Mais opções da conversa"
+                aria-haspopup="menu"
+                aria-expanded={menuTopo}
+                onClick={() => setMenuTopo((v) => !v)}
+                className={iconeBtn}
+              >
+                <Ellipsis size={18} aria-hidden />
+              </button>
+              {menuTopo ? (
+                <div
+                  role="menu"
+                  aria-label="Opções da conversa"
+                  onKeyDown={(e) => e.key === 'Escape' && setMenuTopo(false)}
+                  className="absolute top-full right-0 z-30 mt-1 w-56 animate-modal rounded-card border border-border bg-raised p-1.5 shadow-raised"
+                >
+                  {[
+                    { label: 'Fixar conversa', Icone: Pin },
+                    { label: 'Silenciar', Icone: BellOff },
+                  ].map(({ label, Icone }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      role="menuitem"
+                      autoFocus={label === 'Fixar conversa'}
+                      onClick={() => {
+                        setMenuTopo(false);
+                        // TODO(Fase 5): gravar fixada/silenciada na API.
+                        setAviso(`${label}: grava a partir da Fase 5`);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[13.5px] font-medium text-text outline-none hover:bg-bg focus-visible:bg-bg"
+                    >
+                      <Icone size={16} aria-hidden className="text-muted" /> {label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </span>
+          </div>
         </div>
-        <div role="tablist" aria-label="Seções da conversa" className="hidden gap-1 pl-4 lg:flex">
+        {/* Celular: abas abaixo do cabeçalho. */}
+        <div role="tablist" aria-label="Seções da conversa" className="flex px-2 lg:hidden">
           {ABAS.map((a) => (
             <button
               key={a}
@@ -162,216 +550,320 @@ export function ConversationView({
               aria-selected={aba === a}
               onClick={() => setAba(a)}
               className={cn(
-                'border-b-2 px-3 py-2 text-[14px] leading-[normal]',
+                'relative flex-1 py-2 text-[13.5px] font-semibold',
                 aba === a
-                  ? 'border-primary font-semibold text-primary-ink'
-                  : 'border-transparent font-medium text-muted hover:text-text',
+                  ? 'text-primary-ink after:absolute after:inset-x-6 after:bottom-0 after:h-[3px] after:rounded-full after:bg-primary'
+                  : 'text-muted',
               )}
             >
               {a}
             </button>
           ))}
         </div>
+        {buscando ? (
+          <div className="flex animate-revelar items-center gap-2 border-t border-border px-3 py-2 lg:px-5">
+            <Search size={16} aria-hidden className="text-muted" />
+            <label htmlFor="busca-na-conversa" className="sr-only">
+              Buscar nesta conversa
+            </label>
+            <input
+              id="busca-na-conversa"
+              autoFocus
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && (setBuscando(false), setBusca(''))}
+              placeholder="Buscar nesta conversa"
+              className={cn(inputClasses, 'h-8 flex-1 py-1')}
+            />
+            <span className="shrink-0 text-[12px] text-muted tabular-nums" role="status">
+              {buscaAtiva
+                ? `${visiveis.length} ${visiveis.length === 1 ? 'mensagem' : 'mensagens'}`
+                : ''}
+            </span>
+            <button
+              type="button"
+              aria-label="Fechar busca"
+              onClick={() => (setBuscando(false), setBusca(''))}
+              className={iconeBtn}
+            >
+              <X size={16} aria-hidden />
+            </button>
+          </div>
+        ) : null}
       </header>
 
-      {aba === 'Chat' ? (
-        <div
-          className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-3.5 py-4 lg:gap-[18px] lg:px-8 lg:py-6"
-          aria-live="polite"
-        >
-          <p className="mx-auto max-w-sm text-center text-[12px] leading-relaxed text-muted">
-            Mensagens e anexos com mais de {Math.round(retencaoDias / 30)} meses são apagados
-            automaticamente.
-          </p>
-          {mensagens.map((m, i) => {
-            const minha = m.autor.id === user.id;
-            const dia = ymdInTz(m.createdAt);
-            const novoDia = i === 0 || ymdInTz(mensagens[i - 1]!.createdAt) !== dia;
-            return (
-              <Fragment key={m.clientId ?? m.id}>
-                {novoDia ? (
-                  <div className="flex items-center gap-3">
-                    <span aria-hidden className="h-px flex-1 bg-border" />
-                    <span className="text-[12px] text-muted">
-                      {formatSeparadorDia(m.createdAt)}
-                    </span>
-                    <span aria-hidden className="h-px flex-1 bg-border" />
-                  </div>
-                ) : null}
-                {minha ? (
-                  <div className="flex animate-entrar justify-end [animation-duration:0.35s]">
-                    <div className="flex max-w-[80%] flex-col items-end gap-1 lg:max-w-[472px]">
-                      <span className="flex items-center gap-1 text-[12px] text-muted">
-                        <time dateTime={m.createdAt}>{formatHora(m.createdAt)}</time>
-                        {m.status === 'enviando' ? (
-                          <Check size={13} aria-label="Enviando" className="opacity-50" />
-                        ) : (
-                          <CheckCheck size={13} aria-label="Entregue" />
-                        )}
-                      </span>
-                      <Bolha minha m={m} />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex max-w-[85%] animate-entrar items-start gap-2 [animation-duration:0.35s] lg:max-w-[520px] lg:gap-3">
-                    <Avatar
-                      nome={m.autor.nome}
-                      sizeClassName="size-[30px] text-[11px] lg:size-9 lg:text-[13px]"
-                    />
-                    <div className="flex min-w-0 flex-col items-start gap-1">
-                      <span className="flex items-center gap-1.5 leading-[normal] lg:gap-2">
-                        <span className="text-[12px] font-semibold text-text lg:text-[13px]">
-                          {m.autor.nome}
-                        </span>
-                        <time dateTime={m.createdAt} className="text-[12px] text-muted">
-                          {formatHora(m.createdAt)}
-                        </time>
-                      </span>
-                      <Bolha m={m} />
-                    </div>
-                  </div>
-                )}
-              </Fragment>
-            );
-          })}
-          <div ref={fim} />
-        </div>
-      ) : (
-        <div className="flex-1 overflow-y-auto p-8">
-          {aba === 'Arquivos' ? (
-            arquivosDaConversa.length === 0 ? (
-              <EmptyState
-                icone={<FileText size={22} aria-hidden />}
-                titulo="Nenhum arquivo nesta conversa"
-                descricao="PDFs, planilhas, documentos e imagens enviados aqui aparecem nesta aba."
-              />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {arquivosDaConversa.map((a, i) => (
-                  <li
-                    key={i}
-                    className="flex items-center gap-3 rounded-card border border-border bg-surface p-3"
-                  >
-                    <FileText size={20} aria-hidden className="text-primary-ink" />
-                    <span className="flex-1 truncate text-[14px] text-text">{a.nome}</span>
-                    <span className="text-[12px] text-muted">{tamanho(a.tamanho)}</span>
-                  </li>
-                ))}
-              </ul>
-            )
-          ) : (
-            <EmptyState
-              icone={<Pin size={22} aria-hidden />}
-              titulo="Nenhuma mensagem fixada"
-              descricao="Fixe avisos importantes para o grupo encontrar depois."
-            />
-          )}
-        </div>
-      )}
-
-      <form
-        onSubmit={enviar}
-        className="flex flex-col gap-2 border-t border-border bg-surface px-3 pt-2.5 pb-[max(24px,env(safe-area-inset-bottom))] lg:px-6 lg:py-4"
+      <div
+        id="painel-conversa"
+        role="tabpanel"
+        aria-label={aba}
+        className="relative flex min-h-0 flex-1 flex-col"
       >
-        {erro ? (
-          <p className="text-[12px] font-medium text-danger-ink" role="alert">
-            {erro}
-          </p>
-        ) : null}
-        {anexos.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
-            {anexos.map((a, i) => (
-              <li
-                key={`${a.name}-${i}`}
-                className="flex items-center gap-1.5 rounded-full bg-primary-soft py-1 pr-1 pl-3 text-[12px] text-text"
-              >
-                <span className="max-w-[180px] truncate">{a.name}</span>
-                <span className="text-muted">{tamanho(a.size)}</span>
-                <button
-                  type="button"
-                  aria-label={`Remover ${a.name}`}
-                  onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))}
-                  className="inline-flex size-5 items-center justify-center rounded-full hover:bg-surface"
-                >
-                  <X size={12} aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <div className="flex items-center gap-2 lg:gap-3">
+        {aba === 'Chat' ? (
+          <div
+            ref={lista}
+            onScroll={aoRolar}
+            className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4 lg:px-8"
+          >
+            <p className="mx-auto mt-2 max-w-sm text-center text-[12px] leading-relaxed text-muted">
+              Mensagens e anexos com mais de {Math.round(retencaoDias / 30)} meses são apagados
+              automaticamente.
+            </p>
+            {visiveis.length === 0 ? (
+              <p className="mt-10 text-center text-[13.5px] text-muted">
+                {buscaAtiva
+                  ? 'Nenhuma mensagem com esse termo.'
+                  : 'Nenhuma mensagem ainda. Diga olá!'}
+              </p>
+            ) : null}
+            <ol
+              role="log"
+              aria-live="polite"
+              aria-relevant="additions"
+              aria-label="Mensagens"
+              className="flex flex-col"
+            >
+              {visiveis.map((m, i) => {
+                const p = posicoes[i]!;
+                const minha = m.autor.id === user.id;
+                return (
+                  <Fragment key={m.clientId ?? m.id}>
+                    {p.novoDia ? (
+                      <li
+                        aria-hidden={false}
+                        className="my-4 flex items-center gap-3"
+                        role="separator"
+                      >
+                        <span aria-hidden className="h-px flex-1 bg-border" />
+                        <span className="rounded-full bg-surface px-3 py-0.5 text-[12px] font-semibold text-muted shadow-card first-letter:uppercase">
+                          {formatSeparadorDia(m.createdAt)}
+                        </span>
+                        <span aria-hidden className="h-px flex-1 bg-border" />
+                      </li>
+                    ) : null}
+                    {i === iNaoLida ? (
+                      <li ref={separador} role="separator" className="my-3 flex items-center gap-3">
+                        <span aria-hidden className="h-px flex-1 bg-danger-ink/60" />
+                        <span className="text-[12px] font-bold text-danger-ink">
+                          Novas mensagens
+                        </span>
+                        <span aria-hidden className="h-px flex-1 bg-danger-ink/60" />
+                      </li>
+                    ) : null}
+                    <Mensagem
+                      m={m}
+                      minha={minha}
+                      agrupada={p.agrupada && i !== iNaoLida}
+                      fimDoGrupo={p.fimDoGrupo}
+                      status={minha && i === iMinhaUltima ? statusMinha(m) : null}
+                      destaque={buscaAtiva}
+                      userId={user.id}
+                      acoes={acoes}
+                    />
+                  </Fragment>
+                );
+              })}
+            </ol>
+            <Digitando nomes={digitando} />
+          </div>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:p-8">
+            {anexosDaConversa.length === 0 ? (
+              <div className="mt-8 flex flex-col items-center gap-2 text-center">
+                <span className="inline-flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
+                  <Paperclip size={20} aria-hidden />
+                </span>
+                <p className="font-titulo text-[15px] font-bold text-text">
+                  Nenhum arquivo nesta conversa
+                </p>
+                <p className="max-w-sm text-[13px] text-muted">
+                  PDFs, planilhas, documentos e imagens enviados aqui aparecem nesta aba.
+                </p>
+              </div>
+            ) : (
+              <ul className="mx-auto flex max-w-3xl flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-card">
+                {anexosDaConversa.map(({ a, m }) => {
+                  const imagemAnexo = a.mime.startsWith('image/') && a.thumbUrl;
+                  return (
+                    <li key={a.id} className="flex items-center gap-3 px-4 py-3">
+                      {imagemAnexo ? (
+                        <button
+                          type="button"
+                          onClick={() => setImagem(a)}
+                          aria-label={`Abrir imagem ${a.nome}`}
+                          className="size-10 shrink-0 overflow-hidden rounded-[8px] border border-border"
+                        >
+                          <Image
+                            src={a.thumbUrl!}
+                            alt=""
+                            width={40}
+                            height={40}
+                            className="size-full object-cover"
+                          />
+                        </button>
+                      ) : (
+                        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-primary-soft text-primary-ink">
+                          <IconeArquivo mime={a.mime} size={20} />
+                        </span>
+                      )}
+                      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                        <span className="truncate text-[14px] font-semibold text-text">
+                          {a.nome}
+                        </span>
+                        <span className="text-[12px] text-muted">
+                          {tamanhoArquivo(a.tamanhoBytes)} ·{' '}
+                          {m.autor.id === user.id ? 'você' : m.autor.nome} ·{' '}
+                          {formatSeparadorDia(m.createdAt)}
+                        </span>
+                      </span>
+                      {a.url ? (
+                        <a
+                          href={a.url}
+                          download={a.nome}
+                          className="text-[13px] font-semibold text-primary-ink hover:underline"
+                        >
+                          Baixar
+                        </a>
+                      ) : (
+                        <span
+                          title="Download disponível com a API do chat (Fase 5)"
+                          className="text-[12px] text-muted"
+                        >
+                          <FileText size={14} aria-hidden className="mr-1 inline" />
+                          em breve
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {novasAbaixo > 0 && aba === 'Chat' ? (
           <button
             type="button"
-            onClick={() => arquivoRef.current?.click()}
-            aria-label="Anexar arquivo"
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-bg hover:text-text"
+            onClick={irParaFim}
+            className="absolute bottom-3 left-1/2 z-20 inline-flex -translate-x-1/2 animate-entrar items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-[13px] font-semibold text-on-primary shadow-raised hover:bg-primary-dark"
           >
-            <Paperclip size={18} aria-hidden />
+            <ArrowDown size={15} aria-hidden /> Novas mensagens ({novasAbaixo})
           </button>
-          <input
-            ref={arquivoRef}
-            type="file"
-            multiple
-            accept={CHAT_ATTACHMENT_MIME.join(',')}
-            onChange={(e) => {
-              escolher(e.target.files);
-              e.target.value = '';
-            }}
-            className="sr-only"
-            tabIndex={-1}
-          />
-          <label htmlFor="nova-mensagem" className="sr-only">
-            Mensagem
-          </label>
-          <textarea
-            id="nova-mensagem"
-            rows={1}
-            value={texto}
-            maxLength={LIMITS.MESSAGE_MAX_LENGTH}
-            onChange={(e) => setTexto(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                enviar();
-              }
-            }}
-            placeholder="Digite uma nova mensagem"
-            className={cn(inputClasses, 'max-h-32 min-w-0 flex-1 resize-none')}
-          />
-          <Button type="submit" className="px-3.5 lg:px-4">
-            Enviar
-          </Button>
-        </div>
-      </form>
-    </section>
-  );
-}
+        ) : null}
 
-function Bolha({ m, minha = false }: { m: Local; minha?: boolean }) {
-  return (
-    <div
-      className={cn(
-        'flex flex-col gap-2 rounded-[10px] px-3.5 py-2.5 text-[14px] leading-5 lg:px-4 lg:py-3 lg:leading-[21px]',
-        minha
-          ? 'rounded-tr-[2px] bg-primary text-on-primary'
-          : 'rounded-tl-[2px] border border-border bg-surface text-text',
-      )}
-    >
-      {m.deletedAt ? (
-        <span className="italic opacity-70">Mensagem apagada</span>
-      ) : m.conteudo ? (
-        <p className="break-words whitespace-pre-line">{m.conteudo}</p>
-      ) : null}
-      {m.arquivos?.map((a, i) => (
-        <span
-          key={i}
-          className="flex items-center gap-2 rounded-[4px] border border-border bg-surface px-2.5 py-2 text-[13px] text-text"
-        >
-          <FileText size={16} aria-hidden className="text-primary-ink" />
-          <span className="max-w-[200px] truncate">{a.nome}</span>
-          <span className="text-[12px] text-muted">{tamanho(a.tamanho)}</span>
-        </span>
-      ))}
-    </div>
+        {arrastando ? (
+          <div className="pointer-events-none absolute inset-3 z-30 flex animate-revelar flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-primary bg-primary-soft/90 text-primary-ink">
+            <Paperclip size={26} aria-hidden />
+            <p className="font-titulo text-[16px] font-bold">Solte para anexar</p>
+          </div>
+        ) : null}
+
+        {aviso ? (
+          <p
+            role="status"
+            className="absolute top-3 left-1/2 z-30 -translate-x-1/2 animate-entrar rounded-control bg-text px-3 py-1.5 text-[12.5px] font-medium text-bg shadow-raised"
+          >
+            {aviso}
+          </p>
+        ) : null}
+      </div>
+
+      <CaixaMensagem
+        ref={caixa}
+        respondendoA={
+          respondendo ? { autorNome: respondendo.autor.nome, trecho: trecho(respondendo) } : null
+        }
+        editando={!!editando}
+        onCancelarContexto={() => {
+          setRespondendo(null);
+          if (editando) caixa.current?.editar('');
+          setEditando(null);
+        }}
+        onEnviar={enviar}
+      />
+
+      <Dialog
+        open={imagem !== null}
+        onClose={() => setImagem(null)}
+        titulo={imagem?.nome ?? 'Imagem'}
+        largura="max-w-[min(1100px,calc(100vw-32px))]"
+      >
+        {imagem?.thumbUrl ? (
+          <Image
+            src={imagem.url ?? imagem.thumbUrl}
+            alt={imagem.nome}
+            width={imagem.width ?? 1200}
+            height={imagem.height ?? 900}
+            sizes="100vw"
+            className="mx-auto h-auto max-h-[72dvh] w-auto max-w-full rounded-control object-contain"
+          />
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        open={participantes}
+        onClose={() => setParticipantes(false)}
+        titulo={`Participantes (${conversa.membros})`}
+      >
+        <ul className="flex flex-col gap-3">
+          {membros.map((p) => (
+            <li key={p.id} className="flex items-center gap-3">
+              <AvatarPresenca nome={p.nome} size={36} presenca={p.presenca} />
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="truncate font-titulo text-[14px] font-semibold text-text">
+                  {p.nome}
+                  {p.id === user.id ? (
+                    <span className="font-normal text-muted"> (você)</span>
+                  ) : null}
+                </span>
+                <span className="truncate text-[12px] text-muted">
+                  {[p.presenca ? PRESENCA_LABEL[p.presenca] : null, p.cargo, p.setor]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Dialog>
+
+      {/* Celular: toque longo abre reações e ações numa bottom sheet. */}
+      <Dialog
+        open={toqueEm !== null}
+        onClose={() => setToqueEm(null)}
+        titulo="Mensagem"
+        variante="sheet"
+      >
+        {toqueEm ? (
+          <AcoesDoToque
+            pode={podeAlterar(toqueEm, user.id)}
+            temTexto={!!toqueEm.conteudo}
+            onFechar={() => setToqueEm(null)}
+            onReagir={(emoji) => acoes.reagir(toqueEm, emoji)}
+            onResponder={() => acoes.responder(toqueEm)}
+            onCopiar={() => void navigator.clipboard?.writeText(toqueEm.conteudo ?? '')}
+            onEditar={() => acoes.editar(toqueEm)}
+            onExcluir={() => acoes.excluir(toqueEm)}
+          />
+        ) : null}
+      </Dialog>
+
+      <ConfirmDialog
+        open={excluir !== null}
+        onClose={() => setExcluir(null)}
+        onConfirm={() =>
+          excluir &&
+          setMensagens((l) =>
+            l.map((m) =>
+              m.id === excluir.id
+                ? { ...m, deletedAt: new Date().toISOString(), conteudo: null }
+                : m,
+            ),
+          )
+        }
+        titulo="Excluir mensagem?"
+        descricao="Ela some para todos na conversa."
+      />
+    </section>
   );
 }

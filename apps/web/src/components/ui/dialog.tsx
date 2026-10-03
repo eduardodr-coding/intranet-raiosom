@@ -25,7 +25,8 @@ export function Dialog({
   descricao?: ReactNode;
   children?: ReactNode;
   rodape?: ReactNode;
-  variante?: 'modal' | 'drawer';
+  /** sheet: painel que sobe da base (ações por toque longo no celular). */
+  variante?: 'modal' | 'drawer' | 'sheet';
   /** Largura máxima do modal (classe Tailwind). */
   largura?: string;
 }) {
@@ -54,7 +55,9 @@ export function Dialog({
               'm-auto max-h-[calc(100dvh-48px)] w-[calc(100%-32px)] rounded-card border border-border open:animate-modal',
               largura,
             )
-          : 'm-0 ml-auto h-dvh max-h-dvh w-full max-w-[440px] border-l border-border',
+          : variante === 'sheet'
+            ? 'm-0 mt-auto w-full max-w-none rounded-t-card border-t border-border pb-[env(safe-area-inset-bottom)] open:animate-sheet'
+            : 'm-0 ml-auto h-dvh max-h-dvh w-full max-w-[440px] border-l border-border',
       )}
     >
       <div className="flex h-full flex-col">

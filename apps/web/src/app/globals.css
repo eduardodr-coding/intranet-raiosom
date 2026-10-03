@@ -61,6 +61,30 @@
   --animate-shimmer: shimmer 1.4s linear infinite;
   --animate-modal: modal 0.22s var(--ease-suave) both;
   --animate-revelar: revelar 0.15s ease-out both;
+  --animate-sheet: sheet 0.24s var(--ease-suave) both;
+  --animate-ponto: ponto 1.2s ease-in-out infinite;
+
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  /* "Digitando…": três pontos pulsando em sequência (atraso por ponto no componente). */
+  @keyframes ponto {
+    0%,
+    70%,
+    100% {
+      opacity: 0.35;
+      transform: none;
+    }
+    35% {
+      opacity: 1;
+      transform: translateY(-3px);
+    }
+  }
 
   @keyframes entrar-post {
     from {
