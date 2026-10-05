@@ -13,9 +13,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { inputClasses, TextField } from '@/components/ui/field';
-import { IconTile } from '@/components/ui/icon-tile';
+import { ConvenioLogo } from '../directory/convenio-logo';
 import { STATUS_TOM } from '../directory/convenio-row';
 import { AdminHeader, AvisoDemo, selectClasses, Tabela, Td, Th } from './admin-ui';
+import { type LogoEscolhida, LogoField } from './logo-field';
 
 type Edicao = { novo: true } | { novo: false; c: ConvenioDTO };
 
@@ -32,11 +33,10 @@ export function ConveniosAdmin({
   const [excluir, setExcluir] = useState<ConvenioDTO | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [aviso, setAviso] = useState<string | null>(null);
+  const [logo, setLogo] = useState<LogoEscolhida>({ tipo: 'manter' });
 
   const termo = normalizarBusca(busca);
-  const lista = convenios.filter(
-    (c) => !termo || normalizarBusca(`${c.nome} ${c.sigla}`).includes(termo),
-  );
+  const lista = convenios.filter((c) => !termo || normalizarBusca(c.nome).includes(termo));
   const atual = edicao && !edicao.novo ? edicao.c : null;
 
   function salvar(form: FormData) {
@@ -49,7 +49,10 @@ export function ConveniosAdmin({
     }
     setErros({});
     setEdicao(null);
-    setAviso(`"${r.data.nome}" validado. A gravação (com auditoria) entra na Fase 3.`);
+    // Fase 3: envia os campos + a logo (multipart) para a API, que guarda a imagem no storage.
+    const sobreLogo =
+      logo.tipo === 'nova' ? ' com logo nova' : logo.tipo === 'remover' ? ' sem logo' : '';
+    setAviso(`"${r.data.nome}"${sobreLogo} validado. A gravação (com auditoria) entra na Fase 3.`);
   }
 
   return (
@@ -57,7 +60,16 @@ export function ConveniosAdmin({
       <AdminHeader
         titulo="Convênios"
         descricao="O que aparece na página Convênios para toda a clínica."
-        acao={<Button onClick={() => setEdicao({ novo: true })}>+ Cadastrar convênio</Button>}
+        acao={
+          <Button
+            onClick={() => {
+              setLogo({ tipo: 'manter' });
+              setEdicao({ novo: true });
+            }}
+          >
+            + Cadastrar convênio
+          </Button>
+        }
       />
       <AvisoDemo fase={3} />
       {aviso ? (
@@ -96,11 +108,7 @@ export function ConveniosAdmin({
             <tr key={c.id}>
               <Td>
                 <span className="flex items-center gap-3">
-                  <IconTile
-                    sigla={c.sigla}
-                    tone="primary"
-                    className="size-9 rounded-control text-[12px]"
-                  />
+                  <ConvenioLogo src={c.logoUrl} tamanho={36} />
                   <span className="font-semibold">{c.nome}</span>
                 </span>
               </Td>
@@ -110,7 +118,14 @@ export function ConveniosAdmin({
               <Td className="text-muted">{c.examesCobertos}</Td>
               <Td className="text-muted">{formatData(c.updatedAt)}</Td>
               <Td className="text-right whitespace-nowrap">
-                <Button variant="ghost" size="sm" onClick={() => setEdicao({ novo: false, c })}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setLogo({ tipo: 'manter' });
+                    setEdicao({ novo: false, c });
+                  }}
+                >
                   Editar
                 </Button>
                 <Button variant="danger" size="sm" onClick={() => setExcluir(c)}>
@@ -162,15 +177,7 @@ export function ConveniosAdmin({
               defaultValue={atual?.nome}
               erro={erros.nome}
             />
-            <TextField
-              id="c-sigla"
-              name="sigla"
-              label="Sigla"
-              defaultValue={atual?.sigla}
-              maxLength={4}
-              ajuda="Até 4 letras, aparece no ícone do card."
-              erro={erros.sigla}
-            />
+            <LogoField atual={atual?.logoUrl ?? null} onChange={setLogo} />
             <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text">
               Situação
               <select

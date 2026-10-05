@@ -94,10 +94,7 @@ export async function getConvenios(
   return (fonte()?.convenios() ?? []).filter(
     (c) =>
       (!opts.status || c.status === opts.status) &&
-      (!termo ||
-        contem(c.nome, termo) ||
-        contem(c.sigla, termo) ||
-        contem(c.examesCobertos, termo)),
+      (!termo || contem(c.nome, termo) || contem(c.examesCobertos, termo)),
   );
 }
 

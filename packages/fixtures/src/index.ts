@@ -78,7 +78,6 @@ export interface FxBanner {
 export interface FxConvenio {
   key: string;
   nome: string;
-  sigla: string;
   status: ConvenioStatus;
   examesCobertos: string;
   regraAutorizacao: string;

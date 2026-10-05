@@ -5,6 +5,7 @@ import {
   formatData,
 } from '@intranet/shared';
 import { StatusDot, type Tone } from '@/components/ui/badge';
+import { ConvenioLogo } from './convenio-logo';
 
 export const STATUS_TOM: Record<ConvenioStatus, Tone> = {
   ATIVO: 'success',
@@ -33,9 +34,12 @@ export function ConvenioList({ convenios }: { convenios: ConvenioDTO[] }) {
             key={c.id}
             className="grid gap-3 px-4 py-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_100px] lg:items-center lg:gap-6 lg:px-5"
           >
-            <div className="flex flex-col gap-1">
-              <h2 className="text-[15px] font-semibold text-text">{c.nome}</h2>
-              <StatusDot tone={STATUS_TOM[c.status]}>{CONVENIO_STATUS_LABEL[c.status]}</StatusDot>
+            <div className="flex min-w-0 items-center gap-3">
+              <ConvenioLogo src={c.logoUrl} tamanho={44} />
+              <div className="flex min-w-0 flex-col gap-1">
+                <h2 className="text-[15px] font-semibold text-text">{c.nome}</h2>
+                <StatusDot tone={STATUS_TOM[c.status]}>{CONVENIO_STATUS_LABEL[c.status]}</StatusDot>
+              </div>
             </div>
             <dl className="contents">
               <div className="flex flex-col gap-0.5 lg:block">

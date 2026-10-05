@@ -74,7 +74,6 @@ try {
   for (const c of fx.convenios) {
     const dados = {
       nome: c.nome,
-      sigla: c.sigla,
       status: c.status,
       examesCobertos: c.examesCobertos,
       regraAutorizacao: c.regraAutorizacao,

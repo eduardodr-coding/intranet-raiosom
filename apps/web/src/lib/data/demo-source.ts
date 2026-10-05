@@ -234,7 +234,7 @@ export class DemoSource {
     return this.fx.convenios.map((c) => ({
       id: fid(`convenio:${c.key}`),
       nome: c.nome,
-      sigla: c.sigla,
+      logoUrl: null,
       status: c.status,
       examesCobertos: c.examesCobertos,
       regraAutorizacao: c.regraAutorizacao,

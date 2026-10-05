@@ -18,23 +18,18 @@ const telefone = z
   .regex(/^[\d\s()+-]{8,20}$/, 'Telefone inválido');
 
 export const convenioSchema = z.object({
-  nome: z.string().trim().min(2).max(120),
-  sigla: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z0-9]{1,4}$/, 'Use até 4 letras ou números'),
+  nome: z.string().trim().min(2, 'Informe o nome do convênio').max(120),
   status: z.enum(CONVENIO_STATUS),
-  examesCobertos: z.string().trim().min(1).max(300),
-  regraAutorizacao: z.string().trim().min(1).max(300),
+  examesCobertos: z.string().trim().min(1, 'Informe os exames cobertos').max(300),
+  regraAutorizacao: z.string().trim().min(1, 'Informe a regra de autorização').max(300),
   observacoes: opcional(1000),
 });
 export type ConvenioInput = z.infer<typeof convenioSchema>;
 
 export const medicoSchema = z.object({
-  nome: z.string().trim().min(3).max(120),
-  crm: z.string().trim().min(3).max(30),
-  especialidade: z.string().trim().min(2).max(80),
+  nome: z.string().trim().min(3, 'Informe o nome do médico').max(120),
+  crm: z.string().trim().min(3, 'Informe o CRM').max(30),
+  especialidade: z.string().trim().min(2, 'Informe a especialidade').max(80),
   unidades: z.array(z.enum(UNIDADES)).min(1, 'Escolha ao menos uma unidade'),
   diasAtendimento: z.array(z.enum(DIAS_SEMANA)).min(1, 'Escolha ao menos um dia'),
   ativo: z.boolean().default(true),

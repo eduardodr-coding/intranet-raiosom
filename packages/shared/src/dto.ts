@@ -119,7 +119,8 @@ export interface BannerDTO {
 export interface ConvenioDTO {
   id: string;
   nome: string;
-  sigla: string;
+  /** Logo do convênio servida pela API; null mostra o ícone padrão. */
+  logoUrl: string | null;
   status: ConvenioStatus;
   examesCobertos: string;
   regraAutorizacao: string;

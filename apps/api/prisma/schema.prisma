@@ -367,7 +367,8 @@ model MessageAttachment {
 model Convenio {
   id               String         @id @default(uuid(7)) @db.Uuid
   nome             String         @unique @db.VarChar(120)
-  sigla            String         @db.VarChar(4)
+  /// Chave da logo no storage interno (Garage); a API devolve logoUrl.
+  logoKey          String?        @map("logo_key") @db.VarChar(200)
   status           ConvenioStatus @default(ATIVO)
   examesCobertos   String         @map("exames_cobertos") @db.VarChar(300)
   regraAutorizacao String         @map("regra_autorizacao") @db.VarChar(300)
