@@ -133,6 +133,7 @@ export function PostComposerForm({
           <div className="flex items-center gap-2.5 lg:gap-3">
             <Avatar
               nome={user.nome}
+              src={user.avatarUrl}
               tone="accent"
               sizeClassName="size-11 text-[16px] lg:size-12 lg:text-[17px]"
             />

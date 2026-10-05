@@ -169,7 +169,7 @@ export function NewConversationDialog({
                   onClick={() => abrirDireta(p)}
                   className="flex w-full items-center gap-3 rounded-control px-2 py-2 text-left hover:bg-bg"
                 >
-                  <Avatar nome={p.nome} size={36} />
+                  <Avatar nome={p.nome} src={p.avatarUrl} size={36} />
                   <span className="flex min-w-0 flex-col leading-[normal]">
                     <span className="truncate text-[14px] font-semibold text-text">{p.nome}</span>
                     <span className="truncate text-[12px] text-muted">
@@ -185,7 +185,7 @@ export function NewConversationDialog({
                     onChange={() => alternar(p.id)}
                     className="size-4 accent-primary"
                   />
-                  <Avatar nome={p.nome} size={32} />
+                  <Avatar nome={p.nome} src={p.avatarUrl} size={32} />
                   <span className="flex min-w-0 flex-col leading-[normal]">
                     <span className="truncate text-[14px] font-semibold text-text">{p.nome}</span>
                     <span className="truncate text-[12px] text-muted">{p.setor}</span>

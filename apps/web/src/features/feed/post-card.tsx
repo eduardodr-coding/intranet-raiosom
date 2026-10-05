@@ -56,6 +56,7 @@ export function PostCard({
           {/* A órbita do logo: anel cinza-azulado em volta do autor no hover do post. */}
           <Avatar
             nome={post.autor.nome}
+            src={post.autor.avatarUrl}
             sigla={post.autor.sigla}
             size={48}
             className="ring-2 ring-transparent ring-offset-2 ring-offset-surface transition-[box-shadow] duration-200 group-hover/post:ring-accent"
@@ -109,7 +110,7 @@ export function PostCard({
                 key={p.id}
                 className="flex items-center gap-2.5 rounded-[10px] border border-border bg-bg/60 p-2.5"
               >
-                <Avatar nome={p.nome} size={36} />
+                <Avatar nome={p.nome} src={p.avatarUrl} size={36} />
                 <span className="flex min-w-0 flex-col leading-tight">
                   <span className="truncate font-titulo text-[13.5px] font-bold text-text">
                     {p.nome}

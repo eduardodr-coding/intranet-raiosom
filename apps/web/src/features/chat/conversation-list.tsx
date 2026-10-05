@@ -188,7 +188,13 @@ function Item({
         {c.tipo === 'GROUP' ? (
           <AvatarGrupo nome={c.nome} sigla={c.sigla} size={36} membros={c.membrosPreview} />
         ) : (
-          <AvatarPresenca nome={c.nome} sigla={c.sigla} size={36} presenca={c.presenca} />
+          <AvatarPresenca
+            nome={c.nome}
+            sigla={c.sigla}
+            src={c.avatarUrl}
+            size={36}
+            presenca={c.presenca}
+          />
         )}
         <span aria-hidden className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="flex items-baseline justify-between gap-2">

@@ -150,7 +150,7 @@ export function UsersAdmin({
             <tr key={u.id}>
               <Td>
                 <span className="flex items-center gap-3">
-                  <Avatar nome={u.nome} size={32} />
+                  <Avatar nome={u.nome} src={u.avatarUrl} size={32} />
                   <span className="flex flex-col">
                     <span className="font-semibold">{u.nome}</span>
                     <span className="text-[12px] text-muted">{u.username}</span>

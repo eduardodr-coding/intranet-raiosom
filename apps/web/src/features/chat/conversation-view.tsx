@@ -426,6 +426,7 @@ export function ConversationView({
             <AvatarPresenca
               nome={conversa.nome}
               sigla={conversa.sigla}
+              src={conversa.avatarUrl}
               size={36}
               presenca={conversa.presenca}
             />
@@ -808,7 +809,7 @@ export function ConversationView({
         <ul className="flex flex-col gap-3">
           {membros.map((p) => (
             <li key={p.id} className="flex items-center gap-3">
-              <AvatarPresenca nome={p.nome} size={36} presenca={p.presenca} />
+              <AvatarPresenca nome={p.nome} src={p.avatarUrl} size={36} presenca={p.presenca} />
               <span className="flex min-w-0 flex-col leading-tight">
                 <span className="truncate font-titulo text-[14px] font-semibold text-text">
                   {p.nome}

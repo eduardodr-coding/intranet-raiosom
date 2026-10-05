@@ -73,6 +73,7 @@ export function ProfileCard({ user, className }: { user: SessionUser; className?
       <div className="flex flex-col items-center gap-1 px-4 pb-4 text-center">
         <Avatar
           nome={user.nome}
+          src={user.avatarUrl}
           size={64}
           tone="accent"
           className="relative z-10 -mt-8 shadow-card ring-4 ring-surface"

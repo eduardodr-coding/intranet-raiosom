@@ -16,12 +16,13 @@ export function toneFor(seed: string): AvatarTone {
 }
 
 /**
- * Avatar com iniciais. Decorativo (aria-hidden) porque o nome aparece ao lado;
+ * Avatar com foto (quando houver) ou iniciais. Decorativo (aria-hidden) porque o nome aparece ao lado;
  * passe `label` quando estiver sozinho.
  */
 export function Avatar({
   nome,
   sigla,
+  src,
   size = 40,
   sizeClassName,
   tone,
@@ -30,6 +31,8 @@ export function Avatar({
 }: {
   nome: string;
   sigla?: string;
+  /** URL da foto (avatarUrl dos DTOs). Sem ela, mostra as iniciais. */
+  src?: string | null;
   size?: number;
   sizeClassName?: string;
   tone?: AvatarTone;
@@ -42,7 +45,7 @@ export function Avatar({
       aria-label={label}
       aria-hidden={label ? undefined : true}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full leading-none font-semibold select-none',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full leading-none font-semibold select-none',
         TONS[tone ?? toneFor(nome)],
         sizeClassName,
         className,
@@ -51,7 +54,13 @@ export function Avatar({
         sizeClassName ? undefined : { width: size, height: size, fontSize: Math.round(size * 0.36) }
       }
     >
-      {sigla ?? initials(nome)}
+      {src ? (
+        // Foto servida pela própria intranet (sem otimizador: já chega em 512px webp).
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+      ) : (
+        (sigla ?? initials(nome))
+      )}
     </span>
   );
 }

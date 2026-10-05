@@ -88,7 +88,7 @@ export function ComposerCard({
       className={cn(cartao, 'flex flex-col gap-1 p-3 sm:p-4', className)}
     >
       <div className="flex items-center gap-3">
-        <Avatar nome={user.nome} size={48} tone="accent" />
+        <Avatar nome={user.nome} src={user.avatarUrl} size={48} tone="accent" />
         <Link
           href={href(padrao)}
           onClick={(e) => abrir(e, padrao)}

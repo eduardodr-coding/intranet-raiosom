@@ -36,6 +36,7 @@ export function PresencaDot({
 export function AvatarPresenca({
   nome,
   sigla,
+  src,
   size,
   presenca,
   rotulo,
@@ -43,6 +44,7 @@ export function AvatarPresenca({
 }: {
   nome: string;
   sigla?: string;
+  src?: string | null;
   size: number;
   presenca?: Presenca;
   rotulo?: boolean;
@@ -55,7 +57,7 @@ export function AvatarPresenca({
       aria-label={rotulo ? `${nome}${presenca ? `, ${PRESENCA_LABEL[presenca]}` : ''}` : undefined}
       className={cn('relative inline-flex shrink-0', className)}
     >
-      <Avatar nome={nome} sigla={sigla} size={size} />
+      <Avatar nome={nome} sigla={sigla} src={src} size={size} />
       {presenca ? (
         <>
           <PresencaDot

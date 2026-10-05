@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { Container } from '@/components/layout/container';
 import { ThemeSegmented } from '@/components/layout/theme';
 import { linhaDoPerfil } from '@/lib/perfil';
-import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardTitle } from '@/components/ui/card';
+import { FotoPerfil } from '@/features/perfil/foto-perfil';
 import { logout } from '@/lib/actions/auth';
 import { requireSession } from '@/lib/session';
 
@@ -22,12 +22,13 @@ export default async function Perfil() {
   return (
     <Container className="max-w-[640px]">
       <h1 className="sr-only">Meu perfil</h1>
-      <Card className="flex items-center gap-4 p-5">
-        <Avatar nome={user.nome} size={64} tone="accent" />
-        <div className="flex min-w-0 flex-col gap-1">
+      <Card className="flex items-start gap-5 p-5">
+        <FotoPerfil nome={user.nome} avatarUrl={user.avatarUrl} />
+        <div className="flex min-w-0 flex-col gap-1 pt-2">
           <p className="text-[20px] font-semibold text-text">{user.nome}</p>
           <p className="text-[13px] text-muted">{linhaDoPerfil(user)}</p>
           <Badge className="self-start">{ROLE_LABEL[user.role]}</Badge>
+          <p className="pt-1 text-[12px] text-muted">Clique na foto para trocar.</p>
         </div>
       </Card>
 

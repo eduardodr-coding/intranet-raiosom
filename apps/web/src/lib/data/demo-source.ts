@@ -18,6 +18,7 @@ import {
   type SobreavisoDTO,
   type UserAdminDTO,
 } from '@intranet/shared';
+import { urlAvatarDemo } from '../demo-avatar';
 
 /**
  * Converte os fixtures do Figma nos mesmos DTOs que a API vai devolver.
@@ -58,7 +59,7 @@ export class DemoSource {
       nome: u.nome,
       setor: this.setor(u.setor).nome,
       cargo: u.cargo,
-      avatarUrl: null,
+      avatarUrl: urlAvatarDemo(fid(`user:${u.key}`)),
     };
   }
 
@@ -79,7 +80,7 @@ export class DemoSource {
       role: u.role,
       setor: { id: fid(`setor:${s.key}`), nome: s.nome, sigla: s.sigla, unidade: s.unidade },
       cargo: u.cargo,
-      avatarUrl: null,
+      avatarUrl: urlAvatarDemo(fid(`user:${u.key}`)),
       themePref: 'SYSTEM',
       mustChangePassword: false,
     };
@@ -150,7 +151,7 @@ export class DemoSource {
                 subtitulo: setorPessoa.nome,
                 subtituloCurto: setorPessoa.sigla ?? setorPessoa.nome,
                 sigla: initials(autor.nome),
-                avatarUrl: null,
+                avatarUrl: urlAvatarDemo(fid(`user:${autor.key}`)),
               },
           media: p.imagem
             ? [
@@ -183,7 +184,7 @@ export class DemoSource {
         telefone: s.telefone,
         inicio: s.inicio.toISOString(),
         fim: s.fim.toISOString(),
-        avatarUrl: null,
+        avatarUrl: urlAvatarDemo(fid(`user:${s.usuario}`)),
       }));
   }
 
@@ -271,7 +272,7 @@ export class DemoSource {
       nome,
       sigla: outro ? initials(outro.nome) : (c.sigla ?? initials(nome)),
       subtitulo: outro ? `${outro.cargo} · ${this.setor(outro.setor).nome}` : c.subtitulo,
-      avatarUrl: null,
+      avatarUrl: outro ? urlAvatarDemo(fid(`user:${outro.key}`)) : null,
       membros: c.membros.length,
       ultimaMensagem: ultima
         ? {

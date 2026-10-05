@@ -37,3 +37,8 @@ next-env.d.ts
 
 # Pasta de entrega de imagens (os originais vão para assets-originais/)
 imagens/
+
+# Fotos de perfil enviadas no modo demonstração
+.demo-data/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

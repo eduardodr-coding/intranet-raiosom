@@ -84,7 +84,10 @@ export default async function PreviewChat({
             : 'Use “Nova conversa” para falar com alguém de outro setor ou unidade.'}
         </p>
       </div>
-      <MobileTabBar logado naoLidas={todas.reduce((t, c) => t + (c.resumo.silenciada ? 0 : c.resumo.naoLidas), 0)} />
+      <MobileTabBar
+        logado
+        naoLidas={todas.reduce((t, c) => t + (c.resumo.silenciada ? 0 : c.resumo.naoLidas), 0)}
+      />
     </>
   );
 }

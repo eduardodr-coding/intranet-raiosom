@@ -55,7 +55,7 @@ export function SiteHeader({
                 <UserMenu user={user} />
               </div>
               <Link href="/perfil" aria-label={`Perfil de ${user.nome}`} className="lg:hidden">
-                <Avatar nome={user.nome} size={30} />
+                <Avatar nome={user.nome} src={user.avatarUrl} size={30} />
               </Link>
             </>
           ) : (

@@ -98,7 +98,7 @@ export function ChatRail({
         className="mb-1 rounded-full p-1 hover:bg-surface"
       >
         {/* TODO(Fase 5): presença do próprio usuário vem da API (aqui: está usando o chat). */}
-        <AvatarPresenca nome={user.nome} size={34} presenca="DISPONIVEL" />
+        <AvatarPresenca nome={user.nome} src={user.avatarUrl} size={34} presenca="DISPONIVEL" />
       </Link>
       <form action={logout}>
         <button type="submit" className={cn(item, 'text-muted hover:bg-surface hover:text-text')}>

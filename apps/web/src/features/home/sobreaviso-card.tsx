@@ -67,7 +67,7 @@ export function SobreavisoCard({
           <ul className="flex flex-col gap-3">
             {pessoas.map((p) => (
               <li key={p.id} className="flex items-center gap-3">
-                <Avatar nome={p.nome} size={36} />
+                <Avatar nome={p.nome} src={p.avatarUrl} size={36} />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-titulo text-[14px] font-semibold text-text">
                     {p.nome}

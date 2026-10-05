@@ -45,7 +45,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
         onClick={() => setAberto((v) => !v)}
         className="flex h-10 items-center gap-2.5 rounded-control pr-2 pl-1 transition-colors hover:bg-bg"
       >
-        <Avatar nome={user.nome} size={32} />
+        <Avatar nome={user.nome} src={user.avatarUrl} size={32} />
         <span className="hidden flex-col text-left whitespace-nowrap 2xl:flex">
           <span className="text-[13px] leading-tight font-semibold text-text">{user.nome}</span>
           <span className="text-[11.5px] leading-tight text-muted">{linhaDoPerfil(user)}</span>
