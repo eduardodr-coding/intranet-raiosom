@@ -7,11 +7,10 @@ import {
   POST_CATEGORIA_FILTRO_LABEL,
   type PostCategoria,
   type PostDTO,
-  type RamalDTO,
   type SessionUser,
   type SobreavisoDTO,
 } from '@intranet/shared';
-import { Newspaper, Phone, Smartphone } from 'lucide-react';
+import { Newspaper, Smartphone } from 'lucide-react';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/ui/button';
@@ -41,7 +40,6 @@ export interface MuralHomeProps {
   links: ExternalLinkDTO[];
   sobreaviso: SobreavisoDTO[];
   celulares: CelularDTO[];
-  ramais: RamalDTO[];
   eventos: EventoDTO[];
   maxTtlDays: number;
   /** Rota dos filtros do mural (a pré-visualização filtra na própria página). */
@@ -82,7 +80,6 @@ export function MuralHome({
   links,
   sobreaviso,
   celulares,
-  ramais,
   eventos,
   maxTtlDays,
   base = '/',
@@ -183,13 +180,6 @@ export function MuralHome({
 
         <aside aria-label="Contatos e agenda" className="flex flex-col gap-4">
           <SobreavisoCard pessoas={sobreaviso} className="hidden lg:flex" />
-          <ContactListCard
-            titulo="Ramais mais usados"
-            itens={ramais.map((r) => ({ id: r.id, rotulo: r.rotulo, valor: r.numero }))}
-            rodape={{ href: '/ramais', label: 'Todos os ramais' }}
-            vazio="Nenhum ramal cadastrado."
-            IconeVazio={Phone}
-          />
           <ContactListCard
             titulo="Celulares internos"
             itens={celulares.map((c) => ({

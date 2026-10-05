@@ -7,7 +7,6 @@ import {
   getExternalLinks,
   getFeed,
   getPublicConfig,
-  getRamais,
   getSobreavisoVigente,
 } from '@/lib/data';
 import { getSession } from '@/lib/session';
@@ -19,18 +18,15 @@ export default async function Inicio({
 }) {
   const categoria = parseCategoria((await searchParams).categoria);
   const user = await getSession();
-  const [banners, links, sobreaviso, celulares, ramais, eventos, posts, config] = await Promise.all(
-    [
-      getBanners(),
-      getExternalLinks(),
-      getSobreavisoVigente(),
-      getCelulares({ destaque: true }),
-      getRamais({ destaque: true }),
-      getEventos(),
-      getFeed({ categoria, viewerUsername: user?.username ?? null }),
-      getPublicConfig(),
-    ],
-  );
+  const [banners, links, sobreaviso, celulares, eventos, posts, config] = await Promise.all([
+    getBanners(),
+    getExternalLinks(),
+    getSobreavisoVigente(),
+    getCelulares({ destaque: true }),
+    getEventos(),
+    getFeed({ categoria, viewerUsername: user?.username ?? null }),
+    getPublicConfig(),
+  ]);
 
   return (
     <MuralHome
@@ -41,7 +37,6 @@ export default async function Inicio({
       links={links}
       sobreaviso={sobreaviso}
       celulares={celulares}
-      ramais={ramais}
       eventos={eventos}
       maxTtlDays={config.postMaxTtlDays}
     />

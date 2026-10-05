@@ -8,7 +8,6 @@ import {
   getEventos,
   getExternalLinks,
   getPublicConfig,
-  getRamais,
   getSobreavisoVigente,
 } from '@/lib/data';
 import { getSession } from '@/lib/session';
@@ -26,12 +25,11 @@ export default async function PreviewMural({
 
   const categoria = parseCategoria((await searchParams).categoria);
   const user = await getSession();
-  const [banners, links, sobreaviso, celulares, ramais, eventos, config] = await Promise.all([
+  const [banners, links, sobreaviso, celulares, eventos, config] = await Promise.all([
     getBanners(),
     getExternalLinks(),
     getSobreavisoVigente(),
     getCelulares({ destaque: true }),
-    getRamais({ destaque: true }),
     getEventos(),
     getPublicConfig(),
   ]);
@@ -46,7 +44,6 @@ export default async function PreviewMural({
       links={links}
       sobreaviso={sobreaviso}
       celulares={celulares}
-      ramais={ramais}
       eventos={eventos}
       maxTtlDays={config.postMaxTtlDays}
       base="/preview/mural"
