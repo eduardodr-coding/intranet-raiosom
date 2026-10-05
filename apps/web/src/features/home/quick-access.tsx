@@ -1,15 +1,15 @@
 import type { ExternalLinkDTO } from '@intranet/shared';
-import { ArrowUpRight, FileCheck2, type LucideIcon, Phone, Stethoscope } from 'lucide-react';
+import { ArrowUpRight, FileCheck2, Phone, Stethoscope } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { cartao, SectionTitle } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
-import { iconeDoLink } from '@/lib/icones';
+import { type IconeLink, iconeDoLink } from '@/lib/icones';
 
 interface Atalho {
   chave: string;
   titulo: string;
-  Icone: LucideIcon;
+  Icone: IconeLink;
   href: string | null;
   externo: boolean;
 }

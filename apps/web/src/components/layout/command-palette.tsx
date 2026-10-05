@@ -6,7 +6,6 @@ import {
   FileCheck2,
   House,
   LayoutGrid,
-  type LucideIcon,
   MessageSquare,
   Phone,
   Search,
@@ -16,7 +15,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
-import { iconeDoLink } from '@/lib/icones';
+import { type IconeLink, iconeDoLink } from '@/lib/icones';
 
 interface Item {
   id: string;
@@ -24,7 +23,7 @@ interface Item {
   label: string;
   /** Texto extra que também casa com a busca (ex.: resumo do sistema). */
   termos?: string;
-  Icone: LucideIcon;
+  Icone: IconeLink;
   acao: () => void;
 }
 
