@@ -14,9 +14,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (secoes.length === 0) redirect('/sem-permissao');
 
   return (
-    <Container className="lg:flex-row lg:items-start">
+    <Container>
       <AdminNav secoes={secoes.map(({ slug, label }) => ({ slug, label }))} />
-      <div className="flex min-w-0 flex-1 flex-col gap-4 lg:gap-6">{children}</div>
+      <div className="flex min-w-0 flex-col gap-5 lg:gap-6">{children}</div>
     </Container>
   );
 }

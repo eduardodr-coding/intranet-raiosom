@@ -12,13 +12,25 @@ import {
   type UserAdminDTO,
   USER_STATUS_LABEL,
 } from '@intranet/shared';
+import { KeyRound, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/toast';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
-import { inputClasses, TextField } from '@/components/ui/field';
-import { AdminHeader, AvisoDemo, selectClasses, Tabela, Td, Th } from './admin-ui';
+import { CampoBusca, TextField } from '@/components/ui/field';
+import {
+  AcoesLinha,
+  AdminHeader,
+  AvisoDemo,
+  Filtros,
+  selectClasses,
+  Tabela,
+  TabelaVazia,
+  Td,
+  Th,
+} from './admin-ui';
 
 const TOM_PERFIL = { FUNCIONARIO: 'primary', SUPERIOR: 'accent', ADMIN: 'warning' } as const;
 
@@ -45,7 +57,6 @@ export function UsersAdmin({
   const [desligar, setDesligar] = useState<UserAdminDTO | null>(null);
   const [reset, setReset] = useState<{ u: UserAdminDTO; senha: string } | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
-  const [aviso, setAviso] = useState<string | null>(null);
 
   const termo = normalizarBusca(busca);
   const lista = usuarios.filter(
@@ -70,7 +81,7 @@ export function UsersAdmin({
     }
     setErros({});
     setEdicao(null);
-    setAviso('Dados válidos. A gravação (com registro na auditoria) entra na Fase 2.');
+    toast('Dados válidos. A gravação (com registro na auditoria) entra na Fase 2.');
   }
 
   return (
@@ -80,31 +91,20 @@ export function UsersAdmin({
         descricao="Só administradores criam, desligam e alteram perfis."
         acao={
           <Button onClick={() => setEdicao({ tipo: 'novo', senha: senhaTemporaria() })}>
-            + Novo usuário
+            <Plus size={16} aria-hidden /> Novo usuário
           </Button>
         }
       />
       <AvisoDemo fase={2} />
-      {aviso ? (
-        <p
-          className="rounded-control bg-success-soft px-3 py-2 text-[13px] font-medium text-success-ink"
-          role="status"
-        >
-          {aviso}
-        </p>
-      ) : null}
 
-      <div className="flex flex-col gap-2 lg:flex-row">
-        <label className="sr-only" htmlFor="filtro-usuarios">
-          Buscar usuário
-        </label>
-        <input
+      <Filtros>
+        <CampoBusca
           id="filtro-usuarios"
-          type="search"
+          label="Buscar usuário"
           placeholder="Buscar por nome ou usuário"
           value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          className={`${inputClasses} py-2.5 lg:w-72`}
+          onChange={setBusca}
+          className="md:min-w-[240px] md:flex-1"
         />
         <select
           aria-label="Filtrar por perfil"
@@ -132,7 +132,7 @@ export function UsersAdmin({
             </option>
           ))}
         </select>
-      </div>
+      </Filtros>
 
       <Tabela>
         <thead>
@@ -152,7 +152,7 @@ export function UsersAdmin({
                 <span className="flex items-center gap-3">
                   <Avatar nome={u.nome} src={u.avatarUrl} size={32} />
                   <span className="flex flex-col">
-                    <span className="font-semibold">{u.nome}</span>
+                    <span className="font-semibold whitespace-nowrap">{u.nome}</span>
                     <span className="text-[12px] text-muted">{u.username}</span>
                   </span>
                 </span>
@@ -166,29 +166,35 @@ export function UsersAdmin({
                   {USER_STATUS_LABEL[u.status]}
                 </Badge>
               </Td>
-              <Td className="text-muted">{u.lastLoginAt ? formatData(u.lastLoginAt) : '—'}</Td>
+              <Td className="text-muted tabular-nums">
+                {u.lastLoginAt ? formatData(u.lastLoginAt) : 'Nunca entrou'}
+              </Td>
               <Td className="text-right whitespace-nowrap">
-                <Button variant="ghost" size="sm" onClick={() => setEdicao({ tipo: 'editar', u })}>
-                  Editar
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setReset({ u, senha: senhaTemporaria() })}
-                >
-                  Resetar senha
-                </Button>
-                <Button variant="danger" size="sm" onClick={() => setDesligar(u)}>
-                  Desligar
-                </Button>
+                <AcoesLinha
+                  nome={u.nome}
+                  onEditar={() => setEdicao({ tipo: 'editar', u })}
+                  extras={[
+                    {
+                      label: 'Resetar senha',
+                      Icone: KeyRound,
+                      semFoco: true,
+                      onSelect: () => setReset({ u, senha: senhaTemporaria() }),
+                    },
+                  ]}
+                  excluir={{ label: 'Desligar', onSelect: () => setDesligar(u) }}
+                />
               </Td>
             </tr>
           ))}
+          {lista.length === 0 ? (
+            <TabelaVazia
+              colunas={6}
+              titulo="Nenhum usuário com esses filtros"
+              descricao="Confira a grafia ou limpe os filtros de perfil e setor."
+            />
+          ) : null}
         </tbody>
       </Tabela>
-      {lista.length === 0 ? (
-        <p className="text-center text-[13px] text-muted">Nenhum usuário com esses filtros.</p>
-      ) : null}
 
       <Dialog
         open={edicao !== null}
@@ -324,7 +330,7 @@ export function UsersAdmin({
         open={desligar !== null}
         onClose={() => setDesligar(null)}
         onConfirm={() =>
-          setAviso(`${desligar?.nome}: desligamento validado. A gravação entra na Fase 2.`)
+          toast(`${desligar?.nome}: desligamento validado. A gravação entra na Fase 2.`)
         }
         titulo={`Desligar ${desligar?.nome ?? ''}?`}
         confirmar="Desligar"

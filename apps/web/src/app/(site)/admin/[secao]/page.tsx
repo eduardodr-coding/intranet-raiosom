@@ -2,6 +2,7 @@ import { can } from '@intranet/shared';
 import { Construction } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { SECOES_ADMIN } from '@/features/admin/sections';
 import { requireSession } from '@/lib/session';
 
@@ -15,11 +16,11 @@ export default async function SecaoAdmin({ params }: { params: Promise<{ secao: 
 
   return (
     <>
-      <h1 className="text-[24px] font-semibold text-text lg:text-[30px]">{s.label}</h1>
+      <PageHeader titulo={s.label} descricao={s.descricao} />
       <EmptyState
-        icone={<Construction size={22} aria-hidden />}
-        titulo={`Em construção: entra na Fase ${s.fase}`}
-        descricao={`${s.descricao} Segue o mesmo padrão da tela de Convênios: tabela com busca, formulário em painel lateral e confirmação de exclusão.`}
+        icone={<Construction size={20} aria-hidden />}
+        titulo={`Esta tela entra na Fase ${s.fase}`}
+        descricao="Vai seguir o mesmo padrão de Convênios: tabela com busca, formulário em painel lateral e confirmação antes de excluir."
       />
     </>
   );

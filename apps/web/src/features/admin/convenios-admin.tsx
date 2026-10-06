@@ -8,14 +8,25 @@ import {
   formatData,
   normalizarBusca,
 } from '@intranet/shared';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/toast';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
-import { inputClasses, TextField } from '@/components/ui/field';
+import { CampoBusca, inputClasses, TextField } from '@/components/ui/field';
 import { ConvenioLogo } from '../directory/convenio-logo';
 import { STATUS_TOM } from '../directory/convenio-row';
-import { AdminHeader, AvisoDemo, selectClasses, Tabela, Td, Th } from './admin-ui';
+import {
+  AcoesLinha,
+  AdminHeader,
+  AvisoDemo,
+  selectClasses,
+  Tabela,
+  TabelaVazia,
+  Td,
+  Th,
+} from './admin-ui';
 import { type LogoEscolhida, LogoField } from './logo-field';
 
 type Edicao = { novo: true } | { novo: false; c: ConvenioDTO };
@@ -32,7 +43,6 @@ export function ConveniosAdmin({
   const [edicao, setEdicao] = useState<Edicao | null>(abrirNovo ? { novo: true } : null);
   const [excluir, setExcluir] = useState<ConvenioDTO | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
-  const [aviso, setAviso] = useState<string | null>(null);
   const [logo, setLogo] = useState<LogoEscolhida>({ tipo: 'manter' });
 
   const termo = normalizarBusca(busca);
@@ -52,7 +62,7 @@ export function ConveniosAdmin({
     // Fase 3: envia os campos + a logo (multipart) para a API, que guarda a imagem no storage.
     const sobreLogo =
       logo.tipo === 'nova' ? ' com logo nova' : logo.tipo === 'remover' ? ' sem logo' : '';
-    setAviso(`"${r.data.nome}"${sobreLogo} validado. A gravação (com auditoria) entra na Fase 3.`);
+    toast(`"${r.data.nome}"${sobreLogo} validado. A gravação (com auditoria) entra na Fase 3.`);
   }
 
   return (
@@ -67,30 +77,19 @@ export function ConveniosAdmin({
               setEdicao({ novo: true });
             }}
           >
-            + Cadastrar convênio
+            <Plus size={16} aria-hidden /> Cadastrar convênio
           </Button>
         }
       />
       <AvisoDemo fase={3} />
-      {aviso ? (
-        <p
-          className="rounded-control bg-success-soft px-3 py-2 text-[13px] font-medium text-success-ink"
-          role="status"
-        >
-          {aviso}
-        </p>
-      ) : null}
 
-      <label className="sr-only" htmlFor="filtro-convenios">
-        Buscar convênio
-      </label>
-      <input
+      <CampoBusca
         id="filtro-convenios"
-        type="search"
+        label="Buscar convênio"
         placeholder="Buscar convênio"
         value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-        className={`${inputClasses} py-2.5 lg:w-80`}
+        onChange={setBusca}
+        className="md:max-w-sm"
       />
 
       <Tabela>
@@ -118,27 +117,32 @@ export function ConveniosAdmin({
               <Td className="text-muted">{c.examesCobertos}</Td>
               <Td className="text-muted">{formatData(c.updatedAt)}</Td>
               <Td className="text-right whitespace-nowrap">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
+                <AcoesLinha
+                  nome={c.nome}
+                  onEditar={() => {
                     setLogo({ tipo: 'manter' });
                     setEdicao({ novo: false, c });
                   }}
-                >
-                  Editar
-                </Button>
-                <Button variant="danger" size="sm" onClick={() => setExcluir(c)}>
-                  Excluir
-                </Button>
+                  excluir={{ label: 'Excluir', onSelect: () => setExcluir(c) }}
+                />
               </Td>
             </tr>
           ))}
+          {lista.length === 0 ? (
+            <TabelaVazia
+              colunas={5}
+              titulo={
+                convenios.length ? 'Nenhum convênio encontrado' : 'Nenhum convênio cadastrado'
+              }
+              descricao={
+                convenios.length
+                  ? 'Confira a grafia do nome.'
+                  : 'Use “Cadastrar convênio” para incluir o primeiro.'
+              }
+            />
+          ) : null}
         </tbody>
       </Tabela>
-      {lista.length === 0 ? (
-        <p className="text-center text-[13px] text-muted">Nenhum convênio encontrado.</p>
-      ) : null}
 
       <Dialog
         open={edicao !== null}
@@ -223,7 +227,7 @@ export function ConveniosAdmin({
         open={excluir !== null}
         onClose={() => setExcluir(null)}
         onConfirm={() =>
-          setAviso(`Exclusão de "${excluir?.nome}" validada. A gravação entra na Fase 3.`)
+          toast(`Exclusão de "${excluir?.nome}" validada. A gravação entra na Fase 3.`)
         }
         titulo={`Excluir ${excluir?.nome ?? ''}?`}
         descricao="O convênio some da página para todos. Se ele só está suspenso, prefira mudar a situação para Suspenso."

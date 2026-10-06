@@ -10,14 +10,16 @@ import {
   UNIDADE_LABEL,
   UNIDADES,
 } from '@intranet/shared';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/toast';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
-import { inputClasses, TextField } from '@/components/ui/field';
+import { CampoBusca, TextField } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
 import { WeekStrip } from '../directory/week-strip';
-import { AdminHeader, AvisoDemo, Tabela, Td, Th } from './admin-ui';
+import { AcoesLinha, AdminHeader, AvisoDemo, Tabela, TabelaVazia, Td, Th } from './admin-ui';
 import { type LogoEscolhida, LogoField } from './logo-field';
 
 type Edicao = { novo: true } | { novo: false; m: MedicoDTO };
@@ -31,7 +33,6 @@ export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abr
   const [edicao, setEdicao] = useState<Edicao | null>(abrirNovo ? { novo: true } : null);
   const [excluir, setExcluir] = useState<MedicoDTO | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
-  const [aviso, setAviso] = useState<string | null>(null);
   const [foto, setFoto] = useState<LogoEscolhida>({ tipo: 'manter' });
   const [nomeDigitado, setNomeDigitado] = useState('');
 
@@ -68,7 +69,7 @@ export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abr
     // Fase 3: envia os campos + a foto (multipart) para a API, que guarda a imagem no storage.
     const sobreFoto =
       foto.tipo === 'nova' ? ' com foto nova' : foto.tipo === 'remover' ? ' sem foto' : '';
-    setAviso(`"${r.data.nome}"${sobreFoto} validado. A gravação (com auditoria) entra na Fase 3.`);
+    toast(`"${r.data.nome}"${sobreFoto} validado. A gravação (com auditoria) entra na Fase 3.`);
   }
 
   return (
@@ -76,28 +77,21 @@ export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abr
       <AdminHeader
         titulo="Corpo Clínico"
         descricao="Médicos, especialidades, unidades e dias de atendimento."
-        acao={<Button onClick={() => abrir({ novo: true })}>+ Cadastrar médico</Button>}
+        acao={
+          <Button onClick={() => abrir({ novo: true })}>
+            <Plus size={16} aria-hidden /> Cadastrar médico
+          </Button>
+        }
       />
       <AvisoDemo fase={3} />
-      {aviso ? (
-        <p
-          className="rounded-control bg-success-soft px-3 py-2 text-[13px] font-medium text-success-ink"
-          role="status"
-        >
-          {aviso}
-        </p>
-      ) : null}
 
-      <label className="sr-only" htmlFor="filtro-medicos">
-        Buscar médico
-      </label>
-      <input
+      <CampoBusca
         id="filtro-medicos"
-        type="search"
+        label="Buscar médico"
         placeholder="Buscar por nome, especialidade ou CRM"
         value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-        className={`${inputClasses} py-2.5 lg:w-80`}
+        onChange={setBusca}
+        className="md:max-w-sm"
       />
 
       <Tabela>
@@ -128,22 +122,27 @@ export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abr
                 <WeekStrip dias={m.diasAtendimento} className="w-48" />
               </Td>
               <Td className="text-right whitespace-nowrap">
-                <Button variant="ghost" size="sm" onClick={() => abrir({ novo: false, m })}>
-                  Editar
-                </Button>
-                <Button variant="danger" size="sm" onClick={() => setExcluir(m)}>
-                  Excluir
-                </Button>
+                <AcoesLinha
+                  nome={m.nome}
+                  onEditar={() => abrir({ novo: false, m })}
+                  excluir={{ label: 'Excluir', onSelect: () => setExcluir(m) }}
+                />
               </Td>
             </tr>
           ))}
+          {lista.length === 0 ? (
+            <TabelaVazia
+              colunas={5}
+              titulo={medicos.length ? 'Nenhum médico encontrado' : 'Nenhum médico cadastrado'}
+              descricao={
+                medicos.length
+                  ? 'Confira o nome, a especialidade ou o CRM.'
+                  : 'Use “Cadastrar médico” para incluir o primeiro.'
+              }
+            />
+          ) : null}
         </tbody>
       </Tabela>
-      {lista.length === 0 ? (
-        <p className="text-center text-[13px] text-muted">
-          {medicos.length ? 'Nenhum médico encontrado.' : 'Nenhum médico cadastrado ainda.'}
-        </p>
-      ) : null}
 
       <Dialog
         open={edicao !== null}
@@ -274,7 +273,7 @@ export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abr
         open={excluir !== null}
         onClose={() => setExcluir(null)}
         onConfirm={() =>
-          setAviso(`Exclusão de "${excluir?.nome}" validada. A gravação entra na Fase 3.`)
+          toast(`Exclusão de "${excluir?.nome}" validada. A gravação entra na Fase 3.`)
         }
         titulo={`Excluir ${excluir?.nome ?? ''}?`}
         descricao="O médico some da página Corpo Clínico. Se ele só está afastado, prefira desmarcar “Aparece na página”."
