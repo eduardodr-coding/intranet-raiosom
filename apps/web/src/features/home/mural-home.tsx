@@ -10,8 +10,7 @@ import {
   type SessionUser,
   type SobreavisoDTO,
 } from '@intranet/shared';
-import { Newspaper, Smartphone } from 'lucide-react';
-import Image from 'next/image';
+import { Megaphone, Newspaper, Smartphone } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -19,18 +18,11 @@ import { ComposerCard } from '@/features/feed/composer-card';
 import { FeedFilters } from '@/features/feed/feed-filters';
 import { PostCard, Timeline } from '@/features/feed/post-card';
 import { BannerCard } from './banner-card';
+import { BoasVindas } from './boas-vindas';
 import { ContactListCard } from './contact-list-card';
 import { EventosCard } from './eventos-card';
-import { ProfileCard, VisitorCard } from './profile-card';
 import { QuickAccess } from './quick-access';
 import { SobreavisoCard } from './sobreaviso-card';
-
-const dataLonga = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'America/Sao_Paulo',
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
 
 export interface MuralHomeProps {
   user: SessionUser | null;
@@ -48,29 +40,12 @@ export interface MuralHomeProps {
   aviso?: ReactNode;
 }
 
-function SeloPadi() {
-  return (
-    <div className="flex items-center gap-3 px-1 pt-1">
-      <Image
-        src="/brand/selo-padi.png"
-        alt="Qualidade PADI acreditada pelo CBR"
-        width={44}
-        height={44}
-        className="shrink-0 rounded-full bg-seal p-0.5 shadow-card"
-      />
-      <p className="text-[12px] leading-snug text-muted">
-        Qualidade PADI
-        <br />
-        acreditada pelo CBR
-      </p>
-    </div>
-  );
-}
-
 /**
- * Home em três colunas no estilo feed. xl: crachá + acesso rápido | composer, filtros e feed
- * | contatos e agenda. lg: a coluna esquerda vira uma faixa no topo. Celular: uma coluna
- * (acesso rápido 3×3, composer, feed) acima da barra inferior.
+ * Início. Abre com a busca (o que o balcão mais faz). Depois: o Mural no centro e, à direita,
+ * "quem chamar e o que vem aí" (sobreaviso, celulares, agenda).
+ * xl: duas colunas, a direita fixa ao rolar. lg: os três cartões viram uma faixa acima do mural.
+ * Celular: acesso rápido 3×3 (no desktop os sistemas estão na barra lateral), sobreaviso antes do
+ * mural e os demais cartões depois dele.
  */
 export function MuralHome({
   user,
@@ -88,69 +63,76 @@ export function MuralHome({
   const podePublicar = can(user?.role, 'post:create');
   const podeEditar = can(user?.role, 'post:update:any');
   const podeExcluir = can(user?.role, 'post:delete:any');
-  const hoje = dataLonga.format(new Date());
-  const cartaoPerfil = user ? <ProfileCard user={user} /> : <VisitorCard />;
 
   return (
-    <div className="mx-auto w-full max-w-[1248px] px-4 pt-4 pb-6 lg:px-6 lg:pt-6">
-      <h1 className="sr-only">Início · Intranet Raio Som</h1>
+    <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 pt-4 pb-8 sm:px-6 lg:gap-8 lg:px-10 lg:pt-8 lg:pb-14">
       {aviso}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6 xl:grid-cols-[240px_minmax(0,1fr)_320px]">
+      <BoasVindas user={user} />
+
+      <QuickAccess links={links} id="atalhos" className="lg:hidden" />
+
+      <div className="grid gap-5 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
         <aside
-          aria-label="Seu perfil e acesso rápido"
-          className="sticky top-[96px] hidden flex-col gap-4 self-start xl:flex"
+          aria-label="Quem chamar e agenda"
+          className="order-last grid content-start gap-4 lg:order-first lg:grid-cols-3 xl:sticky xl:top-8 xl:order-last xl:grid-cols-1 xl:self-start"
         >
-          {cartaoPerfil}
-          <QuickAccess links={links} variante="lista" id="atalhos-coluna" />
-        </aside>
-
-        <div className="hidden gap-6 lg:col-span-2 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] xl:hidden">
-          {cartaoPerfil}
-          <QuickAccess
-            links={links}
-            variante="lista"
-            id="atalhos-faixa"
-            listaClassName="grid grid-cols-3 gap-x-1"
+          <SobreavisoCard pessoas={sobreaviso} className="hidden lg:flex" />
+          <ContactListCard
+            titulo="Celulares internos"
+            itens={celulares.map((c) => ({
+              id: c.id,
+              rotulo: c.descricao,
+              valor: c.numero,
+              telefone: true,
+            }))}
+            rodape={{ href: '/ramais', label: 'Ramais e contatos' }}
+            vazio="Nenhum celular cadastrado."
+            IconeVazio={Smartphone}
           />
-        </div>
-
-        <QuickAccess links={links} id="atalhos" className="lg:hidden" />
+          <EventosCard eventos={eventos} podeCadastrar={can(user?.role, 'directory:write')} />
+        </aside>
 
         <section
           id="mural"
           aria-labelledby="mural-titulo"
-          className="flex min-w-0 scroll-mt-24 flex-col gap-3"
+          className="flex min-w-0 scroll-mt-20 flex-col gap-4"
         >
-          {banners.length > 0 ? <BannerCard banners={banners} /> : null}
-          {user && podePublicar ? <ComposerCard user={user} maxTtlDays={maxTtlDays} /> : null}
           {/* Celular: "quem chamar" antes do feed (abaixo dele ficaria fora de alcance). */}
           <SobreavisoCard pessoas={sobreaviso} id="sobreaviso-celular" className="lg:hidden" />
+          {banners.length > 0 ? <BannerCard banners={banners} /> : null}
 
-          <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-            <div className="flex flex-col">
-              <h2
-                id="mural-titulo"
-                className="font-titulo text-[24px] font-bold tracking-[-0.01em] text-text lg:text-[26px]"
-              >
-                Mural
-              </h2>
-              <p className="text-[12.5px] text-muted first-letter:uppercase">{hoje}</p>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-1">
+            <h2
+              id="mural-titulo"
+              className="font-titulo text-[22px] font-bold tracking-[-0.015em] text-text lg:text-[24px]"
+            >
+              Mural
+            </h2>
             <FeedFilters ativa={categoria} base={base} />
           </div>
 
+          {user && podePublicar ? <ComposerCard user={user} maxTtlDays={maxTtlDays} /> : null}
+
           {posts.length === 0 ? (
             <EmptyState
-              icone={<Newspaper size={20} aria-hidden />}
+              icone={
+                categoria ? (
+                  <Newspaper size={20} aria-hidden />
+                ) : (
+                  <Megaphone size={20} aria-hidden />
+                )
+              }
               titulo={
                 categoria
                   ? `Nenhuma publicação em ${POST_CATEGORIA_FILTRO_LABEL[categoria]}`
-                  : 'Nenhuma publicação ainda'
+                  : 'O mural está em dia'
               }
               descricao={
                 categoria
-                  ? 'Tente outra categoria.'
-                  : 'Comunicados, contratações e avisos de agenda aparecem aqui.'
+                  ? 'Tente outra categoria ou veja todas as publicações.'
+                  : podePublicar
+                    ? 'Nenhum aviso publicado ainda. Comunicados, contratações e eventos que você publicar aparecem aqui para todos.'
+                    : 'Nenhum aviso publicado ainda. Comunicados, contratações e eventos da clínica aparecem aqui.'
               }
               acao={
                 categoria ? (
@@ -159,7 +141,6 @@ export function MuralHome({
                   </ButtonLink>
                 ) : null
               }
-              className="shadow-card"
             />
           ) : (
             <Timeline>
@@ -177,24 +158,6 @@ export function MuralHome({
             </Timeline>
           )}
         </section>
-
-        <aside aria-label="Contatos e agenda" className="flex flex-col gap-4">
-          <SobreavisoCard pessoas={sobreaviso} className="hidden lg:flex" />
-          <ContactListCard
-            titulo="Celulares internos"
-            itens={celulares.map((c) => ({
-              id: c.id,
-              rotulo: c.descricao,
-              valor: c.numero,
-              telefone: true,
-            }))}
-            rodape={{ href: '/ramais', label: 'Todos os contatos' }}
-            vazio="Nenhum celular cadastrado."
-            IconeVazio={Smartphone}
-          />
-          <EventosCard eventos={eventos} podeCadastrar={can(user?.role, 'directory:write')} />
-          <SeloPadi />
-        </aside>
       </div>
     </div>
   );

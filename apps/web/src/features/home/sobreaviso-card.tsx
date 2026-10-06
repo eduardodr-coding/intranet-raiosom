@@ -1,6 +1,5 @@
 import type { SobreavisoDTO } from '@intranet/shared';
-import { ArrowRight, LifeBuoy } from 'lucide-react';
-import Link from 'next/link';
+import { LifeBuoy } from 'lucide-react';
 import { Avatar } from '@/components/ui/avatar';
 import { cartao } from '@/components/ui/card';
 import { Phone } from '@/components/ui/phone';
@@ -49,20 +48,7 @@ export function SobreavisoCard({
       </div>
       <div className="flex flex-col gap-3 border-t border-border px-4 py-3.5 lg:px-5">
         {pessoas.length === 0 ? (
-          <>
-            <p className="text-[13.5px] text-text">Ninguém escalado no momento.</p>
-            <Link
-              href="/ramais"
-              className="group inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-primary-ink hover:underline"
-            >
-              Ver ramais e contatos
-              <ArrowRight
-                size={15}
-                aria-hidden
-                className="transition-transform group-hover:translate-x-0.5"
-              />
-            </Link>
-          </>
+          <p className="text-[13.5px] text-text">Ninguém escalado no momento.</p>
         ) : (
           <ul className="flex flex-col gap-3">
             {pessoas.map((p) => (
