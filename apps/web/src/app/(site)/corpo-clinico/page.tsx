@@ -97,7 +97,7 @@ export default async function CorpoClinico({
           {medicos.map((m) => (
             <li
               key={m.id}
-              className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
+              className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card"
             >
               <div className="flex items-center gap-3">
                 <Avatar nome={m.nome} src={m.fotoUrl} size={44} />

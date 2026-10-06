@@ -18,7 +18,7 @@ const rotulo = 'text-[12px] font-medium text-muted';
 /** Convênios em tabela no desktop e em blocos no mobile. */
 export function ConvenioList({ convenios }: { convenios: ConvenioDTO[] }) {
   return (
-    <div className="overflow-hidden rounded-card border border-border bg-surface">
+    <div className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
       <div
         aria-hidden
         className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_100px] gap-6 border-b border-border bg-bg px-5 py-2.5 lg:grid"
