@@ -15,13 +15,13 @@ export default async function NovaPublicacao({
   const categoria = (POST_CATEGORIAS as readonly unknown[]).includes(sp.categoria)
     ? (sp.categoria as PostCategoria)
     : 'COMUNICADO';
-  const { postMaxTtlDays } = await getPublicConfig();
+  const { postMaxTtlMonths } = await getPublicConfig();
 
   return (
     <PostComposerForm
       user={user}
       categoriaInicial={categoria}
-      maxTtlDays={postMaxTtlDays}
+      maxTtlMonths={postMaxTtlMonths}
       abrirFoto={sp.foto === '1'}
     />
   );

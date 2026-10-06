@@ -38,7 +38,7 @@ export default async function Inicio({
       sobreaviso={sobreaviso}
       celulares={celulares}
       eventos={eventos}
-      maxTtlDays={config.postMaxTtlDays}
+      maxTtlMonths={config.postMaxTtlMonths}
     />
   );
 }

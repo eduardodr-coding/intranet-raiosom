@@ -12,11 +12,11 @@ export async function criarPublicacao(_prev: FormState, form: FormData): Promise
     return { erro: 'Seu perfil não permite publicar.' };
   }
 
-  const { postMaxTtlDays } = await getPublicConfig();
+  const { postMaxTtlMonths } = await getPublicConfig();
   const dia = String(form.get('expiraEm') ?? '');
   const imagens = form.getAll('imagens').filter((f): f is File => f instanceof File && f.size > 0);
 
-  const dados = makeCreatePostSchema(postMaxTtlDays).safeParse({
+  const dados = makeCreatePostSchema(postMaxTtlMonths).safeParse({
     categoria: form.get('categoria'),
     conteudo: form.get('conteudo'),
     // "2026-12-28" -> fim do dia no horário de Brasília

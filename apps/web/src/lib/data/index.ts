@@ -2,6 +2,7 @@ import 'server-only';
 import {
   type BannerDTO,
   type CelularDTO,
+  clampPostTtlMonths,
   type ConvenioDTO,
   type ConvenioStatus,
   type ConversationSummaryDTO,
@@ -40,7 +41,9 @@ const contem = (texto: string | null | undefined, termo: string) =>
 
 export async function getPublicConfig(): Promise<PublicConfigDTO> {
   return {
-    postMaxTtlDays: Number(process.env.POST_MAX_TTL_DAYS ?? LIMITS.POST_MAX_TTL_DAYS),
+    postMaxTtlMonths: clampPostTtlMonths(
+      Number(process.env.POST_MAX_TTL_MONTHS ?? LIMITS.POST_MAX_TTL_MONTHS),
+    ),
     chatRetentionDays: Number(process.env.CHAT_RETENTION_DAYS ?? LIMITS.CHAT_RETENTION_DAYS),
   };
 }

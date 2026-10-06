@@ -64,11 +64,11 @@ const href = ({ categoria, foto }: Abertura) =>
  */
 export function ComposerCard({
   user,
-  maxTtlDays,
+  maxTtlMonths,
   className,
 }: {
   user: SessionUser;
-  maxTtlDays: number;
+  maxTtlMonths: number;
   className?: string;
 }) {
   const [aberto, setAberto] = useState<Abertura | null>(null);
@@ -123,7 +123,7 @@ export function ComposerCard({
             key={`${aberto.categoria}-${aberto.foto}`}
             user={user}
             categoriaInicial={aberto.categoria}
-            maxTtlDays={maxTtlDays}
+            maxTtlMonths={maxTtlMonths}
             abrirFoto={aberto.foto}
             variante="modal"
             onFechar={() => setAberto(null)}

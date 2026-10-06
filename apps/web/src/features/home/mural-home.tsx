@@ -33,7 +33,7 @@ export interface MuralHomeProps {
   sobreaviso: SobreavisoDTO[];
   celulares: CelularDTO[];
   eventos: EventoDTO[];
-  maxTtlDays: number;
+  maxTtlMonths: number;
   /** Rota dos filtros do mural (a pré-visualização filtra na própria página). */
   base?: string;
   /** Faixa acima do layout (aviso da pré-visualização). */
@@ -56,7 +56,7 @@ export function MuralHome({
   sobreaviso,
   celulares,
   eventos,
-  maxTtlDays,
+  maxTtlMonths,
   base = '/',
   aviso,
 }: MuralHomeProps) {
@@ -111,7 +111,7 @@ export function MuralHome({
             <FeedFilters ativa={categoria} base={base} />
           </div>
 
-          {user && podePublicar ? <ComposerCard user={user} maxTtlDays={maxTtlDays} /> : null}
+          {user && podePublicar ? <ComposerCard user={user} maxTtlMonths={maxTtlMonths} /> : null}
 
           {posts.length === 0 ? (
             <EmptyState

@@ -45,7 +45,7 @@ export default async function PreviewMural({
       sobreaviso={sobreaviso}
       celulares={celulares}
       eventos={eventos}
-      maxTtlDays={config.postMaxTtlDays}
+      maxTtlMonths={config.postMaxTtlMonths}
       base="/preview/mural"
       aviso={
         <p

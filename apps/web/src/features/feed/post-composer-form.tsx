@@ -2,7 +2,9 @@
 
 import {
   addDays,
-  formatDiaMes,
+  addMonthsInTz,
+  formatData,
+  formatMeses,
   LIMITS,
   POST_CATEGORIA_LABEL,
   POST_IMAGE_MIME,
@@ -26,6 +28,14 @@ import { cn } from '@/lib/cn';
 const CATEGORIAS: PostCategoria[] = ['COMUNICADO', 'CONTRATACAO', 'AGENDA', 'EVENTO'];
 const FORM_ID = 'form-publicacao';
 
+/** Atalhos de "Visível até". Os que passam do limite configurado não aparecem. */
+const ATALHOS_PRAZO: { id: string; label: string; meses?: number }[] = [
+  { id: '1s', label: '1 semana' },
+  { id: '1m', label: '1 mês', meses: 1 },
+  { id: '3m', label: '3 meses', meses: 3 },
+  { id: '6m', label: '6 meses', meses: 6 },
+];
+
 interface Previa {
   url: string;
   nome: string;
@@ -38,14 +48,14 @@ interface Previa {
 export function PostComposerForm({
   user,
   categoriaInicial,
-  maxTtlDays,
+  maxTtlMonths,
   abrirFoto,
   variante = 'pagina',
   onFechar,
 }: {
   user: SessionUser;
   categoriaInicial: PostCategoria;
-  maxTtlDays: number;
+  maxTtlMonths: number;
   abrirFoto: boolean;
   variante?: 'pagina' | 'modal';
   onFechar?: () => void;
@@ -54,8 +64,16 @@ export function PostComposerForm({
   const [estado, enviar, enviando] = useActionState<FormState, FormData>(criarPublicacao, {});
   const [categoria, setCategoria] = useState(categoriaInicial);
   const hoje = ymdInTz(new Date());
-  const maximo = ymdInTz(addDays(new Date(), maxTtlDays));
-  const [expira, setExpira] = useState(maximo);
+  const maximo = ymdInTz(addMonthsInTz(new Date(), maxTtlMonths));
+  const atalhos = ATALHOS_PRAZO.filter((a) => !a.meses || a.meses <= maxTtlMonths);
+  const [prazo, setPrazo] = useState<string>('1m');
+  const [dataPersonalizada, setDataPersonalizada] = useState(
+    ymdInTz(addMonthsInTz(new Date(), 1)),
+  );
+  const atalho = atalhos.find((a) => a.id === prazo);
+  const expira = atalho
+    ? ymdInTz(atalho.meses ? addMonthsInTz(new Date(), atalho.meses) : addDays(new Date(), 7))
+    : dataPersonalizada;
   const [previas, setPrevias] = useState<Previa[]>([]);
   const [erroImagem, setErroImagem] = useState<string | null>(null);
   const arquivos = useRef<HTMLInputElement>(null);
@@ -86,7 +104,10 @@ export function PostComposerForm({
   }
 
   const nomeSetor = user.setor ? user.setor.nome : null;
-  const visivelAte = formatDiaMes(`${expira}T12:00:00-03:00`);
+  const dataValida = /^\d{4}-\d{2}-\d{2}$/.test(expira);
+  const visivelAte = dataValida ? formatData(`${expira}T12:00:00-03:00`) : null;
+  // Aviso imediato; o servidor repete a regra com a mesma mensagem.
+  const foraDoLimite = prazo === 'data' && dataValida && expira > maximo;
 
   return (
     <>
@@ -113,6 +134,8 @@ export function PostComposerForm({
         <form
           id={FORM_ID}
           action={enviar}
+          // Os erros vêm do servidor (mesmos schemas de @intranet/shared), com as mensagens da casa.
+          noValidate
           className={cn(
             'flex flex-col gap-[18px] lg:gap-5',
             pagina &&
@@ -255,42 +278,73 @@ export function PostComposerForm({
             ) : null}
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={`${ids}-expira`} className="text-[13px] font-medium text-text">
+          <fieldset className="flex flex-col gap-2" aria-describedby={`${ids}-expira-ajuda`}>
+            <legend className="mb-2 text-[13px] leading-[normal] font-medium text-text">
               Visível até
-            </label>
-            <div className="relative max-w-[220px]">
-              <CalendarDays
-                size={17}
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 right-3 z-10 -translate-y-1/2 text-primary-ink"
-              />
-              <input
-                id={`${ids}-expira`}
-                type="date"
-                name="expiraEm"
-                required
-                min={hoje}
-                max={maximo}
-                value={expira}
-                onChange={(e) => setExpira(e.target.value)}
-                // O seletor nativo fica transparente sobre o ícone do tema (continua clicável).
-                className={cn(
-                  inputClasses,
-                  'relative pr-10 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-10 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0',
-                )}
-              />
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {[...atalhos, { id: 'data', label: 'Outra data' }].map((a) => (
+                <label
+                  key={a.id}
+                  className={cn(
+                    chipClasses(prazo === a.id),
+                    'cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-primary-ink',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="prazo"
+                    value={a.id}
+                    checked={prazo === a.id}
+                    onChange={() => setPrazo(a.id)}
+                    className="sr-only"
+                  />
+                  {a.label}
+                </label>
+              ))}
             </div>
-            <p className="text-[12px] text-muted">
-              Esta publicação ficará visível até {visivelAte}. Depois disso ela sai do mural e é
-              apagada (máximo de {maxTtlDays} dias).
+            {prazo === 'data' ? (
+              <div className="relative max-w-[220px]">
+                <label htmlFor={`${ids}-expira`} className="sr-only">
+                  Data de expiração
+                </label>
+                <CalendarDays
+                  size={17}
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 right-3 z-10 -translate-y-1/2 text-primary-ink"
+                />
+                <input
+                  id={`${ids}-expira`}
+                  type="date"
+                  name="expiraEm"
+                  required
+                  min={hoje}
+                  max={maximo}
+                  value={dataPersonalizada}
+                  onChange={(e) => setDataPersonalizada(e.target.value)}
+                  aria-invalid={foraDoLimite || estado.campos?.expiresAt ? true : undefined}
+                  // O seletor nativo fica transparente sobre o ícone do tema (continua clicável).
+                  className={cn(
+                    inputClasses,
+                    'relative pr-10 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-10 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0',
+                  )}
+                />
+              </div>
+            ) : (
+              <input type="hidden" name="expiraEm" value={expira} />
+            )}
+            <p id={`${ids}-expira-ajuda`} className="text-[12px] text-muted">
+              {visivelAte ? `Esta publicação ficará visível até ${visivelAte}. ` : ''}
+              Depois disso ela sai do mural e é apagada (máximo de {formatMeses(maxTtlMonths)}).
             </p>
-            {estado.campos?.expiresAt ? (
+            {foraDoLimite || estado.campos?.expiresAt ? (
               <p className="text-[12px] font-medium text-danger-ink" role="alert">
-                {estado.campos.expiresAt}
+                {foraDoLimite
+                  ? `A publicação pode ficar visível por no máximo ${formatMeses(maxTtlMonths)}`
+                  : estado.campos?.expiresAt}
               </p>
             ) : null}
-          </div>
+          </fieldset>
 
           {estado.erro ? (
             <p
