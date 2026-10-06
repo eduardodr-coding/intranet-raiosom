@@ -1,5 +1,6 @@
 // Modelos de leitura que a API devolve e o front consome. Datas trafegam como ISO string.
 import type {
+  AuditAcao,
   ConversationTipo,
   ConvenioStatus,
   DiaSemana,
@@ -140,6 +141,8 @@ export interface MedicoDTO {
 
 export interface RamalDTO {
   id: string;
+  /** Setor associado, ou null (Portaria, Telefonia... não têm setor cadastrado). */
+  setorId: string | null;
   /** Nome do setor associado, ou null (Portaria, Telefonia... não têm setor cadastrado). */
   setor: string | null;
   /** Texto exibido: posto ou pessoa ("Recep Clinica Terreo", "Faturamento (Isadora)"). */
@@ -167,6 +170,7 @@ export interface CelularDTO {
 
 export interface SobreavisoDTO {
   id: string;
+  userId: string;
   nome: string;
   rotulo: string | null;
   telefone: string;
@@ -274,4 +278,26 @@ export interface PublicConfigDTO {
   /** Limite de expiração das publicações, em meses de calendário (1 a 6). */
   postMaxTtlMonths: number;
   chatRetentionDays: number;
+}
+
+/** Banner no painel: inclui os expirados e os inativos, com a data de expiração. */
+export interface BannerAdminDTO extends BannerDTO {
+  expiresAt: string;
+  ativo: boolean;
+  ordem: number;
+}
+
+export interface AuditLogDTO {
+  id: string;
+  /** Quem fez; null quando a pessoa foi anonimizada ou a ação foi do sistema. */
+  ator: { id: string; nome: string; username: string } | null;
+  acao: AuditAcao;
+  /** "Usuário", "Convênio", "Ramal"... */
+  entidade: string;
+  /** Nome legível do registro afetado ("Convênio Unimed", "admin.teste"). */
+  alvo: string | null;
+  ip: string | null;
+  createdAt: string;
+  /** Só no modo demonstração: linha de exemplo, não aconteceu. */
+  exemplo?: boolean;
 }

@@ -100,3 +100,28 @@ export const EXTERNAL_LINK_KEYS = [
   'treinamentos',
 ] as const;
 export type ExternalLinkKey = (typeof EXTERNAL_LINK_KEYS)[number];
+
+/** Ações registradas na auditoria (coluna audit_log.acao). */
+export const AUDIT_ACOES = [
+  'CRIAR',
+  'EDITAR',
+  'EXCLUIR',
+  'TROCAR_PERFIL',
+  'RESETAR_SENHA',
+  'DESLIGAR',
+  'REATIVAR',
+  'ENTRAR',
+  'FALHA_LOGIN',
+] as const;
+export type AuditAcao = (typeof AUDIT_ACOES)[number];
+export const AUDIT_ACAO_LABEL: Record<AuditAcao, string> = {
+  CRIAR: 'Criou',
+  EDITAR: 'Editou',
+  EXCLUIR: 'Excluiu',
+  TROCAR_PERFIL: 'Trocou o perfil',
+  RESETAR_SENHA: 'Resetou a senha',
+  DESLIGAR: 'Desligou',
+  REATIVAR: 'Reativou',
+  ENTRAR: 'Entrou',
+  FALHA_LOGIN: 'Falha de login',
+};

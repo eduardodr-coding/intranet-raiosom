@@ -6,6 +6,7 @@ export * from './enums.js';
 export * from './format.js';
 export * from './permissions.js';
 export * from './ramais.js';
+export * from './schemas/audit.js';
 export * from './schemas/auth.js';
 export * from './schemas/chat.js';
 export * from './schemas/directory.js';

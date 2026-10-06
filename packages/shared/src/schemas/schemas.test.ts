@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { changePasswordSchema } from './auth.js';
 import { sendMessageSchema } from './chat.js';
 import { LIMITS } from '../constants.js';
-import { externalLinkSchema, makeBannerSchema } from './directory.js';
+import { auditQuerySchema } from './audit.js';
+import {
+  externalLinkSchema,
+  makeBannerSchema,
+  ramalSchema,
+  sobreavisoConflito,
+  sobreavisoSchema,
+} from './directory.js';
 import {
   clampPostTtlMonths,
   expiresAtSchema,
@@ -125,22 +132,95 @@ describe('link externo (painel Serviços)', () => {
   const base = { chave: 'treinamentos', titulo: 'Portal de Treinamentos' } as const;
   const url = (u: string) => externalLinkSchema.safeParse({ ...base, url: u });
 
-  it('aceita https://', () => {
+  it('aceita https:// e http:// (sistemas da rede interna sem certificado)', () => {
     expect(url('https://raiosom.com.br/portal_treinamento/index.html').success).toBe(true);
+    expect(url('http://raiosom.com.br/chamados/').success).toBe(true);
   });
 
   it('aceita vazio (sistema ainda sem endereço)', () => {
     expect(url('').success).toBe(true);
   });
 
-  it.each([
-    'http://raiosom.com.br/chamados/',
-    'raiosom.com.br',
-    'javascript:alert(1)',
-    'ftp://x.y',
-  ])('recusa %s', (u) => {
+  it.each(['raiosom.com.br', 'javascript:alert(1)', 'ftp://x.y'])('recusa %s', (u) => {
     const r = url(u);
     expect(r.success).toBe(false);
     expect(r.error?.issues[0]?.message).toMatch(/https:\/\//);
+  });
+});
+
+describe('ramal (painel Ramais)', () => {
+  const base = { descricao: 'Agendamento - Guichê 8', unidade: 'GRAVATAI' } as const;
+
+  it.each(['131', '0+4001', '12', '123456'])('aceita o número %s', (numero) => {
+    expect(ramalSchema.safeParse({ ...base, numero }).success).toBe(true);
+  });
+
+  it.each(['1', '1234567', '0+', '40-01', 'abc'])('recusa o número %s', (numero) => {
+    expect(ramalSchema.safeParse({ ...base, numero }).success).toBe(false);
+  });
+
+  it('setor e local são opcionais; vazio vira null', () => {
+    const r = ramalSchema.parse({ ...base, numero: '159', local: '', setorId: null });
+    expect(r.local).toBeNull();
+    expect(r.setorId).toBeNull();
+    expect(r.destaque).toBe(false);
+  });
+
+  it('exige descrição e unidade', () => {
+    const r = ramalSchema.safeParse({ numero: '131', descricao: '' });
+    expect(r.error?.issues.map((i) => i.path[0])).toEqual(['descricao', 'unidade']);
+  });
+});
+
+describe('sobreaviso', () => {
+  const p = (id: string, inicio: string, fim: string) => ({ id, inicio, fim });
+  const escala = [
+    p('a', '2026-10-05T11:00:00Z', '2026-10-12T11:00:00Z'),
+    p('b', '2026-10-12T11:00:00Z', '2026-10-19T11:00:00Z'),
+  ];
+
+  it('o fim precisa ser depois do início', () => {
+    const r = sobreavisoSchema.safeParse({
+      userId: UUID,
+      telefone: '(51) 99999-0000',
+      inicio: '2026-10-10T08:00',
+      fim: '2026-10-10T08:00',
+    });
+    expect(r.error?.issues[0]?.message).toBe('O fim precisa ser depois do início');
+  });
+
+  it('recusa período que cruza outro', () => {
+    expect(
+      sobreavisoConflito(p('n', '2026-10-11T11:00:00Z', '2026-10-13T11:00:00Z'), escala)?.id,
+    ).toBe('a');
+  });
+
+  it('aceita período que só encosta no anterior', () => {
+    expect(
+      sobreavisoConflito(p('n', '2026-10-19T11:00:00Z', '2026-10-26T11:00:00Z'), escala),
+    ).toBeNull();
+  });
+
+  it('na edição ignora o próprio período', () => {
+    expect(
+      sobreavisoConflito(p('a', '2026-10-05T11:00:00Z', '2026-10-12T11:00:00Z'), escala),
+    ).toBeNull();
+  });
+});
+
+describe('filtros da auditoria', () => {
+  it('aceita vazio', () => {
+    expect(auditQuerySchema.safeParse({ actorId: '', acao: '', de: '', ate: '' }).success).toBe(
+      true,
+    );
+  });
+
+  it('recusa período invertido', () => {
+    const r = auditQuerySchema.safeParse({ de: '2026-10-05', ate: '2026-10-01' });
+    expect(r.error?.issues[0]?.path).toEqual(['ate']);
+  });
+
+  it('recusa ação desconhecida', () => {
+    expect(auditQuerySchema.safeParse({ acao: 'APAGAR_TUDO' }).success).toBe(false);
   });
 });
