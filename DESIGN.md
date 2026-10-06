@@ -58,16 +58,16 @@ colors:
 typography:
   headline:
     fontFamily: 'Manrope, Inter, ui-sans-serif, system-ui, sans-serif'
-    fontSize: '28px'
+    fontSize: '32px'
     fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: '-0.01em'
+    lineHeight: 1.15
+    letterSpacing: '-0.02em'
   headline-mobile:
     fontFamily: 'Manrope, Inter, ui-sans-serif, system-ui, sans-serif'
-    fontSize: '24px'
+    fontSize: '26px'
     fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: '-0.01em'
+    lineHeight: 1.15
+    letterSpacing: '-0.02em'
   title:
     fontFamily: 'Manrope, Inter, ui-sans-serif, system-ui, sans-serif'
     fontSize: '18px'
@@ -203,7 +203,7 @@ components:
 
 **Creative North Star: "O Balcão de Informações"**
 
-The intranet behaves like the clinic's best-run front desk. Whatever a receptionist, technician or nurse needs mid-shift (an extension, a convênio rule, who is on call, a link to PACS) is already within reach. Nothing on the counter competes with the answer. The home page puts four answers in one view: who you are (the badge card), what's new (the Mural feed), who to call (Sobreaviso, Ramais, Celulares) and where to go (Acesso rápido).
+The intranet behaves like the clinic's best-run front desk, laid out as an app: a fixed sidebar holds every destination (including the external systems) one click away, and the home opens on the search. Whatever a receptionist, technician or nurse needs mid-shift (an extension, a convênio rule, who is on call, a link to PACS) is already within reach. Nothing on the counter competes with the answer. The home puts the answers in one view: what you are looking for (the search), what is new (the Mural feed), who to call (Sobreaviso, Celulares) and what is coming up (Agenda).
 
 The tone is **warm and approachable within a calm, institutional frame**. The two logo colors carry the identity. Azul Raio Som marks action and selection; Cinza-Azulado Raio Som is a quiet decorative fill (the fade of the badge cover, the orbit ring) and never a text color. Cards sit on a cool ground with soft navy-tinted shadows, so the page reads as layered paper rather than a grid of outlined boxes. Manrope gives titles and author names a friendly, rounded voice over compact Inter body text. Warmth also comes from plain, kind Portuguese copy, honest empty states and short, eased entrances. Density is moderate: 12–15px working text and 16–24px gutters.
 
@@ -271,9 +271,9 @@ Success, warning and danger each come as a trio: a solid color for dots and bord
 
 ### Hierarchy
 
-- **Headline** (Manrope 700, 28px desktop / 24px mobile, 1.2, -0.01em): page titles (PageHeader). The "Mural" title on the home runs at 26px / 24px.
+- **Headline** (Manrope 700, 32px desktop / 26px mobile, 1.15, -0.02em): page titles (PageHeader, the same in the site and the admin) and the home greeting. The "Mural" title runs at 24px / 22px.
 - **Title** (Manrope 700, 18px, 1.3): section titles such as "Acesso rápido" and dialog titles.
-- **Title Card** (Manrope 700, 16px): card and panel headers (Sobreaviso, Ramais mais usados, Agenda), the badge-card name.
+- **Title Card** (Manrope 700, 16px): card and panel headers (Sobreaviso, Celulares internos, Agenda), the ramais location groups.
 - **Author** (Manrope 600, 15px): the author of a post; person names in lists use Manrope at 13.5–14px.
 - **Body Post** (Inter 400, 14.5px, 1.6): post text, clamped to three lines with an inline "…mais".
 - **Body** (Inter 400, 14px, 1.45): running text, list rows and form values (13.5px in compact lists).
@@ -288,9 +288,13 @@ Success, warning and danger each come as a trio: a solid color for dots and bord
 
 ## Layout
 
-The content column is centered at 1248px max width with 24px gutters (16px on mobile). The home is a three-column feed from `xl` (1280px): a 240px left column (badge card, then the compact Acesso rápido list, sticky under the header), a fluid centre (composer, Mural title with date and filter chips, then the feed) and a 320px right column (Sobreaviso, Ramais mais usados, Celulares internos, Agenda, PADI seal). At `lg` (1024px) the left column folds into a top strip (badge card beside a 3-column Acesso rápido list) and the right column narrows to 300px. Below 1024px it is one column: Acesso rápido 3×3, composer, Sobreaviso, feed, and a fixed bottom tab bar (five tabs, safe-area aware).
+**App shell.** From `lg` (1024px) a fixed 256px sidebar on `surface` holds everything you navigate to: the logo, the search field (Ctrl+K), the consultations (Início, Ramais e Contatos, Convênios, Corpo Clínico, Chat), the six Serviços (external systems, one click from any page), Gestão (Administração, whose sections open nested under it) and, at the foot, the account menu, the theme toggle and the PADI seal (hidden on screens shorter than 860px). The chat uses the same sidebar in its 76px compact form (icon over a short label). There is no top header on desktop. Below `lg` a 56px sticky top bar (logo, search, theme, avatar or "Entrar") and a fixed bottom tab bar take over.
 
-Vertical rhythm: 12px between posts and centre-column blocks, 16px between side cards and grid gaps on mobile, 24px column gaps from `lg`. The header is sticky: 64px on mobile and 76px from `lg`.
+**Content column.** Centered at 1160px max width beside the sidebar, with 40px side gutters from `lg` (24px from `sm`, 16px on mobile) and 40px top padding. Every page opens with the same PageHeader. Pages with a side column (Início, Ramais) use `minmax(0,1fr) 320px` from `xl`, the side column sticky; at `lg` the side cards become a row above the main content; on mobile they follow it (except Sobreaviso on the home, which stays above the feed).
+
+**Início.** The Boas-vindas band (greeting, date and the intranet search), then the Mural (title with the filter chips, composer, feed) beside Sobreaviso, Celulares internos and Agenda. Below `lg` the Acesso rápido grid sits under the band.
+
+Vertical rhythm: 16px between blocks on mobile, 24–32px from `lg`; 12px between posts.
 
 ### Named Rules
 
@@ -359,13 +363,19 @@ The feel is **firm and quiet**: one solid navy action, softly shadowed cards eve
 
 ### Navigation
 
-- **Desktop:** 14px medium links in `muted`. The active link turns `primary-ink` and gets a 2px rounded Azul Raio Som underline at the header's bottom edge.
-- **Mobile:** a fixed bottom tab bar with 21px icons and 11px labels. The active tab is semibold `primary-ink` with a heavier icon stroke, and unread chat shows a navy pill badge.
-- **Header tools:** search, the one-click light/dark toggle (moon in light mode, sun in dark mode: the icon shows where the click goes, both rendered and chosen by CSS so there is no hydration flicker), then the avatar menu or "Entrar". The full Sistema · Claro · Escuro radiogroup lives in the avatar menu and on the profile page.
+- **Sidebar (desktop):** 36px rows, 17px icons and 13.5px medium labels in `muted`. The active row gets a `primary-soft` fill, `primary-ink` text and a 3px Azul Raio Som bar on the sidebar's left edge. Group labels (Serviços, Gestão) are 12px `muted`, sentence case. External systems reveal the up-right arrow on hover; unread chat shows a navy count pill.
+- **Mobile:** a fixed bottom tab bar (Início, Ramais, Convênios, then Chat and Perfil when signed in, or Médicos and Serviços for visitors) on 90% `surface` with backdrop blur. The active tab sits in a 48×28px `primary-soft` pill, semibold `primary-ink`.
+- **Admin sections:** nested under Administração in the sidebar on desktop (a hairline guide on the left, 32px rows); a scrolling row of tabs on mobile.
+- **Search:** one Ctrl+K palette, mounted once in the shell and opened from any trigger (sidebar field, mobile top bar). Exact page and system matches come first, so Enter on "pacs" opens PACS; "Buscar em toda a intranet" comes last.
+- **Theme:** the one-click light/dark toggle (moon in light mode, sun in dark mode, both rendered and chosen by CSS, so there is no hydration flicker). The full Sistema · Claro · Escuro radiogroup lives in the account menu and on the profile page.
 
-### Crachá (badge card, signature)
+### Boas-vindas (home band, signature)
 
-The identity card at the top of the home's left column. A 72px cover band runs a 118° gradient from Azul Raio Som through Azul Raio Som Profundo to Cinza-Azulado Raio Som, crossed by two hairline orbit ellipses and the white RS symbol as a watermark at about 13% opacity (used as delivered, only transparency). A 64px avatar overlaps the cover with a 4px surface ring and `shadow-card`, above the name (Manrope 16px bold), cargo · setor (12.5px muted) and a full-width "Ver perfil" footer link. Signed-out visitors see the same cover with the RS symbol in the disc and an "Entrar" button.
+The home opens on a `rail` band (the deepest navy) with a soft `primary-dark` glow from the bottom right, the two hairline orbit ellipses and the white RS symbol as a 7% watermark. On it: the date (13px, 75% white), the greeting with the first name (Manrope 26/32px bold) and the intranet search, a 48–52px `surface` field with a `shadow-raised` and an inline primary "Buscar" button (an arrow on mobile). Text stays on the dark left side of the band.
+
+### Crachá (profile cover, signature)
+
+On Meu perfil: a 96px `rail` cover with the orbit ellipses, the photo overlapping it with a 4px `surface` ring, the name in Manrope 21px bold and the role badge. The login page's brand panel uses the same band at full height.
 
 ### Post Card (signature)
 
@@ -377,7 +387,19 @@ The Mural's official notice from a named colleague. Header: 48px avatar, author 
 
 ### Acesso rápido
 
-Nine shortcuts (six external systems, three internal pages). As a grid (mobile, 3×3): surface cards with `shadow-card`, a `primary-ink` icon above a name that wraps and is never truncated, sitting beside it from 640px; hover lifts the tile and tints its border navy. As a compact list (left column and `lg` strip): 17px icon and 13.5px name rows that tint to primary-soft on hover. External systems carry a small up-right arrow and open in a new tab. A shortcut is shown disabled (50% opacity, not-allowed cursor) only when its URL is genuinely empty.
+Nine shortcuts (six external systems, three internal pages), on the home below `lg` only (on desktop the same destinations live in the sidebar). A 3×3 grid of surface cards with `shadow-card`, a `primary-ink` icon above a name that wraps and is never truncated, sitting beside it from 640px; hover lifts the tile and tints its border navy. External systems carry a small up-right arrow and open in a new tab. A shortcut is shown disabled (50% opacity, not-allowed cursor) only when its URL is genuinely empty.
+
+### Ramais (directory)
+
+The lookup the front desk makes most. A sticky toolbar (search with a "/" shortcut hint, the unit segmented control, a row of location chips that jump to each group) over cards per location, rows in two columns from `md`: name, dotted leader, copyable number. Typing filters instantly, highlights the match in `warning-soft` and keeps `?q=` in the URL; Esc clears. The form still submits by GET without JavaScript.
+
+### Tables (admin)
+
+Surface card with `shadow-card`; a 12px semibold `muted` header row on a `bg` tint; rows tint on hover. Per row, the common action ("Editar", ghost with an icon) is visible and the rest sit in a "…" menu, the destructive one last in `danger-ink` behind a separator, never a column of red buttons. Empty results render inside the table (icon, title, one line). On mobile the table scrolls horizontally; on desktop it does not clip, so row menus open freely (they flip upward near the bottom of the viewport).
+
+### Toast
+
+Feedback for a finished action ("Link copiado.", "…validado") is one toast system for the whole app: a `raised` card with `shadow-raised`, a status icon in the matching `-ink`, the message and a close button; bottom-right on desktop, above the tab bar on mobile; announced politely; gone after about 4s.
 
 ### Motion
 
