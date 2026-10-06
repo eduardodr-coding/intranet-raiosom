@@ -271,6 +271,7 @@ export interface SearchResultsDTO {
 }
 
 export interface PublicConfigDTO {
-  postMaxTtlDays: number;
+  /** Limite de expiração das publicações, em meses de calendário (1 a 6). */
+  postMaxTtlMonths: number;
   chatRetentionDays: number;
 }

@@ -2,11 +2,14 @@ export const TIMEZONE = 'America/Sao_Paulo';
 
 /**
  * Limites de negócio. Os de retenção têm valor padrão aqui, mas a API lê
- * POST_MAX_TTL_DAYS e CHAT_RETENTION_DAYS do ambiente e manda para o front.
+ * POST_MAX_TTL_MONTHS e CHAT_RETENTION_DAYS do ambiente e manda para o front.
  */
 export const LIMITS = {
   PASSWORD_MIN_LENGTH: 10,
-  POST_MAX_TTL_DAYS: 90,
+  /** Publicações duram no máximo 1 semestre. O .env pode reduzir, nunca passar disso. */
+  POST_MAX_TTL_MONTHS: 6,
+  /** Banners continuam com o limite em dias. */
+  BANNER_MAX_TTL_DAYS: 90,
   CHAT_RETENTION_DAYS: 180,
   AUDIT_RETENTION_DAYS: 365,
   POST_MAX_LENGTH: 5000,

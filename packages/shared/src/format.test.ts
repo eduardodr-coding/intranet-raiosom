@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addMonthsInTz,
   calendarDaysBetween,
   endOfDayInTz,
   formatDataEvento,
@@ -101,5 +102,26 @@ describe('datas no fuso America/Sao_Paulo', () => {
 describe('normalizarBusca', () => {
   it('ignora acento e caixa', () => {
     expect(normalizarBusca('  Ressonância MAGNÉTICA ')).toBe('ressonancia magnetica');
+  });
+});
+
+describe('addMonthsInTz', () => {
+  const dia = (d: Date) => d.toISOString().slice(0, 10);
+
+  it('soma meses de calendário', () => {
+    expect(dia(addMonthsInTz(AGORA, 1))).toBe('2026-10-29');
+    expect(dia(addMonthsInTz(AGORA, 6))).toBe('2027-03-29');
+  });
+
+  it('corta no último dia do mês de destino', () => {
+    expect(dia(addMonthsInTz('2026-08-31T15:00:00Z', 6))).toBe('2027-02-28');
+    expect(dia(addMonthsInTz('2027-08-31T15:00:00Z', 6))).toBe('2028-02-29');
+    expect(dia(addMonthsInTz('2026-10-31T15:00:00Z', 1))).toBe('2026-11-30');
+    expect(dia(addMonthsInTz('2028-01-31T15:00:00Z', 1))).toBe('2028-02-29');
+  });
+
+  it('parte do dia em Brasília', () => {
+    // 31/12/2026 22:00 em Brasília já é 01/01/2027 em UTC
+    expect(dia(addMonthsInTz('2027-01-01T01:00:00Z', 2))).toBe('2027-02-28');
   });
 });

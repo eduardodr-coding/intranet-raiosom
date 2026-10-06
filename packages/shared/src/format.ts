@@ -114,6 +114,17 @@ export function addDays(d: DateLike, dias: number): Date {
   return new Date(toDate(d).getTime() + dias * 86_400_000);
 }
 
+/**
+ * Soma meses de calendário ao dia (fuso da clínica) que contém `d`. Se o dia não existe no mês
+ * de destino, cai no último dia dele: 31/08 + 6 meses = 28/02 (29/02 em ano bissexto).
+ * Devolve o meio-dia UTC desse dia, que é o mesmo dia no horário de Brasília.
+ */
+export function addMonthsInTz(d: DateLike, meses: number): Date {
+  const [y, m, day] = ymdInTz(d).split('-').map(Number);
+  const ultimoDia = new Date(Date.UTC(y!, m! + meses, 0)).getUTCDate();
+  return new Date(Date.UTC(y!, m! - 1 + meses, Math.min(day!, ultimoDia), 12));
+}
+
 export const formatHora = (d: DateLike) => fmtHora.format(toDate(d));
 export const formatDiaMes = (d: DateLike) => fmtDiaMes.format(toDate(d));
 export const formatData = (d: DateLike) => fmtData.format(toDate(d));

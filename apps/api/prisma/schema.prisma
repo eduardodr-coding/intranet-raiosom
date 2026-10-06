@@ -174,7 +174,7 @@ model Post {
   categoria    PostCategoria
   conteudo     String
   publishedAt  DateTime      @default(now()) @map("published_at") @db.Timestamptz(3)
-  /// Obrigatório; no máximo published_at + POST_MAX_TTL_DAYS (validado na API).
+  /// Obrigatório; no máximo fim do dia de published_at + POST_MAX_TTL_MONTHS meses (validado na API).
   expiresAt    DateTime      @map("expires_at") @db.Timestamptz(3)
   createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)

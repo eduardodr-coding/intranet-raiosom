@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { LIMITS } from '../constants.js';
 import { CONVENIO_STATUS, DIAS_SEMANA, EXTERNAL_LINK_KEYS, UNIDADES } from '../enums.js';
-import { expiresAtSchema } from './posts.js';
+import { addDays, endOfDayInTz } from '../format.js';
+import { prazoSchema } from './posts.js';
 
 const opcional = (max: number) =>
   z
@@ -108,7 +109,7 @@ const linkBanner = z
   .trim()
   .refine((v) => v === '' || v.startsWith('/') || /^https?:\/\//.test(v), 'Link inválido');
 
-export function makeBannerSchema(maxTtlDays: number = LIMITS.POST_MAX_TTL_DAYS) {
+export function makeBannerSchema(maxTtlDays: number = LIMITS.BANNER_MAX_TTL_DAYS) {
   return z.object({
     titulo: z.string().trim().min(3).max(90),
     subtitulo: opcional(160),
@@ -117,6 +118,9 @@ export function makeBannerSchema(maxTtlDays: number = LIMITS.POST_MAX_TTL_DAYS) 
     link: linkBanner.nullable().optional(),
     ordem: z.number().int().min(0).default(0),
     ativo: z.boolean().default(true),
-    expiresAt: expiresAtSchema(maxTtlDays),
+    expiresAt: prazoSchema(
+      (agora) => endOfDayInTz(addDays(agora, maxTtlDays)),
+      `A publicação pode ficar visível por no máximo ${maxTtlDays} dias`,
+    ),
   });
 }

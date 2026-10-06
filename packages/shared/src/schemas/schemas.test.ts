@@ -1,20 +1,54 @@
 import { describe, expect, it } from 'vitest';
 import { changePasswordSchema } from './auth.js';
 import { sendMessageSchema } from './chat.js';
-import { externalLinkSchema } from './directory.js';
-import { expiresAtSchema, makeCreatePostSchema, maxExpiresAt } from './posts.js';
+import { LIMITS } from '../constants.js';
+import { externalLinkSchema, makeBannerSchema } from './directory.js';
+import {
+  clampPostTtlMonths,
+  expiresAtSchema,
+  makeCreatePostSchema,
+  maxExpiresAt,
+} from './posts.js';
 
 const AGORA = new Date('2026-09-29T13:50:00Z');
 const UUID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 describe('expiração de publicações', () => {
-  const schema = expiresAtSchema(90, () => AGORA);
+  const schema = expiresAtSchema(6, () => AGORA);
+  const mensagem = (r: ReturnType<typeof schema.safeParse>) =>
+    r.success ? null : r.error.issues[0]?.message;
 
-  it('aceita até o fim do dia de hoje + 90 dias (horário de Brasília)', () => {
-    const max = maxExpiresAt(90, AGORA);
-    expect(max.toISOString()).toBe('2026-12-29T02:59:59.999Z');
+  it('o padrão é 6 meses (1 semestre)', () => {
+    expect(LIMITS.POST_MAX_TTL_MONTHS).toBe(6);
+  });
+
+  it('aceita até o fim do dia de hoje + 6 meses (horário de Brasília)', () => {
+    const max = maxExpiresAt(6, AGORA);
+    // 29/09/2026 + 6 meses = 29/03/2027, 23:59:59.999 em Brasília
+    expect(max.toISOString()).toBe('2027-03-30T02:59:59.999Z');
     expect(schema.safeParse(max).success).toBe(true);
-    expect(schema.safeParse(new Date(max.getTime() + 1)).success).toBe(false);
+    const r = schema.safeParse(new Date(max.getTime() + 1));
+    expect(mensagem(r)).toBe('A publicação pode ficar visível por no máximo 6 meses');
+  });
+
+  it('recusa 7 meses', () => {
+    const seteMeses = maxExpiresAt(7, AGORA);
+    expect(schema.safeParse(seteMeses).success).toBe(false);
+  });
+
+  it('fim do mês: 31/08 + 6 meses cai em 28/02', () => {
+    const agosto = new Date('2026-08-31T15:00:00Z');
+    expect(maxExpiresAt(6, agosto).toISOString()).toBe('2027-03-01T02:59:59.999Z');
+  });
+
+  it('ano bissexto: 31/08/2027 + 6 meses cai em 29/02/2028', () => {
+    const agosto = new Date('2027-08-31T15:00:00Z');
+    expect(maxExpiresAt(6, agosto).toISOString()).toBe('2028-03-01T02:59:59.999Z');
+  });
+
+  it('usa o dia de Brasília, não o de UTC (23h de 31/08 ainda é 31/08)', () => {
+    const noite = new Date('2026-09-01T02:00:00Z'); // 31/08 23:00 em Brasília
+    expect(maxExpiresAt(6, noite).toISOString()).toBe('2027-03-01T02:59:59.999Z');
   });
 
   it('rejeita data no passado', () => {
@@ -22,13 +56,33 @@ describe('expiração de publicações', () => {
   });
 
   it('o schema do post usa o limite recebido', () => {
-    const post = makeCreatePostSchema(30);
+    const post = makeCreatePostSchema(1);
     const r = post.safeParse({
       categoria: 'COMUNICADO',
       conteudo: 'Teste',
-      expiresAt: new Date(Date.now() + 60 * 86_400_000),
+      expiresAt: new Date(Date.now() + 45 * 86_400_000),
     });
     expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toBe('A publicação pode ficar visível por no máximo 1 mês');
+  });
+
+  it('o .env pode reduzir o limite, nunca passar de 6 meses', () => {
+    expect(clampPostTtlMonths(3)).toBe(3);
+    expect(clampPostTtlMonths(12)).toBe(6);
+    expect(clampPostTtlMonths(0)).toBe(1);
+    expect(clampPostTtlMonths(Number.NaN)).toBe(6);
+  });
+});
+
+describe('expiração de banners (continua em dias)', () => {
+  const base = { titulo: 'Campanha de vacinação' };
+
+  it('mantém o limite de 90 dias', () => {
+    expect(LIMITS.BANNER_MAX_TTL_DAYS).toBe(90);
+    const limite = new Date(Date.now() + 89 * 86_400_000);
+    const longe = new Date(Date.now() + 120 * 86_400_000);
+    expect(makeBannerSchema().safeParse({ ...base, expiresAt: limite }).success).toBe(true);
+    expect(makeBannerSchema().safeParse({ ...base, expiresAt: longe }).success).toBe(false);
   });
 });
 

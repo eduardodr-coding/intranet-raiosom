@@ -43,7 +43,12 @@ export const envSchema = z.object({
   S3_BUCKET_CHAT: z.string().default('intranet-chat'),
   S3_BUCKET_POSTS: z.string().default('intranet-posts'),
 
-  POST_MAX_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(LIMITS.POST_MAX_TTL_DAYS),
+  POST_MAX_TTL_MONTHS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(LIMITS.POST_MAX_TTL_MONTHS)
+    .default(LIMITS.POST_MAX_TTL_MONTHS),
   CHAT_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(LIMITS.CHAT_RETENTION_DAYS),
   CHAT_ATTACHMENT_MAX_MB: z.coerce.number().int().min(1).max(200).default(25),
   CHAT_ATTACHMENT_MAX_FILES: z.coerce.number().int().min(1).max(50).default(10),
