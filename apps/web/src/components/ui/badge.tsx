@@ -40,7 +40,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center rounded-[6px] px-2 py-0.5 text-[12px] font-medium whitespace-nowrap',
+        'inline-flex shrink-0 items-center gap-1 rounded-[6px] px-2 py-0.5 text-[12px] font-medium whitespace-nowrap',
         TAG[tone],
         className,
       )}

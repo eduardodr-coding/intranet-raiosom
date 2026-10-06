@@ -197,10 +197,10 @@ export function UsersAdmin({
         <thead>
           <tr>
             <Th>Pessoa</Th>
-            <Th>Setor</Th>
+            <Th className="max-xl:hidden">Setor</Th>
             <Th>Perfil</Th>
             <Th>Situação</Th>
-            <Th>Último acesso</Th>
+            <Th className="max-xl:hidden">Último acesso</Th>
             <Th className="text-right">Ações</Th>
           </tr>
         </thead>
@@ -236,11 +236,14 @@ export function UsersAdmin({
                           <span className="ml-1.5 text-[12px] font-medium text-muted">(você)</span>
                         ) : null}
                       </span>
-                      <span className="text-[12px] text-muted">{u.username}</span>
+                      <span className="text-[12px] text-muted">
+                        {u.username}
+                        <span className="xl:hidden"> · {u.setor}</span>
+                      </span>
                     </span>
                   </span>
                 </Td>
-                <Td className="text-muted">{u.setor}</Td>
+                <Td className="text-muted max-xl:hidden">{u.setor}</Td>
                 <Td>
                   <Badge tone={TOM_PERFIL[u.role]}>{ROLE_LABEL[u.role]}</Badge>
                 </Td>
@@ -249,7 +252,7 @@ export function UsersAdmin({
                     {USER_STATUS_LABEL[u.status]}
                   </Badge>
                 </Td>
-                <Td className="text-muted tabular-nums">
+                <Td className="text-muted tabular-nums max-xl:hidden">
                   {u.lastLoginAt ? formatData(u.lastLoginAt) : 'Nunca entrou'}
                 </Td>
                 <Td className="text-right whitespace-nowrap">

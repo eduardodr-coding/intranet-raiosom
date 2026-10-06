@@ -69,7 +69,7 @@ export function AuditoriaAdmin({
 
       <form
         method="get"
-        className="grid gap-3 rounded-card border border-border bg-surface p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_0.8fr_0.8fr_auto] lg:items-end"
+        className="grid gap-3 rounded-card border border-border bg-surface p-4 shadow-card sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_0.8fr_0.8fr_auto] xl:items-end"
       >
         <SelectField id="au-pessoa" name="actorId" label="Pessoa" defaultValue={filtros.actorId}>
           <option value="">Todas as pessoas</option>
@@ -96,8 +96,8 @@ export function AuditoriaAdmin({
           defaultValue={filtros.ate}
           erro={erros.ate}
         />
-        <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
-          <Button type="submit" className="h-11 flex-1 lg:flex-none">
+        <div className="flex gap-2 sm:col-span-2 xl:col-span-1">
+          <Button type="submit" className="h-11 flex-1 xl:flex-none">
             Filtrar
           </Button>
           {filtrando ? (

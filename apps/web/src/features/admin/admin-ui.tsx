@@ -40,7 +40,9 @@ export function AvisoDemo({ fase }: { fase: number }) {
 
 /** Linha de filtros acima da tabela: busca larga + seletores. */
 export function Filtros({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-2.5 md:flex-row md:items-center">{children}</div>;
+  return (
+    <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center">{children}</div>
+  );
 }
 
 export function Tabela({ className, ...props }: ComponentProps<'table'>) {
