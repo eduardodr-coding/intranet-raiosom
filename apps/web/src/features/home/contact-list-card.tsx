@@ -22,6 +22,7 @@ export function ContactListCard({
   rodape,
   vazio = 'Nada cadastrado ainda.',
   IconeVazio,
+  cadastrar,
   className,
 }: {
   titulo: string;
@@ -31,6 +32,8 @@ export function ContactListCard({
   vazio?: string;
   /** Ícone do estado vazio. */
   IconeVazio?: LucideIcon;
+  /** Atalho para o painel no estado vazio, só para quem pode cadastrar. */
+  cadastrar?: { href: string; label: string } | undefined;
   className?: string;
 }) {
   const id = `lista-${titulo.toLowerCase().replace(/\W+/g, '-')}`;
@@ -48,7 +51,17 @@ export function ContactListCard({
               <IconeVazio size={17} aria-hidden />
             </span>
           ) : null}
-          {vazio}
+          <span className="flex flex-col gap-0.5">
+            {vazio}
+            {cadastrar ? (
+              <Link
+                href={cadastrar.href}
+                className="self-start font-semibold text-primary-ink hover:underline"
+              >
+                {cadastrar.label}
+              </Link>
+            ) : null}
+          </span>
         </p>
       ) : (
         <ul className="px-4 py-2 lg:px-5">

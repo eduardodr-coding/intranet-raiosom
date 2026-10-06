@@ -1,6 +1,8 @@
+import { formatHora, ymdInTz } from '@intranet/shared';
 import { FlaskConical, Pencil, SearchX, Trash2 } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
 import { type ItemMenu, MenuAcoes } from '@/components/ui/menu';
 import { PageHeader } from '@/components/ui/page-header';
 import { cn } from '@/lib/cn';
@@ -117,31 +119,100 @@ export function AcoesLinha({
   excluir,
 }: {
   nome: string;
-  onEditar: () => void;
+  /** Sem `onEditar`, o botão Editar não aparece (perfil sem permissão de editar). */
+  onEditar?: (() => void) | undefined;
   extras?: ItemMenu[];
-  excluir: { label: string; onSelect: () => void };
+  /** Ação destrutiva, sempre por último no menu. Sem ela, o menu só tem os extras. */
+  excluir?: { label: string; onSelect: () => void } | undefined;
 }) {
+  const itens: ItemMenu[] = [...extras];
+  if (excluir) {
+    itens.push({
+      label: excluir.label,
+      Icone: Trash2,
+      perigo: true,
+      semFoco: true,
+      onSelect: excluir.onSelect,
+    });
+  }
   return (
     <span className="inline-flex items-center justify-end gap-1">
-      <Button variant="ghost" size="sm" onClick={onEditar} aria-label={`Editar ${nome}`}>
-        <Pencil size={14} aria-hidden /> Editar
-      </Button>
-      <MenuAcoes
-        rotulo={`Mais ações para ${nome}`}
-        itens={[
-          ...extras,
-          {
-            label: excluir.label,
-            Icone: Trash2,
-            perigo: true,
-            semFoco: true,
-            onSelect: excluir.onSelect,
-          },
-        ]}
-      />
+      {onEditar ? (
+        <Button variant="ghost" size="sm" onClick={onEditar} aria-label={`Editar ${nome}`}>
+          <Pencil size={14} aria-hidden /> Editar
+        </Button>
+      ) : null}
+      {itens.length > 0 ? <MenuAcoes rotulo={`Mais ações para ${nome}`} itens={itens} /> : null}
     </span>
   );
 }
 
 export const selectClasses =
   'h-11 rounded-control border border-border-strong bg-surface px-3 text-[14px] text-text shadow-card outline-none focus:border-primary focus-visible:outline-2 focus-visible:outline-primary-ink';
+
+/** Primeiro erro de cada campo, no formato que os formulários do painel exibem. */
+export function errosDe(issues: readonly { path: PropertyKey[]; message: string }[]) {
+  const e: Record<string, string> = {};
+  for (const i of issues) e[String(i.path[0])] ??= i.message;
+  return e;
+}
+
+/** Seletor com rótulo, no mesmo visual dos campos de texto. */
+export function SelectField({
+  id,
+  label,
+  erro,
+  ajuda,
+  children,
+  ...props
+}: ComponentProps<'select'> & {
+  id: string;
+  label: string;
+  erro?: string | undefined;
+  ajuda?: ReactNode;
+}) {
+  return (
+    <Field label={label} erro={erro} ajuda={ajuda} htmlFor={id}>
+      <select
+        id={id}
+        aria-invalid={erro ? true : undefined}
+        aria-describedby={erro ? `${id}-erro` : undefined}
+        className={cn(selectClasses, 'shadow-none aria-invalid:border-danger')}
+        {...props}
+      >
+        {children}
+      </select>
+    </Field>
+  );
+}
+
+/** Caixa de marcação com texto ao lado (destaque, ativo...). */
+export function CheckField({ label, ...props }: ComponentProps<'input'> & { label: ReactNode }) {
+  return (
+    <label className="flex items-center gap-2 text-[13px] font-medium text-text">
+      <input type="checkbox" className="size-4 accent-primary" {...props} />
+      {label}
+    </label>
+  );
+}
+
+/** ISO -> valor de <input type="datetime-local"> no horário de Brasília. */
+export function paraDataHoraLocal(iso: string | null | undefined): string {
+  if (!iso) return '';
+  return `${ymdInTz(iso)}T${formatHora(iso)}`;
+}
+
+/** Valor de <input type="datetime-local"> (horário de Brasília) -> ISO; vazio fica vazio. */
+export function deDataHoraLocal(v: FormDataEntryValue | null): string {
+  const s = String(v ?? '');
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) ? `${s}:00-03:00` : '';
+}
+
+/** Selo das linhas de exemplo do modo demonstração. */
+export function SeloExemplo() {
+  return (
+    <span className="inline-flex items-center rounded-full border border-warning/60 bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-ink">
+      Exemplo
+    </span>
+  );
+}

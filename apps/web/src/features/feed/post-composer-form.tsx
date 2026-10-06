@@ -67,9 +67,7 @@ export function PostComposerForm({
   const maximo = ymdInTz(addMonthsInTz(new Date(), maxTtlMonths));
   const atalhos = ATALHOS_PRAZO.filter((a) => !a.meses || a.meses <= maxTtlMonths);
   const [prazo, setPrazo] = useState<string>('1m');
-  const [dataPersonalizada, setDataPersonalizada] = useState(
-    ymdInTz(addMonthsInTz(new Date(), 1)),
-  );
+  const [dataPersonalizada, setDataPersonalizada] = useState(ymdInTz(addMonthsInTz(new Date(), 1)));
   const atalho = atalhos.find((a) => a.id === prazo);
   const expira = atalho
     ? ymdInTz(atalho.meses ? addMonthsInTz(new Date(), atalho.meses) : addDays(new Date(), 7))

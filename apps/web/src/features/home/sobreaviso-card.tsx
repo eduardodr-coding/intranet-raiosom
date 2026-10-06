@@ -1,5 +1,6 @@
 import type { SobreavisoDTO } from '@intranet/shared';
 import { LifeBuoy } from 'lucide-react';
+import Link from 'next/link';
 import { Avatar } from '@/components/ui/avatar';
 import { cartao } from '@/components/ui/card';
 import { Phone } from '@/components/ui/phone';
@@ -14,12 +15,15 @@ export function SobreavisoCard({
   pessoas,
   descricao = 'Urgências de TI fora do horário comercial.',
   id = 'sobreaviso-titulo',
+  cadastrarHref,
   className,
 }: {
   pessoas: SobreavisoDTO[];
   descricao?: string;
   /** Único por página quando há mais de uma instância (celular e coluna direita). */
   id?: string;
+  /** Link para o painel quando ninguém está escalado (só para quem pode cadastrar). */
+  cadastrarHref?: string | undefined;
   className?: string;
 }) {
   return (
@@ -48,7 +52,17 @@ export function SobreavisoCard({
       </div>
       <div className="flex flex-col gap-3 border-t border-border px-4 py-3.5 lg:px-5">
         {pessoas.length === 0 ? (
-          <p className="text-[13.5px] text-text">Ninguém escalado no momento.</p>
+          <p className="flex flex-col gap-0.5 text-[13.5px] text-text">
+            Ninguém escalado no momento.
+            {cadastrarHref ? (
+              <Link
+                href={cadastrarHref}
+                className="self-start text-[13px] font-semibold text-primary-ink hover:underline"
+              >
+                Cadastrar período
+              </Link>
+            ) : null}
+          </p>
         ) : (
           <ul className="flex flex-col gap-3">
             {pessoas.map((p) => (

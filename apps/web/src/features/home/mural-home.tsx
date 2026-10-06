@@ -63,6 +63,8 @@ export function MuralHome({
   const podePublicar = can(user?.role, 'post:create');
   const podeEditar = can(user?.role, 'post:update:any');
   const podeExcluir = can(user?.role, 'post:delete:any');
+  const podeDiretorio = can(user?.role, 'directory:write');
+  const novoSobreaviso = podeDiretorio ? '/admin/sobreaviso?novo=1' : undefined;
 
   return (
     <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 pt-4 pb-8 sm:px-6 lg:gap-8 lg:px-10 lg:pt-8 lg:pb-14">
@@ -76,7 +78,11 @@ export function MuralHome({
           aria-label="Quem chamar e agenda"
           className="order-last grid content-start gap-4 lg:order-first lg:grid-cols-3 xl:sticky xl:top-8 xl:order-last xl:grid-cols-1 xl:self-start"
         >
-          <SobreavisoCard pessoas={sobreaviso} className="hidden lg:flex" />
+          <SobreavisoCard
+            pessoas={sobreaviso}
+            cadastrarHref={novoSobreaviso}
+            className="hidden lg:flex"
+          />
           <ContactListCard
             titulo="Celulares internos"
             itens={celulares.map((c) => ({
@@ -88,8 +94,13 @@ export function MuralHome({
             rodape={{ href: '/ramais', label: 'Ramais e contatos' }}
             vazio="Nenhum celular cadastrado."
             IconeVazio={Smartphone}
+            cadastrar={
+              podeDiretorio
+                ? { href: '/admin/celulares?novo=1', label: 'Cadastrar celular' }
+                : undefined
+            }
           />
-          <EventosCard eventos={eventos} podeCadastrar={can(user?.role, 'directory:write')} />
+          <EventosCard eventos={eventos} podeCadastrar={podeDiretorio} />
         </aside>
 
         <section
@@ -98,7 +109,12 @@ export function MuralHome({
           className="flex min-w-0 scroll-mt-20 flex-col gap-4"
         >
           {/* Celular: "quem chamar" antes do feed (abaixo dele ficaria fora de alcance). */}
-          <SobreavisoCard pessoas={sobreaviso} id="sobreaviso-celular" className="lg:hidden" />
+          <SobreavisoCard
+            pessoas={sobreaviso}
+            id="sobreaviso-celular"
+            cadastrarHref={novoSobreaviso}
+            className="lg:hidden"
+          />
           {banners.length > 0 ? <BannerCard banners={banners} /> : null}
 
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-1">

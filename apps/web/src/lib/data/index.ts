@@ -1,5 +1,8 @@
 import 'server-only';
 import {
+  type AuditLogDTO,
+  type AuditQuery,
+  type BannerAdminDTO,
   type BannerDTO,
   type CelularDTO,
   clampPostTtlMonths,
@@ -23,6 +26,7 @@ import {
   type SobreavisoDTO,
   type Unidade,
   type UserAdminDTO,
+  ymdInTz,
 } from '@intranet/shared';
 import { cache } from 'react';
 import { isDemo } from '../demo';
@@ -125,6 +129,39 @@ export async function getSetores(): Promise<SetorDTO[]> {
 
 export async function getUsuariosAdmin(): Promise<UserAdminDTO[]> {
   return fonte()?.usuariosAdmin() ?? [];
+}
+
+// ---------- Painel (Fase 3: as mesmas assinaturas passam a chamar a API) ----------
+
+/** Escala de sobreaviso completa, em ordem cronológica. */
+export async function getSobreavisos(): Promise<SobreavisoDTO[]> {
+  return fonte()?.sobreavisos() ?? [];
+}
+
+/** Todos os eventos cadastrados (a home mostra só os 3 próximos). */
+export async function getEventosAdmin(): Promise<EventoDTO[]> {
+  return fonte()?.eventos() ?? [];
+}
+
+/** Banners do painel: inclui os expirados. */
+export async function getBannersAdmin(): Promise<BannerAdminDTO[]> {
+  return fonte()?.bannersAdmin() ?? [];
+}
+
+/**
+ * Auditoria. Sem API, só o modo demonstração tem linhas, e elas são de EXEMPLO (`exemplo: true`).
+ * Os filtros seguem a mesma regra que a API vai aplicar: período em dias de Brasília.
+ */
+export async function getAuditoria(filtros: AuditQuery): Promise<AuditLogDTO[]> {
+  return (fonte()?.auditoriaExemplo() ?? []).filter((l) => {
+    const dia = ymdInTz(l.createdAt);
+    return (
+      (!filtros.actorId || l.ator?.id === filtros.actorId) &&
+      (!filtros.acao || l.acao === filtros.acao) &&
+      (!filtros.de || dia >= filtros.de) &&
+      (!filtros.ate || dia <= filtros.ate)
+    );
+  });
 }
 
 /** Lista de pessoas: só exposta dentro do chat (decisão: Funcionário vê usuários apenas no chat). */

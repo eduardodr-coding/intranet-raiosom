@@ -5,7 +5,7 @@ import { requirePermission } from '@/lib/session';
 export const metadata = { title: 'Usuários' };
 
 export default async function AdminUsuarios() {
-  await requirePermission('user:read', '/admin/usuarios');
+  const eu = await requirePermission('user:read', '/admin/usuarios');
   const [usuarios, setores] = await Promise.all([getUsuariosAdmin(), getSetores()]);
-  return <UsersAdmin usuarios={usuarios} setores={setores} />;
+  return <UsersAdmin eu={eu} usuarios={usuarios} setores={setores} />;
 }

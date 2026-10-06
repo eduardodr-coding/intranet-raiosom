@@ -1,6 +1,9 @@
 import 'server-only';
 import { buildFixtures, fid, type Fixtures, type FxConversa } from '@intranet/fixtures';
 import {
+  type AuditAcao,
+  type AuditLogDTO,
+  type BannerAdminDTO,
   type BannerDTO,
   type CelularDTO,
   type ConvenioDTO,
@@ -104,8 +107,14 @@ export class DemoSource {
   }
 
   banners(): BannerDTO[] {
-    return this.fx.banners
-      .filter((b) => b.expiresAt > this.fx.agora)
+    return this.bannersAdmin()
+      .filter((b) => new Date(b.expiresAt) > this.fx.agora)
+      .map(({ expiresAt: _e, ativo: _a, ordem: _o, ...b }) => b);
+  }
+
+  /** Painel: todos os banners, inclusive os expirados. */
+  bannersAdmin(): BannerAdminDTO[] {
+    return [...this.fx.banners]
       .sort((a, b) => a.ordem - b.ordem)
       .map((b) => ({
         id: fid(`banner:${b.key}`),
@@ -116,6 +125,9 @@ export class DemoSource {
         link: b.link,
         imagemUrl: b.imagem,
         imagemAlt: b.imagemAlt,
+        expiresAt: b.expiresAt.toISOString(),
+        ativo: true,
+        ordem: b.ordem,
       }));
   }
 
@@ -173,12 +185,17 @@ export class DemoSource {
   }
 
   sobreavisoVigente(): SobreavisoDTO[] {
-    const agora = this.fx.agora;
-    return this.fx.sobreaviso
-      .filter((s) => s.inicio <= agora && agora < s.fim)
-      .sort((a, b) => a.ordem - b.ordem)
+    const agora = this.fx.agora.toISOString();
+    return this.sobreavisos().filter((s) => s.inicio <= agora && agora < s.fim);
+  }
+
+  /** Escala completa (painel), em ordem cronológica. */
+  sobreavisos(): SobreavisoDTO[] {
+    return [...this.fx.sobreaviso]
+      .sort((a, b) => a.inicio.getTime() - b.inicio.getTime() || a.ordem - b.ordem)
       .map((s) => ({
         id: fid(`sobreaviso:${s.key}`),
+        userId: fid(`user:${s.usuario}`),
         nome: this.usuario(s.usuario).nome,
         rotulo: s.rotulo,
         telefone: s.telefone,
@@ -202,10 +219,12 @@ export class DemoSource {
 
   /** Ramais reais da planilha da TI (packages/fixtures/src/ramais.ts). */
   ramais(): RamalDTO[] {
+    const setores = this.setores();
     return [...this.fx.ramais]
       .sort((a, b) => a.ordem - b.ordem)
       .map((r) => ({
         id: fid(`ramal:${r.key}`),
+        setorId: r.setor ? (setores.find((s) => s.nome === r.setor)?.id ?? null) : null,
         setor: r.setor,
         descricao: r.descricao,
         rotulo: r.descricao,
@@ -252,6 +271,39 @@ export class DemoSource {
       unidades: m.unidades,
       diasAtendimento: m.diasAtendimento,
       fotoUrl: null,
+    }));
+  }
+
+  /**
+   * Auditoria de EXEMPLO, só para a tela funcionar no modo demonstração: cada linha sai com
+   * `exemplo: true` e a tela mostra o selo "Exemplo". A auditoria real vem da API (Fase 2).
+   */
+  auditoriaExemplo(): AuditLogDTO[] {
+    const ator = (key: string) => {
+      const u = this.usuario(key);
+      return { id: fid(`user:${u.key}`), nome: u.nome, username: u.username };
+    };
+    const linhas: [number, string | null, AuditAcao, string, string | null][] = [
+      [0.5, 'admin', 'ENTRAR', 'Sessão', null],
+      [2, 'superior', 'EDITAR', 'Ramal', '131 · Suporte TI'],
+      [5, 'superior', 'CRIAR', 'Médico', 'Médico de exemplo'],
+      [26, 'admin', 'TROCAR_PERFIL', 'Usuário', 'superior.teste'],
+      [27, 'admin', 'RESETAR_SENHA', 'Usuário', 'funcionario.teste'],
+      [30, null, 'FALHA_LOGIN', 'Sessão', 'usuario.inexistente'],
+      [50, 'superior', 'EDITAR', 'Serviço', 'PACS'],
+      [75, 'admin', 'CRIAR', 'Usuário', 'funcionario.teste'],
+      [98, 'superior', 'EXCLUIR', 'Convênio', 'Convênio de exemplo'],
+      [170, 'admin', 'DESLIGAR', 'Usuário', 'conta.antiga'],
+    ];
+    return linhas.map(([horas, quem, acao, entidade, alvo], i) => ({
+      id: `exemplo-${i + 1}`,
+      ator: quem ? ator(quem) : null,
+      acao,
+      entidade,
+      alvo,
+      ip: `10.0.0.${20 + i}`,
+      createdAt: new Date(this.fx.agora.getTime() - horas * 3_600_000).toISOString(),
+      exemplo: true,
     }));
   }
 

@@ -98,6 +98,7 @@ export function ConfirmDialog({
   titulo,
   descricao,
   confirmar = 'Excluir',
+  tom = 'danger',
 }: {
   open: boolean;
   onClose: () => void;
@@ -105,6 +106,8 @@ export function ConfirmDialog({
   titulo: string;
   descricao: ReactNode;
   confirmar?: string;
+  /** primary: confirmação que não destrói nada (ex.: Reativar). */
+  tom?: 'danger' | 'primary';
 }) {
   return (
     <Dialog
@@ -118,7 +121,7 @@ export function ConfirmDialog({
             Cancelar
           </Button>
           <Button
-            variant="danger"
+            variant={tom}
             onClick={() => {
               onConfirm();
               onClose();

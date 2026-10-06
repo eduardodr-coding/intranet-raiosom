@@ -7,11 +7,13 @@ import { Avatar } from '@/components/ui/avatar';
 import { ConvenioLogo } from '../directory/convenio-logo';
 
 const MAX_LADO = 400;
+/** Banner: largura máxima da faixa da home em telas grandes, em 2x. */
+const MAX_LARGURA_BANNER = 1600;
 const MAX_ORIGINAL = 5 * 1024 * 1024;
 
 /**
  * Logo: cabe em 400px mantendo a proporção (não pode ser cortada). Foto: recorta o centro em
- * quadrado de até 512px. Sai em WebP, que preserva transparência; o redesenho no canvas
+ * quadrado de até 512px. Banner: até 1600px de largura, mantendo a proporção. Sai em WebP, que preserva transparência; o redesenho no canvas
  * descarta os metadados da câmera (EXIF, inclusive localização).
  */
 async function prepararImagem(arquivo: File, variante: Variante): Promise<Blob> {
@@ -34,7 +36,10 @@ async function prepararImagem(arquivo: File, variante: Variante): Promise<Blob> 
       canvas.height,
     );
   } else {
-    const escala = Math.min(1, MAX_LADO / Math.max(bitmap.width, bitmap.height));
+    const escala =
+      variante === 'banner'
+        ? Math.min(1, MAX_LARGURA_BANNER / bitmap.width)
+        : Math.min(1, MAX_LADO / Math.max(bitmap.width, bitmap.height));
     canvas.width = Math.round(bitmap.width * escala);
     canvas.height = Math.round(bitmap.height * escala);
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
@@ -45,11 +50,11 @@ async function prepararImagem(arquivo: File, variante: Variante): Promise<Blob> 
   );
 }
 
-type Variante = 'logo' | 'foto';
+type Variante = 'logo' | 'foto' | 'banner';
 
 export type LogoEscolhida = { tipo: 'manter' } | { tipo: 'remover' } | { tipo: 'nova'; blob: Blob };
 
-/** Campo de imagem do formulário (logo de convênio ou foto de médico). */
+/** Campo de imagem do formulário (logo de convênio, foto de médico ou imagem de banner). */
 export function LogoField({
   atual,
   onChange,
@@ -106,6 +111,15 @@ export function LogoField({
       <div className="flex items-center gap-4">
         {variante === 'foto' ? (
           <Avatar nome={nome || '?'} src={preview} size={72} />
+        ) : variante === 'banner' ? (
+          <span className="flex h-[60px] w-[150px] shrink-0 items-center justify-center overflow-hidden rounded-control border border-border bg-bg">
+            {preview ? (
+              // eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) ou já publicada
+              <img src={preview} alt="" className="size-full object-cover" />
+            ) : (
+              <ImagePlus size={20} aria-hidden className="text-muted" />
+            )}
+          </span>
         ) : (
           <ConvenioLogo src={preview} tamanho={72} />
         )}

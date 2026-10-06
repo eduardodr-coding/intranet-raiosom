@@ -1,18 +1,24 @@
 'use client';
 
 import {
+  can,
+  changeRoleSchema,
   createUserSchema,
   formatData,
   normalizarBusca,
+  resetPasswordSchema,
   ROLE_LABEL,
   ROLES,
   type Role,
+  type SessionUser,
   type SetorDTO,
   updateUserSchema,
   type UserAdminDTO,
   USER_STATUS_LABEL,
+  USER_STATUS,
+  type UserStatus,
 } from '@intranet/shared';
-import { KeyRound, Plus } from 'lucide-react';
+import { KeyRound, Plus, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -20,11 +26,14 @@ import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, TextField } from '@/components/ui/field';
+import { type ItemMenu } from '@/components/ui/menu';
 import {
   AcoesLinha,
   AdminHeader,
   AvisoDemo,
+  errosDe,
   Filtros,
+  SelectField,
   selectClasses,
   Tabela,
   TabelaVazia,
@@ -43,45 +52,80 @@ function senhaTemporaria(): string {
 
 type Edicao = { tipo: 'novo'; senha: string } | { tipo: 'editar'; u: UserAdminDTO };
 
+/**
+ * Usuários (só Admin). Cada ação aparece conforme can(): criar, editar, trocar perfil, resetar
+ * senha, desligar e reativar. Ninguém desliga nem rebaixa a própria conta.
+ */
 export function UsersAdmin({
+  eu,
   usuarios,
   setores,
 }: {
+  eu: SessionUser;
   usuarios: UserAdminDTO[];
   setores: SetorDTO[];
 }) {
   const [busca, setBusca] = useState('');
   const [perfil, setPerfil] = useState<Role | ''>('');
   const [setor, setSetor] = useState('');
+  const [situacao, setSituacao] = useState<UserStatus | ''>('');
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const [desligar, setDesligar] = useState<UserAdminDTO | null>(null);
+  const [reativar, setReativar] = useState<UserAdminDTO | null>(null);
   const [reset, setReset] = useState<{ u: UserAdminDTO; senha: string } | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
+
+  const pode = {
+    criar: can(eu.role, 'user:create'),
+    editar: can(eu.role, 'user:update'),
+    perfil: can(eu.role, 'user:role:change'),
+    senha: can(eu.role, 'user:password:reset'),
+    desligar: can(eu.role, 'user:disable'),
+  };
 
   const termo = normalizarBusca(busca);
   const lista = usuarios.filter(
     (u) =>
       (!termo || normalizarBusca(`${u.nome} ${u.username}`).includes(termo)) &&
       (!perfil || u.role === perfil) &&
-      (!setor || u.setorId === setor),
+      (!setor || u.setorId === setor) &&
+      (!situacao || u.status === situacao),
   );
 
   function salvar(form: FormData) {
     const bruto = Object.fromEntries(form.entries());
     const dados = { ...bruto, email: bruto.email || null, setorId: bruto.setorId || null };
-    const r =
-      edicao?.tipo === 'novo'
-        ? createUserSchema.safeParse(dados)
-        : updateUserSchema.safeParse(dados);
-    if (!r.success) {
-      const e: Record<string, string> = {};
-      for (const i of r.error.issues) e[String(i.path[0])] ??= i.message;
-      setErros(e);
-      return;
+    if (edicao?.tipo === 'novo') {
+      const r = createUserSchema.safeParse(dados);
+      if (!r.success) {
+        setErros(errosDe(r.error.issues));
+        return;
+      }
+      toast(`${r.data.nome} validado. A gravação (com registro na auditoria) entra na Fase 2.`);
+    } else if (edicao?.tipo === 'editar') {
+      const r = updateUserSchema.safeParse(dados);
+      const novoPerfil = bruto.role ? changeRoleSchema.safeParse({ role: bruto.role }) : null;
+      const e = r.success ? {} : errosDe(r.error.issues);
+      if (novoPerfil && !novoPerfil.success) Object.assign(e, errosDe(novoPerfil.error.issues));
+      if (Object.keys(e).length > 0) {
+        setErros(e);
+        return;
+      }
+      const mudouPerfil = novoPerfil?.success && novoPerfil.data.role !== edicao.u.role;
+      toast(
+        mudouPerfil
+          ? `${edicao.u.nome}: dados e perfil (${ROLE_LABEL[novoPerfil.data.role]}) validados. A gravação entra na Fase 2.`
+          : `${edicao.u.nome}: dados validados. A gravação entra na Fase 2.`,
+      );
     }
     setErros({});
     setEdicao(null);
-    toast('Dados válidos. A gravação (com registro na auditoria) entra na Fase 2.');
+  }
+
+  function gerarSenha(u: UserAdminDTO) {
+    const senha = senhaTemporaria();
+    // A API gera e valida a senha; aqui o formato passa pela mesma política.
+    if (resetPasswordSchema.safeParse({ senhaTemporaria: senha }).success) setReset({ u, senha });
   }
 
   return (
@@ -90,9 +134,11 @@ export function UsersAdmin({
         titulo="Usuários"
         descricao="Só administradores criam, desligam e alteram perfis."
         acao={
-          <Button onClick={() => setEdicao({ tipo: 'novo', senha: senhaTemporaria() })}>
-            <Plus size={16} aria-hidden /> Novo usuário
-          </Button>
+          pode.criar ? (
+            <Button onClick={() => setEdicao({ tipo: 'novo', senha: senhaTemporaria() })}>
+              <Plus size={16} aria-hidden /> Novo usuário
+            </Button>
+          ) : null
         }
       />
       <AvisoDemo fase={2} />
@@ -132,6 +178,19 @@ export function UsersAdmin({
             </option>
           ))}
         </select>
+        <select
+          aria-label="Filtrar por situação"
+          value={situacao}
+          onChange={(e) => setSituacao(e.target.value as UserStatus | '')}
+          className={selectClasses}
+        >
+          <option value="">Ativos e desligados</option>
+          {USER_STATUS.map((s) => (
+            <option key={s} value={s}>
+              {USER_STATUS_LABEL[s]}
+            </option>
+          ))}
+        </select>
       </Filtros>
 
       <Tabela>
@@ -146,51 +205,80 @@ export function UsersAdmin({
           </tr>
         </thead>
         <tbody>
-          {lista.map((u) => (
-            <tr key={u.id}>
-              <Td>
-                <span className="flex items-center gap-3">
-                  <Avatar nome={u.nome} src={u.avatarUrl} size={32} />
-                  <span className="flex flex-col">
-                    <span className="font-semibold whitespace-nowrap">{u.nome}</span>
-                    <span className="text-[12px] text-muted">{u.username}</span>
+          {lista.map((u) => {
+            const souEu = u.id === eu.id;
+            const extras: ItemMenu[] = [];
+            if (pode.senha) {
+              extras.push({
+                label: 'Resetar senha',
+                Icone: KeyRound,
+                semFoco: true,
+                onSelect: () => gerarSenha(u),
+              });
+            }
+            if (pode.desligar && u.status === 'DISABLED') {
+              extras.push({
+                label: 'Reativar',
+                Icone: UserCheck,
+                semFoco: true,
+                onSelect: () => setReativar(u),
+              });
+            }
+            return (
+              <tr key={u.id}>
+                <Td>
+                  <span className="flex items-center gap-3">
+                    <Avatar nome={u.nome} src={u.avatarUrl} size={32} />
+                    <span className="flex flex-col">
+                      <span className="font-semibold whitespace-nowrap">
+                        {u.nome}
+                        {souEu ? (
+                          <span className="ml-1.5 text-[12px] font-medium text-muted">(você)</span>
+                        ) : null}
+                      </span>
+                      <span className="text-[12px] text-muted">{u.username}</span>
+                    </span>
                   </span>
-                </span>
-              </Td>
-              <Td className="text-muted">{u.setor}</Td>
-              <Td>
-                <Badge tone={TOM_PERFIL[u.role]}>{ROLE_LABEL[u.role]}</Badge>
-              </Td>
-              <Td>
-                <Badge tone={u.status === 'ACTIVE' ? 'success' : 'danger'}>
-                  {USER_STATUS_LABEL[u.status]}
-                </Badge>
-              </Td>
-              <Td className="text-muted tabular-nums">
-                {u.lastLoginAt ? formatData(u.lastLoginAt) : 'Nunca entrou'}
-              </Td>
-              <Td className="text-right whitespace-nowrap">
-                <AcoesLinha
-                  nome={u.nome}
-                  onEditar={() => setEdicao({ tipo: 'editar', u })}
-                  extras={[
-                    {
-                      label: 'Resetar senha',
-                      Icone: KeyRound,
-                      semFoco: true,
-                      onSelect: () => setReset({ u, senha: senhaTemporaria() }),
-                    },
-                  ]}
-                  excluir={{ label: 'Desligar', onSelect: () => setDesligar(u) }}
-                />
-              </Td>
-            </tr>
-          ))}
+                </Td>
+                <Td className="text-muted">{u.setor}</Td>
+                <Td>
+                  <Badge tone={TOM_PERFIL[u.role]}>{ROLE_LABEL[u.role]}</Badge>
+                </Td>
+                <Td>
+                  <Badge tone={u.status === 'ACTIVE' ? 'success' : 'danger'}>
+                    {USER_STATUS_LABEL[u.status]}
+                  </Badge>
+                </Td>
+                <Td className="text-muted tabular-nums">
+                  {u.lastLoginAt ? formatData(u.lastLoginAt) : 'Nunca entrou'}
+                </Td>
+                <Td className="text-right whitespace-nowrap">
+                  <AcoesLinha
+                    nome={u.nome}
+                    onEditar={
+                      pode.editar
+                        ? () => {
+                            setErros({});
+                            setEdicao({ tipo: 'editar', u });
+                          }
+                        : undefined
+                    }
+                    extras={extras}
+                    excluir={
+                      pode.desligar && u.status === 'ACTIVE' && !souEu
+                        ? { label: 'Desligar', onSelect: () => setDesligar(u) }
+                        : undefined
+                    }
+                  />
+                </Td>
+              </tr>
+            );
+          })}
           {lista.length === 0 ? (
             <TabelaVazia
               colunas={6}
               titulo="Nenhum usuário com esses filtros"
-              descricao="Confira a grafia ou limpe os filtros de perfil e setor."
+              descricao="Confira a grafia ou limpe os filtros de perfil, setor e situação."
             />
           ) : null}
         </tbody>
@@ -233,6 +321,7 @@ export function UsersAdmin({
           >
             {(() => {
               const u = edicao.tipo === 'editar' ? edicao.u : null;
+              const souEu = u?.id === eu.id;
               return (
                 <>
                   <TextField
@@ -242,7 +331,11 @@ export function UsersAdmin({
                     defaultValue={u?.nome}
                     erro={erros.nome}
                   />
-                  {u ? null : (
+                  {u ? (
+                    <p className="text-[13px] text-muted">
+                      Usuário (login): <span className="font-medium text-text">{u.username}</span>
+                    </p>
+                  ) : (
                     <TextField
                       id="u-username"
                       name="username"
@@ -259,21 +352,20 @@ export function UsersAdmin({
                     defaultValue={u?.email ?? ''}
                     erro={erros.email}
                   />
-                  <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text">
-                    Setor
-                    <select
-                      name="setorId"
-                      defaultValue={u?.setorId ?? ''}
-                      className={selectClasses}
-                    >
-                      <option value="">Sem setor</option>
-                      {setores.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.nome}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <SelectField
+                    id="u-setor"
+                    name="setorId"
+                    label="Setor"
+                    defaultValue={u?.setorId ?? ''}
+                    erro={erros.setorId}
+                  >
+                    <option value="">Sem setor</option>
+                    {setores.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.nome}
+                      </option>
+                    ))}
+                  </SelectField>
                   <TextField
                     id="u-cargo"
                     name="cargo"
@@ -281,27 +373,35 @@ export function UsersAdmin({
                     defaultValue={u?.cargo ?? ''}
                     erro={erros.cargo}
                   />
+                  {!u || (pode.perfil && !souEu) ? (
+                    <SelectField
+                      id="u-perfil"
+                      name="role"
+                      label="Perfil"
+                      defaultValue={u?.role ?? 'FUNCIONARIO'}
+                      ajuda="Funcionário lê e comenta; Superior também publica e cuida do diretório; Administrador cuida de usuários e auditoria."
+                      erro={erros.role}
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {ROLE_LABEL[r]}
+                        </option>
+                      ))}
+                    </SelectField>
+                  ) : souEu ? (
+                    <p className="text-[13px] text-muted">
+                      Você não pode trocar o próprio perfil. Peça a outro administrador.
+                    </p>
+                  ) : null}
                   {u ? null : (
-                    <>
-                      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text">
-                        Perfil
-                        <select name="role" defaultValue="FUNCIONARIO" className={selectClasses}>
-                          {ROLES.map((r) => (
-                            <option key={r} value={r}>
-                              {ROLE_LABEL[r]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <TextField
-                        id="u-senha"
-                        name="senhaTemporaria"
-                        label="Senha temporária"
-                        defaultValue={edicao.tipo === 'novo' ? edicao.senha : ''}
-                        ajuda="Mínimo de 10 caracteres. Entregue pessoalmente."
-                        erro={erros.senhaTemporaria}
-                      />
-                    </>
+                    <TextField
+                      id="u-senha"
+                      name="senhaTemporaria"
+                      label="Senha temporária"
+                      defaultValue={edicao.tipo === 'novo' ? edicao.senha : ''}
+                      ajuda="Mínimo de 10 caracteres. Entregue pessoalmente."
+                      erro={erros.senhaTemporaria}
+                    />
                   )}
                 </>
               );
@@ -316,7 +416,7 @@ export function UsersAdmin({
         titulo="Senha temporária gerada"
         descricao={
           reset
-            ? `Entregue a senha a ${reset.u.nome}. A troca é obrigatória no próximo acesso e as sessões atuais caem.`
+            ? `Entregue a senha a ${reset.u.nome}. A troca é obrigatória no próximo acesso e as sessões atuais caem. Na demonstração nada é gravado.`
             : ''
         }
         rodape={<Button onClick={() => setReset(null)}>Pronto</Button>}
@@ -335,6 +435,18 @@ export function UsersAdmin({
         titulo={`Desligar ${desligar?.nome ?? ''}?`}
         confirmar="Desligar"
         descricao="A pessoa é deslogada de todos os dispositivos na hora, sai de todos os grupos do chat e não consegue mais entrar. O histórico é mantido e pode ser reativado."
+      />
+
+      <ConfirmDialog
+        open={reativar !== null}
+        onClose={() => setReativar(null)}
+        onConfirm={() =>
+          toast(`${reativar?.nome}: reativação validada. A gravação entra na Fase 2.`)
+        }
+        titulo={`Reativar ${reativar?.nome ?? ''}?`}
+        confirmar="Reativar"
+        tom="primary"
+        descricao="A pessoa volta a entrar com a mesma conta. Gere uma senha temporária se ela não lembrar a anterior."
       />
     </>
   );

@@ -38,7 +38,7 @@ export function EventosCard({
             <p className="text-[13px] text-muted">Nenhum evento programado.</p>
             {podeCadastrar ? (
               <Link
-                href="/admin/eventos"
+                href="/admin/eventos?novo=1"
                 className="self-start text-[13px] font-semibold text-primary-ink hover:underline"
               >
                 Cadastrar evento
