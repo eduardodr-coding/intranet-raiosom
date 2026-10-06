@@ -6,14 +6,18 @@ export function EmptyState({
   descricao,
   acao,
   icone,
+  nivel = 'p',
   className,
 }: {
   titulo: string;
   descricao?: ReactNode;
   acao?: ReactNode;
   icone?: ReactNode;
+  /** h1 quando o estado vazio é a página inteira (404, erro, sem permissão). */
+  nivel?: 'p' | 'h1' | 'h2';
   className?: string;
 }) {
+  const Titulo = nivel;
   return (
     <div
       className={cn(
@@ -26,7 +30,7 @@ export function EmptyState({
           {icone}
         </span>
       ) : null}
-      <p className="font-titulo text-[16px] font-bold text-text">{titulo}</p>
+      <Titulo className="font-titulo text-[16px] font-bold text-text">{titulo}</Titulo>
       {descricao ? (
         <p className="max-w-md text-[14px] leading-relaxed text-balance text-muted">{descricao}</p>
       ) : null}

@@ -4,12 +4,15 @@ import type { ReactNode } from 'react';
 import { Container } from '@/components/layout/container';
 import { AdminNav } from '@/features/admin/admin-nav';
 import { SECOES_ADMIN } from '@/features/admin/sections';
-import { requireSession } from '@/lib/session';
+import { getSession } from '@/lib/session';
 
 export const metadata = { title: { template: '%s · Administração', default: 'Administração' } };
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  const user = await requireSession('/admin');
+  // Sem login, cada página manda para /login com o próprio caminho em ?next= (o layout não
+  // sabe qual seção foi pedida). Aqui só decide se o perfil tem alguma seção.
+  const user = await getSession();
+  if (!user) return children;
   const secoes = SECOES_ADMIN.filter((s) => can(user.role, s.permissao));
   if (secoes.length === 0) redirect('/sem-permissao');
 

@@ -1,6 +1,7 @@
 pnpm-lock.yaml
 **/dist
 **/.next
+**/.next-*
 apps/api/src/generated
 apps/api/prisma/migrations/**/*.sql
 packages/shared/tokens.css

@@ -11,6 +11,7 @@ export default defineConfig(
     ignores: [
       '**/dist/**',
       '**/.next/**',
+      '**/.next-*/**',
       '**/node_modules/**',
       '**/next-env.d.ts',
       'apps/api/src/generated/**',

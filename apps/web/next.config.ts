@@ -9,6 +9,8 @@ try {
 }
 
 const config: NextConfig = {
+  // Os testes e2e sobem um segundo servidor (INTRANET_CHAT=0) com a própria pasta de build.
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,
