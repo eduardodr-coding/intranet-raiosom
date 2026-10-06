@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
@@ -88,21 +89,66 @@ export function SearchForm({
 }) {
   const campoId = id ?? `busca-${name}${action.replace(/\W+/g, '-')}`;
   return (
-    <form role="search" action={action} className={className}>
+    <form role="search" action={action} className={cn('relative', className)}>
       {Object.entries(hidden ?? {}).map(([k, v]) =>
         v ? <input key={k} type="hidden" name={k} value={v} /> : null,
       )}
       <label className="sr-only" htmlFor={campoId}>
         {label}
       </label>
+      <Search
+        size={17}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+      />
       <input
         id={campoId}
         type="search"
         name={name}
         defaultValue={defaultValue}
         placeholder={placeholder}
-        className={cn(inputClasses, 'py-[11px]', inputClassName)}
+        autoComplete="off"
+        className={cn(inputClasses, 'h-11 py-0 pl-10 shadow-card', inputClassName)}
       />
     </form>
+  );
+}
+
+/** Campo de busca controlado (filtros no navegador, ex.: tabelas do painel). */
+export function CampoBusca({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  className,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  className?: string;
+}) {
+  return (
+    <div role="search" className={cn('relative', className)}>
+      <label className="sr-only" htmlFor={id}>
+        {label}
+      </label>
+      <Search
+        size={17}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+      />
+      <input
+        id={id}
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        autoComplete="off"
+        className={cn(inputClasses, 'h-11 py-0 pl-10 shadow-card')}
+      />
+    </div>
   );
 }

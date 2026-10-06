@@ -1,12 +1,12 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
-/** Área de conteúdo: 1200px no desktop (Figma), 16px de respiro no mobile. */
+/** Área de conteúdo ao lado da barra lateral: 1160px no máximo, 16px de respiro no mobile. */
 export function Container({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'mx-auto flex w-full max-w-[1248px] flex-col gap-4 p-4 lg:gap-6 lg:px-6 lg:pt-7',
+        'mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 pt-5 pb-8 sm:px-6 lg:gap-6 lg:px-10 lg:pt-10 lg:pb-14',
         className,
       )}
       {...props}

@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 
-/** Título da página com descrição e ação opcional à direita. */
+/**
+ * Título da página. Um só padrão em todas as telas (site e painel): título em Manrope,
+ * uma linha de descrição e, à direita, contagem e a ação principal.
+ */
 export function PageHeader({
   titulo,
   descricao,
@@ -8,26 +11,31 @@ export function PageHeader({
   lateral,
 }: {
   titulo: string;
-  descricao?: string;
-  /** Mantido por compatibilidade: o texto curto não é mais necessário. */
-  descricaoCurta?: string;
+  descricao?: ReactNode;
   acao?: ReactNode;
+  /** Informação curta ao lado da ação (ex.: "71 ramais"). */
   lateral?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex flex-col gap-1">
-        <h1 className="font-titulo text-[24px] font-bold tracking-[-0.01em] text-text lg:text-[28px]">
+    <header className="flex animate-entrar flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h1 className="font-titulo text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-balance text-text lg:text-[32px]">
           {titulo}
         </h1>
-        {descricao ? <p className="text-[14px] text-muted lg:text-[15px]">{descricao}</p> : null}
+        {descricao ? (
+          <p className="max-w-[62ch] text-[14px] leading-relaxed text-muted lg:text-[15px]">
+            {descricao}
+          </p>
+        ) : null}
       </div>
       {acao || lateral ? (
-        <div className="flex items-center gap-4">
-          {lateral ? <span className="text-[13px] text-muted">{lateral}</span> : null}
+        <div className="flex shrink-0 items-center gap-4">
+          {lateral ? (
+            <span className="text-[13px] font-medium text-muted tabular-nums">{lateral}</span>
+          ) : null}
           {acao}
         </div>
       ) : null}
-    </div>
+    </header>
   );
 }

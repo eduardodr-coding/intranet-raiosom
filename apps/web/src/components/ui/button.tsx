@@ -21,7 +21,7 @@ const TAMANHOS: Record<ButtonSize, string> = {
 
 export function buttonClasses(variant: ButtonVariant = 'primary', size: ButtonSize = 'md'): string {
   return cn(
-    'inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap transition-colors',
+    'inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap transition-[background-color,color,transform] active:translate-y-px',
     'disabled:pointer-events-none disabled:opacity-60',
     VARIANTES[variant],
     TAMANHOS[size],
