@@ -150,7 +150,7 @@ export function AcoesLinha({
 }
 
 export const selectClasses =
-  'h-11 rounded-control border border-border-strong bg-surface px-3 text-[14px] text-text shadow-card outline-none focus:border-primary focus-visible:outline-2 focus-visible:outline-primary-ink';
+  'h-11 rounded-control border border-border-strong bg-surface px-3 text-[14px] text-text shadow-card outline-none focus:border-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary-ink';
 
 /** Primeiro erro de cada campo, no formato que os formulários do painel exibem. */
 export function errosDe(issues: readonly { path: PropertyKey[]; message: string }[]) {
