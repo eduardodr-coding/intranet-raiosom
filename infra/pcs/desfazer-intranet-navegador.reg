@@ -1,0 +1,24 @@
+REGEDIT4
+
+; Intranet Raio Som: remove so os valores gravados por instalar-intranet-navegador (.reg ou .ps1).
+; As chaves continuam (podem ter outras politicas). Duplo clique e confirme (precisa de administrador).
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome]
+"RestoreOnStartup"=-
+"HomepageLocation"=-
+"HomepageIsNewTabPage"=-
+"ShowHomeButton"=-
+"NewTabPageLocation"=-
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\RestoreOnStartupURLs]
+"1"=-
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge]
+"RestoreOnStartup"=-
+"HomepageLocation"=-
+"HomepageIsNewTabPage"=-
+"ShowHomeButton"=-
+"NewTabPageLocation"=-
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\RestoreOnStartupURLs]
+"1"=-

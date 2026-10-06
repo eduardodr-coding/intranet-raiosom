@@ -1,0 +1,25 @@
+REGEDIT4
+
+; Intranet Raio Som: Chrome e Edge abrem a intranet ao iniciar, no botao Inicio e em cada nova aba.
+; Equivale a instalar-intranet-navegador.ps1 com a URL padrao. Para outra URL, troque https://intranet.raiosom.com nas 6 linhas.
+; Duplo clique e confirme (precisa de administrador). Desfazer: desfazer-intranet-navegador.reg
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome]
+"RestoreOnStartup"=dword:00000004
+"HomepageLocation"="https://intranet.raiosom.com"
+"HomepageIsNewTabPage"=dword:00000000
+"ShowHomeButton"=dword:00000001
+"NewTabPageLocation"="https://intranet.raiosom.com"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\RestoreOnStartupURLs]
+"1"="https://intranet.raiosom.com"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge]
+"RestoreOnStartup"=dword:00000004
+"HomepageLocation"="https://intranet.raiosom.com"
+"HomepageIsNewTabPage"=dword:00000000
+"ShowHomeButton"=dword:00000001
+"NewTabPageLocation"="https://intranet.raiosom.com"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\RestoreOnStartupURLs]
+"1"="https://intranet.raiosom.com"
