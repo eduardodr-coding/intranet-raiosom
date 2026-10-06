@@ -1,13 +1,23 @@
 'use client';
 
 import { SENHA_DEMO_DICA } from './demo-hint';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { type FormState, login } from '@/lib/actions/auth';
 
-export function LoginForm({ next, demo }: { next: string; demo: boolean }) {
+export function LoginForm({
+  next,
+  demo,
+  ramalTi,
+}: {
+  next: string;
+  demo: boolean;
+  /** Ramal do suporte de TI, vindo do cadastro de ramais. */
+  ramalTi?: string;
+}) {
   const [estado, entrar, entrando] = useActionState<FormState, FormData>(login, {});
   const [esqueci, setEsqueci] = useState(false);
 
@@ -15,13 +25,15 @@ export function LoginForm({ next, demo }: { next: string; demo: boolean }) {
     <form action={entrar} className="flex flex-col gap-[22px] lg:gap-5" noValidate>
       <input type="hidden" name="next" value={next} />
       <div className="flex flex-col gap-1.5 pt-3 lg:pt-0">
-        <h1 className="text-[28px] font-semibold text-text lg:text-[30px]">Entrar</h1>
+        <h1 className="font-titulo text-[28px] leading-tight font-bold tracking-[-0.02em] text-text lg:text-[32px]">
+          Entrar
+        </h1>
         <p className="text-[15px] text-muted">Use o usuário e a senha fornecidos pela TI.</p>
       </div>
 
       {demo ? (
         <div
-          className="rounded-control border border-warning bg-warning-soft px-3 py-2.5 text-[13px] leading-5 text-warning-ink"
+          className="rounded-control border border-warning/50 bg-warning-soft px-3.5 py-2.5 text-[13px] leading-5 text-warning-ink"
           role="note"
         >
           <strong>Modo demonstração.</strong> {SENHA_DEMO_DICA}
@@ -85,8 +97,14 @@ export function LoginForm({ next, demo }: { next: string; demo: boolean }) {
             className="rounded-control bg-primary-soft px-3 py-2 text-[13px] leading-5 text-text"
             role="status"
           >
-            Para redefinir a senha, fale com a TI no <strong>ramal 230</strong>. Você receberá uma
-            senha temporária e vai trocá-la no primeiro acesso.
+            Para redefinir a senha, fale com a TI
+            {ramalTi ? (
+              <>
+                {' '}
+                no <strong className="tabular-nums">ramal {ramalTi}</strong>
+              </>
+            ) : null}
+            . Você recebe uma senha temporária e troca no primeiro acesso.
           </p>
         ) : null}
       </div>
@@ -95,9 +113,17 @@ export function LoginForm({ next, demo }: { next: string; demo: boolean }) {
         {entrando ? 'Entrando…' : 'Entrar'}
       </Button>
 
-      <div className="flex justify-center pt-2 lg:border-t lg:border-border lg:pt-5">
-        <Link href="/" className="text-[14px] font-semibold text-muted hover:text-text">
-          <span aria-hidden>←</span>&nbsp; Voltar para a intranet
+      <div className="flex justify-center border-t border-border pt-5">
+        <Link
+          href="/"
+          className="group inline-flex items-center gap-2 text-[14px] font-semibold text-muted transition-colors hover:text-text"
+        >
+          <ArrowLeft
+            size={16}
+            aria-hidden
+            className="transition-transform group-hover:-translate-x-0.5"
+          />
+          Voltar para a intranet
         </Link>
       </div>
     </form>

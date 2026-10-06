@@ -14,7 +14,9 @@ export function ChangePasswordForm({ obrigatoria }: { obrigatoria: boolean }) {
   return (
     <form action={salvar} className="flex flex-col gap-5" noValidate>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] font-semibold text-text lg:text-[30px]">Trocar senha</h1>
+        <h1 className="font-titulo text-[28px] leading-tight font-bold tracking-[-0.02em] text-text lg:text-[32px]">
+          Trocar senha
+        </h1>
         <p className="text-[15px] text-muted">
           {obrigatoria
             ? 'Por segurança, troque a senha temporária antes de continuar.'
