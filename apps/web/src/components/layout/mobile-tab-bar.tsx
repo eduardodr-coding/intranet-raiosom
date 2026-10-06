@@ -39,10 +39,22 @@ const LOGADO: Aba[] = [
   { href: '/perfil', label: 'Perfil', Icone: UserRound },
 ];
 
+// Sem o chat (INTRANET_CHAT=0), a aba volta a ser Médicos.
+const LOGADO_SEM_CHAT: Aba[] = LOGADO.map((a) => (a.href === '/chat' ? VISITANTE[3]! : a));
+
 /** Barra de abas do mobile (abaixo de 1024px). */
-export function MobileTabBar({ logado, naoLidas = 0 }: { logado: boolean; naoLidas?: number }) {
+export function MobileTabBar({
+  logado,
+  chat,
+  naoLidas = 0,
+}: {
+  logado: boolean;
+  /** Flag INTRANET_CHAT. */
+  chat: boolean;
+  naoLidas?: number;
+}) {
   const pathname = usePathname();
-  const abas = logado ? LOGADO : VISITANTE;
+  const abas = !logado ? VISITANTE : chat ? LOGADO : LOGADO_SEM_CHAT;
   return (
     <nav
       aria-label="Navegação"

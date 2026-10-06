@@ -24,7 +24,13 @@ export default async function PreviewChatLayout({ children }: { children: ReactN
         exemplo, não dados reais
       </p>
       <div className="flex min-h-0 flex-1">
-        <AppSidebar user={user} links={await getExternalLinks()} naoLidas={naoLidas} compacta />
+        <AppSidebar
+          user={user}
+          links={await getExternalLinks()}
+          naoLidas={naoLidas}
+          chat
+          compacta
+        />
         <main id="conteudo" className="flex min-w-0 flex-1">
           {children}
         </main>

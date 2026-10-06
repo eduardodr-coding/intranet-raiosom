@@ -77,7 +77,16 @@ export function BuscaGatilho({
 }
 
 /** Busca rápida (Ctrl+K): páginas, sistemas e busca em toda a intranet. Montada uma vez. */
-export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; logado: boolean }) {
+export function CommandPalette({
+  links,
+  logado,
+  chat,
+}: {
+  links: ExternalLinkDTO[];
+  logado: boolean;
+  /** Flag INTRANET_CHAT: sem ele, o Chat não aparece entre as páginas. */
+  chat: boolean;
+}) {
   const router = useRouter();
   const dialogo = useRef<HTMLDialogElement>(null);
   const campo = useRef<HTMLInputElement>(null);
@@ -152,7 +161,7 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
         Icone: Phone,
         acao: () => ir('/ramais'),
       },
-      ...(logado
+      ...(logado && chat
         ? [
             {
               id: 'chat',
@@ -161,6 +170,10 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
               Icone: MessageSquare,
               acao: () => ir('/chat'),
             },
+          ]
+        : []),
+      ...(logado
+        ? [
             {
               id: 'perfil',
               grupo: 'Páginas' as const,
@@ -204,7 +217,7 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
     return [...filtrados, ...busca];
     // ir/fechar são estáveis o suficiente para esta lista curta
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [termo, links, logado]);
+  }, [termo, links, logado, chat]);
 
   const ativo = Math.min(indice, Math.max(itens.length - 1, 0));
 

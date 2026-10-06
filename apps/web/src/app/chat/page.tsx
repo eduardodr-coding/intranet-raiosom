@@ -3,9 +3,12 @@ import { MessageSquare } from 'lucide-react';
 import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
 import { ConversationList } from '@/features/chat/conversation-list';
 import { getConversas, getPessoasDoChat, getSetores } from '@/lib/data';
+import { notFound } from 'next/navigation';
+import { chatAtivo } from '@/lib/flags';
 import { requireSession } from '@/lib/session';
 
 export default async function Chat() {
+  if (!chatAtivo()) notFound();
   const user = await requireSession('/chat');
   const [conversas, pessoas, setores] = await Promise.all([
     getConversas(user.username),
@@ -37,7 +40,7 @@ export default async function Chat() {
             : 'Use “Nova conversa” para falar com alguém de outro setor ou unidade.'}
         </p>
       </div>
-      <MobileTabBar logado naoLidas={naoLidas} />
+      <MobileTabBar logado chat naoLidas={naoLidas} />
     </>
   );
 }

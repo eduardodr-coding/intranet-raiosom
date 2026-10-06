@@ -11,7 +11,7 @@ export default function SemPermissao() {
       <EmptyState
         icone={<ShieldAlert size={22} aria-hidden />}
         titulo="Seu perfil não tem acesso a esta área"
-        descricao="Publicações, cadastros e grupos do chat são feitos por supervisores e administradores. Se precisar de acesso, fale com seu gestor ou com a TI."
+        descricao="Publicações e cadastros (convênios, médicos, ramais, sobreaviso) são feitos por supervisores; usuários e auditoria, só por administradores. Se precisar de acesso, fale com seu gestor ou com a TI."
         acao={<ButtonLink href="/">Voltar para o início</ButtonLink>}
       />
     </Container>

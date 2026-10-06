@@ -9,9 +9,11 @@ import {
   getPublicConfig,
   getSetores,
 } from '@/lib/data';
+import { chatAtivo } from '@/lib/flags';
 import { requireSession } from '@/lib/session';
 
 export default async function Conversa({ params }: { params: Promise<{ id: string }> }) {
+  if (!chatAtivo()) notFound();
   const { id } = await params;
   const user = await requireSession(`/chat/${id}`);
   const [conversas, dados, pessoas, setores, config] = await Promise.all([

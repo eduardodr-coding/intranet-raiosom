@@ -142,13 +142,17 @@ export function AppSidebar({
   user,
   links,
   naoLidas,
+  chat,
   compacta = false,
 }: {
   user: SessionUser | null;
   links: ExternalLinkDTO[];
   naoLidas: number;
+  /** Flag INTRANET_CHAT: sem ele, o item Chat não aparece. */
+  chat: boolean;
   compacta?: boolean;
 }) {
+  const comChat = chat && !!user;
   const pathname = usePathname();
   const podeAdmin = can(user?.role, 'user:read') || can(user?.role, 'directory:write');
 
@@ -181,7 +185,7 @@ export function AppSidebar({
           />
         </Link>
         <BuscaGatilho className="mb-1" />
-        {[...CONSULTAS, ...(user ? [CHAT] : [])].map((item) => (
+        {[...CONSULTAS, ...(comChat ? [CHAT] : [])].map((item) => (
           <LinkNav
             key={item.href}
             item={item}
@@ -220,7 +224,7 @@ export function AppSidebar({
               compacta={false}
             />
           ))}
-          {user ? (
+          {comChat ? (
             <LinkNav
               item={CHAT}
               ativo={isActive(pathname, '/chat')}
@@ -335,7 +339,9 @@ export function AppSidebar({
               <ThemeToggleButton />
             </div>
             <p className="px-1 text-[12px] leading-snug text-muted">
-              Entre para publicar no mural e usar o chat.
+              {chat
+                ? 'Entre para publicar no mural e usar o chat.'
+                : 'Entre para publicar e comentar no mural.'}
             </p>
           </>
         )}

@@ -86,6 +86,7 @@ export default async function PreviewChat({
       </div>
       <MobileTabBar
         logado
+        chat
         naoLidas={todas.reduce((t, c) => t + (c.resumo.silenciada ? 0 : c.resumo.naoLidas), 0)}
       />
     </>
