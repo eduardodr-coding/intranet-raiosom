@@ -88,7 +88,7 @@ export const LINKS_BASE: Record<
       'Relatos confidenciais sobre condutas contrárias ao código de ética. Pode ser anônimo.',
     icone: 'ET',
     noMenu: false,
-    url: 'https://raiosom.com.br/canal-de-etica/',
+    url: 'https://sites.google.com/view/canal-de-etica-raio-som/in%C3%ADcio',
   },
   treinamentos: {
     titulo: 'Portal de Treinamentos',

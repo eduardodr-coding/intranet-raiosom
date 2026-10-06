@@ -40,7 +40,7 @@ const URLS = {
   pacs: 'https://pacs.raiosom.com.br/',
   chamados: 'https://raiosom.com.br/chamados/',
   nc: 'https://raiosom.com.br/nao-conformidade/',
-  etica: 'https://raiosom.com.br/canal-de-etica/',
+  etica: 'https://sites.google.com/view/canal-de-etica-raio-som/in%C3%ADcio',
   treinamentos: 'https://raiosom.com.br/portal_treinamento/index.html',
 };
 

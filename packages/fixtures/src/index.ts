@@ -282,7 +282,7 @@ export function buildFixtures(agora: Date = new Date()): Fixtures {
       icone: 'ET',
       ordem: 4,
       noMenu: false,
-      url: 'https://raiosom.com.br/canal-de-etica/',
+      url: 'https://sites.google.com/view/canal-de-etica-raio-som/in%C3%ADcio',
     },
     {
       chave: 'treinamentos',
