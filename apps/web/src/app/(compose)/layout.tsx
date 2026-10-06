@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { SiteHeader } from '@/components/layout/site-header';
+import { AppSidebar } from '@/components/layout/app-sidebar';
+import { CommandPalette } from '@/components/layout/command-palette';
 import { getConversas, getExternalLinks } from '@/lib/data';
 import { getSession } from '@/lib/session';
 
 /**
- * Telas de edição em tela cheia no mobile (Figma M/Nova publicação: barra própria,
- * sem abas). No desktop mantêm o cabeçalho do site.
+ * Telas de edição: tela cheia no mobile (barra própria, sem abas). No desktop mantêm a barra
+ * lateral do app.
  */
 export default async function ComposeLayout({ children }: { children: ReactNode }) {
   const user = await getSession();
@@ -14,17 +15,16 @@ export default async function ComposeLayout({ children }: { children: ReactNode 
     user ? getConversas(user.username) : Promise.resolve([]),
   ]);
   return (
-    <>
-      <div className="hidden lg:contents">
-        <SiteHeader
-          user={user}
-          links={links}
-          naoLidas={conversas.reduce((t, c) => t + c.naoLidas, 0)}
-        />
-      </div>
-      <main id="conteudo" className="bg-surface lg:bg-bg lg:pb-16">
+    <div className="lg:flex">
+      <AppSidebar
+        user={user}
+        links={links}
+        naoLidas={conversas.reduce((t, c) => t + (c.silenciada ? 0 : c.naoLidas), 0)}
+      />
+      <main id="conteudo" className="min-w-0 flex-1 bg-surface lg:bg-bg lg:pb-16">
         {children}
       </main>
-    </>
+      <CommandPalette links={links} logado={!!user} />
+    </div>
   );
 }

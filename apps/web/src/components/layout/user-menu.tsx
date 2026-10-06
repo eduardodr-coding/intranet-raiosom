@@ -1,7 +1,7 @@
 'use client';
 
 import { can, type SessionUser } from '@intranet/shared';
-import { ChevronDown, KeyRound, LogOut, Settings, UserRound } from 'lucide-react';
+import { ChevronsUpDown, KeyRound, LogOut, Settings, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { logout } from '@/lib/actions/auth';
@@ -11,10 +11,13 @@ import { Avatar } from '../ui/avatar';
 import { ThemeSegmented } from './theme';
 
 const itemMenu =
-  'flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-left text-[14px] font-medium text-text transition-colors hover:bg-bg';
+  'flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[13.5px] font-medium text-text transition-colors hover:bg-bg focus-visible:bg-bg';
 
-/** Avatar + nome no cabeçalho, com menu: perfil, senha, administração, tema e sair. */
-export function UserMenu({ user }: { user: SessionUser }) {
+/**
+ * Conta no rodapé da barra lateral: avatar, nome e perfil. O menu abre para cima com perfil,
+ * senha, administração, tema e sair. Compacta (chat): só o avatar.
+ */
+export function UserMenu({ user, compacta = false }: { user: SessionUser; compacta?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -36,50 +39,60 @@ export function UserMenu({ user }: { user: SessionUser }) {
     };
   }, [aberto]);
 
+  const fechar = () => setAberto(false);
+
   return (
     <div ref={ref} className="relative">
       <button
         type="button"
         aria-expanded={aberto}
         aria-controls={menuId}
+        aria-label={compacta ? `Conta de ${user.nome}` : undefined}
         onClick={() => setAberto((v) => !v)}
-        className="flex h-10 items-center gap-2.5 rounded-control pr-2 pl-1 transition-colors hover:bg-bg"
+        className={cn(
+          'flex w-full items-center gap-2.5 rounded-control text-left transition-colors hover:bg-bg',
+          compacta ? 'justify-center p-1.5' : 'p-2',
+          aberto && 'bg-bg',
+        )}
       >
-        <Avatar nome={user.nome} src={user.avatarUrl} size={32} />
-        <span className="hidden flex-col text-left whitespace-nowrap 2xl:flex">
-          <span className="text-[13px] leading-tight font-semibold text-text">{user.nome}</span>
-          <span className="text-[11.5px] leading-tight text-muted">{linhaDoPerfil(user)}</span>
-        </span>
-        <ChevronDown
-          size={15}
-          aria-hidden
-          className={cn('text-muted transition-transform duration-200', aberto && 'rotate-180')}
-        />
+        <Avatar nome={user.nome} src={user.avatarUrl} size={compacta ? 34 : 32} />
+        {compacta ? null : (
+          <>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-titulo text-[13.5px] leading-tight font-semibold text-text">
+                {user.nome}
+              </span>
+              <span className="truncate text-[12px] leading-tight text-muted">
+                {linhaDoPerfil(user)}
+              </span>
+            </span>
+            <ChevronsUpDown size={15} aria-hidden className="shrink-0 text-muted" />
+          </>
+        )}
       </button>
 
       {aberto ? (
         <div
           id={menuId}
-          className="absolute top-full right-0 z-50 mt-2 w-72 origin-top-right animate-modal rounded-card border border-border bg-raised p-2 shadow-raised"
+          className={cn(
+            'absolute bottom-full z-50 mb-2 w-64 origin-bottom-left animate-modal rounded-card border border-border bg-raised p-1.5 shadow-raised',
+            compacta ? 'left-0' : 'left-0 w-[264px]',
+          )}
         >
-          <div className="mb-1 border-b border-border px-2.5 pt-1 pb-2.5">
-            <p className="text-[14px] font-semibold text-text">{user.nome}</p>
-            <p className="text-[12px] text-muted">{linhaDoPerfil(user)}</p>
-          </div>
-          <Link href="/perfil" className={itemMenu} onClick={() => setAberto(false)}>
+          <Link href="/perfil" className={itemMenu} onClick={fechar}>
             <UserRound size={16} aria-hidden className="text-muted" /> Meu perfil
           </Link>
-          <Link href="/trocar-senha" className={itemMenu} onClick={() => setAberto(false)}>
+          <Link href="/trocar-senha" className={itemMenu} onClick={fechar}>
             <KeyRound size={16} aria-hidden className="text-muted" /> Trocar senha
           </Link>
           {podeAdmin ? (
-            <Link href="/admin" className={itemMenu} onClick={() => setAberto(false)}>
+            <Link href="/admin" className={itemMenu} onClick={fechar}>
               <Settings size={16} aria-hidden className="text-muted" /> Administração
             </Link>
           ) : null}
-          <p className="px-2.5 pt-3 pb-1.5 text-[12px] font-medium text-muted">Tema</p>
+          <p className="px-2.5 pt-2.5 pb-1.5 text-[12px] font-medium text-muted">Tema</p>
           <ThemeSegmented className="mx-1" />
-          <div className="my-2 border-t border-border" />
+          <div className="my-1.5 border-t border-border" />
           <form action={logout}>
             <button type="submit" className={cn(itemMenu, 'text-danger-ink')}>
               <LogOut size={16} aria-hidden /> Sair

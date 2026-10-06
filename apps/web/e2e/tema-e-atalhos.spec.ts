@@ -6,7 +6,7 @@ const ATALHOS_EXTERNOS = {
   pacs: 'https://pacs.raiosom.com.br/',
   chamados: 'https://raiosom.com.br/chamados/',
   nc: 'https://raiosom.com.br/nao-conformidade/',
-  etica: 'https://raiosom.com.br/canal-de-etica/',
+  etica: 'https://sites.google.com/view/canal-de-etica-raio-som/in%C3%ADcio',
   treinamentos: 'https://raiosom.com.br/portal_treinamento/index.html',
 };
 const ATALHOS_INTERNOS = {
@@ -124,7 +124,10 @@ test.describe('tema', () => {
 });
 
 test.describe('acesso rápido e sistemas externos', () => {
-  test('9 atalhos ativos com os endereços certos, nos dois temas', async ({ page }) => {
+  test('celular: 9 atalhos ativos com os endereços certos, nos dois temas', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'mobile', 'a grade de atalhos é do celular e do tablet');
     await page.goto('/');
     const grade = page.getByRole('region', { name: 'Acesso rápido' });
     await expect(grade.getByRole('listitem')).toHaveCount(9);
@@ -150,6 +153,42 @@ test.describe('acesso rápido e sistemas externos', () => {
       'Portal de Treinamentos',
     );
     await expect(page.getByText(/chamados ti/i)).toHaveCount(0);
+  });
+
+  test('desktop: a barra lateral leva às consultas e aos 6 sistemas de qualquer página', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop', 'a barra lateral é do desktop');
+    for (const rota of ['/', '/ramais', '/convenios']) {
+      await page.goto(rota);
+      const nav = page.getByRole('navigation', { name: 'Principal' });
+      for (const [chave, url] of Object.entries(ATALHOS_EXTERNOS)) {
+        const link = nav.locator(`a[data-atalho="${chave}"]`);
+        await expect(link).toHaveAttribute('href', url);
+        await expect(link).toHaveAttribute('target', '_blank');
+        await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      }
+      for (const href of Object.values(ATALHOS_INTERNOS)) {
+        await expect(nav.locator(`a[href="${href}"]`).first()).toBeVisible();
+      }
+      await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', rota);
+    }
+    await expect(page.getByText(/chamados ti/i)).toHaveCount(0);
+  });
+
+  test('Ramais: filtra enquanto digita, mantém o termo na URL e Esc limpa', async ({ page }) => {
+    await page.goto('/ramais');
+    const campo = page.getByRole('searchbox', { name: /Buscar ramal/ });
+    const contagem = page.locator('#ramais-contagem');
+    await expect(contagem).toHaveText(/^\d+ ramais$/);
+    await campo.fill('faturamento');
+    await expect(contagem).toHaveText(/^\d+ de \d+ ramais$/);
+    await expect(page.getByRole('button', { name: /^Ramal 114\./ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Ramal 103\./ })).toHaveCount(0);
+    await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('faturamento');
+    await campo.press('Escape');
+    await expect(campo).toHaveValue('');
+    await expect(page.getByRole('button', { name: /^Ramal 103\./ })).toBeVisible();
   });
 
   test('Serviços lista os 6 sistemas abrindo em nova aba', async ({ page }) => {

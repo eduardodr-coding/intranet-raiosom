@@ -1,16 +1,16 @@
 import Image from 'next/image';
 
-/** Rodapé discreto com o selo de qualidade PADI. */
+/** Rodapé do mobile com o selo PADI. No desktop o selo fica no pé da barra lateral. */
 export function SiteFooter() {
   return (
-    <footer className="mt-12 border-t border-border">
-      <div className="mx-auto flex w-full max-w-[1248px] items-center justify-between gap-4 px-4 py-6 lg:px-6">
+    <footer className="mt-10 border-t border-border lg:hidden">
+      <div className="flex items-center justify-between gap-4 px-4 py-5">
         <p className="text-[12px] text-muted">Centro Clínico Raio Som · Uso interno</p>
         <Image
           src="/brand/selo-padi.png"
           alt="Qualidade PADI acreditada pelo CBR"
-          width={52}
-          height={52}
+          width={44}
+          height={44}
           className="rounded-full bg-seal p-0.5"
         />
       </div>

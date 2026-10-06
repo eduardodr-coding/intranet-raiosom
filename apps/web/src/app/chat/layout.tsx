@@ -1,21 +1,26 @@
 import type { ReactNode } from 'react';
-import { ChatRail } from '@/features/chat/chat-rail';
-import { getConversas } from '@/lib/data';
+import { AppSidebar } from '@/components/layout/app-sidebar';
+import { CommandPalette } from '@/components/layout/command-palette';
+import { getConversas, getExternalLinks } from '@/lib/data';
 import { requireSession } from '@/lib/session';
 
 export const metadata = { title: 'Chat' };
 
-/** O chat exige login. Desktop: barra de apps + lista + conversa ocupando a tela (padrão Teams). */
+/**
+ * O chat exige login. Desktop: a mesma barra lateral do app, compacta, + lista + conversa
+ * ocupando a tela.
+ */
 export default async function ChatLayout({ children }: { children: ReactNode }) {
   const user = await requireSession('/chat');
-  const conversas = await getConversas(user.username);
+  const [conversas, links] = await Promise.all([getConversas(user.username), getExternalLinks()]);
   const naoLidas = conversas.reduce((t, c) => t + (c.silenciada ? 0 : c.naoLidas), 0);
   return (
     <div className="flex h-dvh overflow-hidden bg-surface">
-      <ChatRail user={user} naoLidas={naoLidas} />
+      <AppSidebar user={user} links={links} naoLidas={naoLidas} compacta />
       <main id="conteudo" className="flex min-w-0 flex-1">
         {children}
       </main>
+      <CommandPalette links={links} logado />
     </div>
   );
 }

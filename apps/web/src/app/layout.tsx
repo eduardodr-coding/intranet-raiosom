@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Manrope } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ThemeProvider } from '@/components/layout/theme';
+import { Toaster } from '@/components/ui/toast';
 import { TEMA_STORAGE_KEY } from '@/lib/tema';
 import { getTemaDoCookie } from '@/lib/tema-server';
 import './globals.css';
@@ -63,6 +64,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           Pular para o conteúdo
         </a>
         <ThemeProvider temaInicial={tema ?? 'system'}>{children}</ThemeProvider>
+        <Toaster />
       </body>
     </html>
   );

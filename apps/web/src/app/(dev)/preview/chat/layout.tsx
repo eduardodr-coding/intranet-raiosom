@@ -1,6 +1,7 @@
 import { FlaskConical } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ChatRail } from '@/features/chat/chat-rail';
+import { AppSidebar } from '@/components/layout/app-sidebar';
+import { getExternalLinks } from '@/lib/data';
 import { getSession } from '@/lib/session';
 import { conversasDeExemplo, USUARIO_EXEMPLO } from './exemplos';
 
@@ -23,7 +24,7 @@ export default async function PreviewChatLayout({ children }: { children: ReactN
         exemplo, não dados reais
       </p>
       <div className="flex min-h-0 flex-1">
-        <ChatRail user={user} naoLidas={naoLidas} chatHref="/preview/chat" />
+        <AppSidebar user={user} links={await getExternalLinks()} naoLidas={naoLidas} compacta />
         <main id="conteudo" className="flex min-w-0 flex-1">
           {children}
         </main>

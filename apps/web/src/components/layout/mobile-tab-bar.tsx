@@ -21,19 +21,21 @@ interface Aba {
   Icone: LucideIcon;
 }
 
-// Logado: Chat entra e "Sair" vira "Perfil" (sair a um toque é fácil de acionar sem querer).
+// Ramais e Convênios são as consultas do balcão: ficam nas duas versões, logo após o Início.
+// Logado: Chat entra e "Sair" mora no Perfil (sair a um toque é fácil de acionar sem querer).
+// Corpo Clínico e os sistemas seguem no Acesso rápido da home.
 const VISITANTE: Aba[] = [
   { href: '/', label: 'Início', Icone: House },
+  { href: '/ramais', label: 'Ramais', Icone: Phone },
   { href: '/convenios', label: 'Convênios', Icone: FileCheck2 },
   { href: '/corpo-clinico', label: 'Médicos', Icone: Stethoscope },
   { href: '/servicos', label: 'Serviços', Icone: LayoutGrid },
-  { href: '/ramais', label: 'Ramais', Icone: Phone },
 ];
 const LOGADO: Aba[] = [
   { href: '/', label: 'Início', Icone: House },
-  { href: '/chat', label: 'Chat', Icone: MessageSquare },
-  { href: '/servicos', label: 'Serviços', Icone: LayoutGrid },
   { href: '/ramais', label: 'Ramais', Icone: Phone },
+  { href: '/convenios', label: 'Convênios', Icone: FileCheck2 },
+  { href: '/chat', label: 'Chat', Icone: MessageSquare },
   { href: '/perfil', label: 'Perfil', Icone: UserRound },
 ];
 
@@ -44,7 +46,7 @@ export function MobileTabBar({ logado, naoLidas = 0 }: { logado: boolean; naoLid
   return (
     <nav
       aria-label="Navegação"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[max(8px,env(safe-area-inset-bottom))] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
     >
       <ul className="flex">
         {abas.map(({ href, label, Icone }) => {
@@ -56,14 +58,19 @@ export function MobileTabBar({ logado, naoLidas = 0 }: { logado: boolean; naoLid
                 href={href}
                 aria-current={ativo ? 'page' : undefined}
                 className={cn(
-                  'flex flex-col items-center gap-1 pt-2 pb-1 text-[11px] whitespace-nowrap',
+                  'flex flex-col items-center gap-0.5 pt-1.5 pb-1 text-[11px] whitespace-nowrap',
                   ativo ? 'font-semibold text-primary-ink' : 'font-medium text-muted',
                 )}
               >
-                <span className="relative">
-                  <Icone size={21} strokeWidth={ativo ? 2.2 : 1.8} aria-hidden />
+                <span
+                  className={cn(
+                    'relative inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors',
+                    ativo && 'bg-primary-soft',
+                  )}
+                >
+                  <Icone size={20} strokeWidth={ativo ? 2.2 : 1.8} aria-hidden />
                   {badge ? (
-                    <span className="absolute -top-1 -right-2.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-on-primary">
+                    <span className="absolute -top-0.5 right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-on-primary">
                       {naoLidas}
                       <span className="sr-only"> mensagens não lidas</span>
                     </span>

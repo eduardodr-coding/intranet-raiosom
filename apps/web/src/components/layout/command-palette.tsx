@@ -27,7 +27,56 @@ interface Item {
   acao: () => void;
 }
 
-/** Busca rápida (Ctrl+K): páginas, sistemas e busca em toda a intranet. */
+const EVENTO_ABRIR = 'intranet:abrir-busca';
+
+/** Abre a busca rápida de qualquer lugar (barra lateral, topo do mobile, home). */
+export function abrirBusca() {
+  window.dispatchEvent(new Event(EVENTO_ABRIR));
+}
+
+/** Gatilho da busca rápida. A paleta em si é uma só, montada no shell. */
+export function BuscaGatilho({
+  variante = 'icone',
+  className,
+}: {
+  variante?: 'icone' | 'campo';
+  className?: string;
+}) {
+  if (variante === 'campo') {
+    return (
+      <button
+        type="button"
+        onClick={abrirBusca}
+        aria-label="Buscar na intranet (Ctrl+K)"
+        className={cn(
+          'flex h-9 w-full items-center gap-2.5 rounded-control border border-border bg-bg px-3 text-[13px] text-muted transition-colors hover:border-border-strong hover:text-text',
+          className,
+        )}
+      >
+        <Search size={15} aria-hidden />
+        <span className="flex-1 text-left">Buscar</span>
+        <kbd className="rounded-[4px] border border-border bg-surface px-1.5 font-sans text-[11px] leading-[18px] text-muted">
+          Ctrl K
+        </kbd>
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={abrirBusca}
+      aria-label="Buscar na intranet (Ctrl+K)"
+      className={cn(
+        'inline-flex size-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-bg hover:text-text',
+        className,
+      )}
+    >
+      <Search size={18} aria-hidden />
+    </button>
+  );
+}
+
+/** Busca rápida (Ctrl+K): páginas, sistemas e busca em toda a intranet. Montada uma vez. */
 export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; logado: boolean }) {
   const router = useRouter();
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -43,8 +92,13 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
         setAberto(true);
       }
     };
+    const abrir = () => setAberto(true);
     window.addEventListener('keydown', atalho);
-    return () => window.removeEventListener('keydown', atalho);
+    window.addEventListener(EVENTO_ABRIR, abrir);
+    return () => {
+      window.removeEventListener('keydown', atalho);
+      window.removeEventListener(EVENTO_ABRIR, abrir);
+    };
   }, []);
 
   useEffect(() => {
@@ -146,7 +200,8 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
             },
           ]
         : [];
-    return [...busca, ...filtrados];
+    // O que casa exatamente vem primeiro: Enter em "pacs" abre o PACS; a busca geral fica no fim.
+    return [...filtrados, ...busca];
     // ir/fechar são estáveis o suficiente para esta lista curta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [termo, links, logado]);
@@ -155,19 +210,6 @@ export function CommandPalette({ links, logado }: { links: ExternalLinkDTO[]; lo
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setAberto(true)}
-        aria-label="Buscar na intranet (Ctrl+K)"
-        className="flex h-9 items-center gap-2 rounded-control text-muted transition-colors hover:text-text max-xl:w-9 max-xl:justify-center xl:w-56 xl:border xl:border-border xl:bg-bg xl:px-3"
-      >
-        <Search size={16} aria-hidden />
-        <span className="hidden flex-1 text-left text-[13px] xl:inline">Buscar</span>
-        <kbd className="hidden rounded-[4px] border border-border bg-surface px-1.5 text-[11px] xl:inline">
-          Ctrl K
-        </kbd>
-      </button>
-
       <dialog
         ref={dialogo}
         aria-label="Busca rápida"
