@@ -140,7 +140,7 @@ export function ThemeSegmented({
               onEscolher?.();
             }}
             className={cn(
-              'inline-flex h-8 items-center justify-center gap-1.5 rounded-[4px] text-[12.5px] font-medium transition-colors',
+              'inline-flex h-8 items-center justify-center gap-1.5 rounded-[4px] text-[12.5px] font-medium transition-colors pointer-coarse:h-11',
               ativo ? 'bg-primary text-on-primary' : 'text-muted hover:bg-bg hover:text-text',
             )}
           >
@@ -172,7 +172,7 @@ export function ThemeToggleButton({ className }: { className?: string }) {
       aria-label={rotulo}
       title={rotulo}
       className={cn(
-        'inline-flex size-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-bg hover:text-text',
+        'inline-flex size-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-bg hover:text-text pointer-coarse:size-11',
         className,
       )}
     >

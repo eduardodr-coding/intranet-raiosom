@@ -222,11 +222,24 @@
   }
 }
 
+/* Quem pede menos movimento não vê NENHUMA animação. Zerar só a duração fazia as infinitas
+   (esqueleto, pontos de "digitando") piscarem a 100 quadros por milissegundo. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* iPhone/iPad dão zoom em qualquer campo com fonte menor que 16px ao focar. Em telas de toque os
+   campos de texto ficam em 16px (fora do layer: vence as classes de tamanho). */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'], [type='range']),
+  select,
+  textarea {
+    font-size: 16px;
   }
 }

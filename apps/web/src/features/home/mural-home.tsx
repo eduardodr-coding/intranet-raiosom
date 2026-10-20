@@ -76,7 +76,7 @@ export function MuralHome({
       <div className="grid gap-5 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
         <aside
           aria-label="Quem chamar e agenda"
-          className="order-last grid content-start gap-4 lg:order-first lg:grid-cols-3 xl:sticky xl:top-8 xl:order-last xl:grid-cols-1 xl:self-start"
+          className="order-last grid content-start gap-4 lg:order-first lg:grid-cols-2 xl:sticky xl:top-8 xl:order-last xl:grid-cols-1 xl:self-start"
         >
           <SobreavisoCard
             pessoas={sobreaviso}

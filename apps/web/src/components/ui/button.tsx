@@ -14,8 +14,9 @@ const VARIANTES: Record<ButtonVariant, string> = {
 };
 
 const TAMANHOS: Record<ButtonSize, string> = {
-  sm: 'h-8 gap-1.5 px-3 text-[13px]',
-  md: 'h-10 gap-2 px-4 text-[14px]',
+  // Em telas de toque o alvo mínimo é 44px (pointer-coarse).
+  sm: 'h-8 gap-1.5 px-3 text-[13px] pointer-coarse:h-11',
+  md: 'h-10 gap-2 px-4 text-[14px] pointer-coarse:h-11',
   lg: 'h-11 w-full gap-2 px-5 text-[15px]',
 };
 

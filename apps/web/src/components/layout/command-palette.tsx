@@ -253,7 +253,7 @@ export function CommandPalette({
                 itens[ativo]?.acao();
               }
             }}
-            placeholder="Buscar páginas, convênios, ramais…"
+            placeholder="Ir para uma página ou sistema…"
             aria-label="O que você procura?"
             role="combobox"
             aria-expanded="true"
@@ -263,6 +263,12 @@ export function CommandPalette({
           />
         </div>
         <ul id="busca-rapida-lista" role="listbox" className="max-h-[50vh] overflow-y-auto p-2">
+          {itens.length === 0 ? (
+            <li role="presentation" className="px-3 py-6 text-center text-[13.5px] text-muted">
+              Nenhuma página ou sistema com esse nome. Para achar ramais, convênios e médicos, use a
+              busca completa (Enter).
+            </li>
+          ) : null}
           {itens.map((item, i) => {
             const novoGrupo = i === 0 || itens[i - 1]!.grupo !== item.grupo;
             return (

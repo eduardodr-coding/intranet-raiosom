@@ -98,7 +98,7 @@ export function Dialog({
               type="button"
               onClick={pedirFechar}
               aria-label="Fechar"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-bg text-muted hover:text-text"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-bg text-muted hover:text-text pointer-coarse:size-11"
             >
               <X size={18} aria-hidden />
             </button>

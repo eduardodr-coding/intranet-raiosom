@@ -23,6 +23,7 @@ import { useState } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { copiarTexto } from '@/lib/copiar';
 import { toast } from '@/components/ui/toast';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, TextField } from '@/components/ui/field';
@@ -73,6 +74,8 @@ export function UsersAdmin({
   const [desligar, setDesligar] = useState<UserAdminDTO | null>(null);
   const [reativar, setReativar] = useState<UserAdminDTO | null>(null);
   const [reset, setReset] = useState<{ u: UserAdminDTO; senha: string } | null>(null);
+  const [pedirReset, setPedirReset] = useState<UserAdminDTO | null>(null);
+  const [copiouSenha, setCopiouSenha] = useState<boolean | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
 
   const pode = {
@@ -208,12 +211,14 @@ export function UsersAdmin({
           {lista.map((u) => {
             const souEu = u.id === eu.id;
             const extras: ItemMenu[] = [];
-            if (pode.senha) {
+            // Resetar a própria senha por aqui deixaria o admin sem a conta na hora; quem está
+            // desligado primeiro é reativado. Cada reset pede confirmação.
+            if (pode.senha && !souEu && u.status !== 'DISABLED') {
               extras.push({
                 label: 'Resetar senha',
                 Icone: KeyRound,
                 semFoco: true,
-                onSelect: () => gerarSenha(u),
+                onSelect: () => setPedirReset(u),
               });
             }
             if (pode.desligar && u.status === 'DISABLED') {
@@ -403,7 +408,10 @@ export function UsersAdmin({
                       name="senhaTemporaria"
                       label="Senha temporária"
                       defaultValue={edicao.tipo === 'novo' ? edicao.senha : ''}
-                      ajuda="Mínimo de 10 caracteres. Entregue pessoalmente."
+                      readOnly
+                      autoComplete="off"
+                      spellCheck={false}
+                      ajuda="Gerada pelo sistema. Entregue pessoalmente, nunca por chat ou e-mail."
                       erro={erros.senhaTemporaria}
                     />
                   )}
@@ -414,19 +422,56 @@ export function UsersAdmin({
         ) : null}
       </Dialog>
 
+      <ConfirmDialog
+        open={pedirReset !== null}
+        onClose={() => setPedirReset(null)}
+        onConfirm={() => pedirReset && gerarSenha(pedirReset)}
+        titulo={`Resetar a senha de ${pedirReset?.nome ?? ''}?`}
+        confirmar="Gerar senha temporária"
+        tom="primary"
+        descricao="A senha atual deixa de valer, a pessoa é deslogada de todos os dispositivos e só entra com a senha temporária, que precisa ser trocada no primeiro acesso."
+      />
+
       <Dialog
         open={reset !== null}
-        onClose={() => setReset(null)}
+        onClose={() => {
+          setReset(null);
+          setCopiouSenha(null);
+        }}
         titulo="Senha temporária gerada"
         descricao={
           reset
             ? `Entregue a senha a ${reset.u.nome}. A troca é obrigatória no próximo acesso e as sessões atuais caem. Na demonstração nada é gravado.`
             : ''
         }
-        rodape={<Button onClick={() => setReset(null)}>Pronto</Button>}
+        rodape={
+          <>
+            <Button
+              variant="outline"
+              onClick={async () => setCopiouSenha(await copiarTexto(reset?.senha ?? ''))}
+            >
+              {copiouSenha === null
+                ? 'Copiar senha'
+                : copiouSenha
+                  ? 'Copiada'
+                  : 'Não copiou: selecione'}
+            </Button>
+            <Button
+              onClick={() => {
+                setReset(null);
+                setCopiouSenha(null);
+              }}
+            >
+              Pronto
+            </Button>
+          </>
+        }
       >
         <p className="rounded-control bg-bg px-4 py-3 text-center font-mono text-[18px] font-semibold tracking-wide text-text select-all">
           {reset?.senha}
+        </p>
+        <p className="mt-3 text-[12.5px] leading-snug text-muted">
+          Esta senha aparece só agora. Entregue pessoalmente, nunca por chat ou e-mail.
         </p>
       </Dialog>
 

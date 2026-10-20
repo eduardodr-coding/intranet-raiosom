@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn';
 /** Filtros em controle segmentado. Links com o filtro na URL (funcionam sem JS). */
 export function chipClasses(ativo: boolean): string {
   return cn(
-    'inline-flex h-8 shrink-0 items-center rounded-[6px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+    'inline-flex h-8 shrink-0 items-center pointer-coarse:h-11 rounded-[6px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
     ativo ? 'bg-primary text-on-primary' : 'text-muted hover:bg-bg hover:text-text',
   );
 }

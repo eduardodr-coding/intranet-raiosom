@@ -18,7 +18,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           className="absolute inset-0 -z-10 bg-[radial-gradient(110%_90%_at_100%_100%,var(--primary-dark)_0%,transparent_65%)]"
         />
         <Orbita className="-z-10" />
-        <Link href="/" aria-label="Raio Som Intranet: página inicial" className="self-start">
+        <Link
+          href="/"
+          aria-label="Raio Som Intranet: página inicial"
+          className="self-start rounded-[4px] focus-visible:outline-on-primary"
+        >
           <Image
             src="/brand/logo-raiosom-branco.png"
             alt=""

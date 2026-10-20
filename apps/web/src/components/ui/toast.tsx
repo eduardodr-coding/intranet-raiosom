@@ -1,7 +1,7 @@
 'use client';
 
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
 export type TomToast = 'sucesso' | 'info' | 'erro';
@@ -30,28 +30,45 @@ const COR = {
 /** Pilha de avisos. Montada uma vez no layout raiz; anunciada ao leitor de tela. */
 export function Toaster() {
   const [lista, setLista] = useState<Toast[]>([]);
+  const raiz = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const novo = (e: Event) => {
       const t = (e as CustomEvent<Toast>).detail;
       setLista((l) => [...l.slice(-2), t]);
-      window.setTimeout(() => setLista((l) => l.filter((x) => x.id !== t.id)), 4200);
+      // Erro fica mais tempo na tela: quem está lendo ou digitando precisa de tempo para ver.
+      window.setTimeout(
+        () => setLista((l) => l.filter((x) => x.id !== t.id)),
+        t.tom === 'erro' ? 9000 : 5500,
+      );
     };
     window.addEventListener(EVENTO, novo);
     return () => window.removeEventListener(EVENTO, novo);
   }, []);
 
+  // Popover manual = camada superior do navegador: o aviso aparece ACIMA de modais abertos (um
+  // z-index não passa por cima de um <dialog>), então o erro de um formulário nunca fica atrás dele.
+  useEffect(() => {
+    const el = raiz.current;
+    if (!el || typeof el.showPopover !== 'function') return;
+    if (lista.length > 0 && !el.matches(':popover-open')) el.showPopover();
+    if (lista.length === 0 && el.matches(':popover-open')) el.hidePopover();
+  }, [lista.length]);
+
   return (
     <div
+      ref={raiz}
+      popover="manual"
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-[70] flex flex-col items-center gap-2 px-4 lg:right-6 lg:bottom-6 lg:left-auto lg:items-end"
+      className="pointer-events-none fixed inset-x-0 top-auto bottom-[calc(76px+env(safe-area-inset-bottom))] z-[70] m-0 flex h-auto w-full flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0 px-4 lg:right-6 lg:bottom-6 lg:left-auto lg:w-auto lg:items-end"
     >
       {lista.map((t) => {
         const Icone = ICONE[t.tom];
         return (
           <div
             key={t.id}
+            role={t.tom === 'erro' ? 'alert' : undefined}
             className="pointer-events-auto flex w-full max-w-[380px] animate-modal items-start gap-3 rounded-card border border-border bg-raised py-3 pr-2 pl-3.5 text-[13.5px] text-text shadow-raised"
           >
             <Icone size={18} aria-hidden className={cn('mt-px shrink-0', COR[t.tom])} />
@@ -60,7 +77,7 @@ export function Toaster() {
               type="button"
               aria-label="Fechar aviso"
               onClick={() => setLista((l) => l.filter((x) => x.id !== t.id))}
-              className="-mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-[6px] text-muted transition-colors hover:bg-bg hover:text-text"
+              className="-mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-[6px] text-muted transition-colors hover:bg-bg hover:text-text pointer-coarse:size-9"
             >
               <X size={14} aria-hidden />
             </button>

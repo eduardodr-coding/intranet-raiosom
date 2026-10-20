@@ -42,6 +42,7 @@ import {
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { inputClasses } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
+import { copiarTexto } from '@/lib/copiar';
 import { CaixaMensagem, type CaixaMensagemHandle, type EnvioMensagem } from './caixa-mensagem';
 import {
   type AcoesMensagem,
@@ -842,7 +843,7 @@ export function ConversationView({
             onFechar={() => setToqueEm(null)}
             onReagir={(emoji) => acoes.reagir(toqueEm, emoji)}
             onResponder={() => acoes.responder(toqueEm)}
-            onCopiar={() => void navigator.clipboard?.writeText(toqueEm.conteudo ?? '')}
+            onCopiar={() => void copiarTexto(toqueEm.conteudo ?? '')}
             onEditar={() => acoes.editar(toqueEm)}
             onExcluir={() => acoes.excluir(toqueEm)}
           />

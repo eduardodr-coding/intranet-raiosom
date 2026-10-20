@@ -151,10 +151,11 @@ export function PostComposerForm({
         <button
           type="submit"
           form={FORM_ID}
-          disabled={enviando}
+          disabled={enviando || preparando}
+          aria-busy={enviando}
           className={cn(buttonClasses('primary', 'sm'), 'px-3')}
         >
-          Publicar
+          {enviando ? 'Publicando…' : 'Publicar'}
         </button>
       </div>
 

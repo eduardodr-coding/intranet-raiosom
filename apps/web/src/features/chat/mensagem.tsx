@@ -22,6 +22,7 @@ import Image from 'next/image';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
+import { copiarTexto } from '@/lib/copiar';
 import { Linkify } from '../feed/linkify';
 
 export interface MensagemLocal extends MessageDTO {
@@ -262,7 +263,7 @@ function MenuMensagem({
           type="button"
           role="menuitem"
           className={item}
-          onClick={fazer(() => void navigator.clipboard?.writeText(m.conteudo ?? ''))}
+          onClick={fazer(() => void copiarTexto(m.conteudo ?? ''))}
         >
           <Copy size={16} aria-hidden className="text-muted" /> Copiar texto
         </button>

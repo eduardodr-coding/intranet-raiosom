@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { FocoNoErro } from './foco-no-erro';
 
 export const inputClasses =
   'w-full rounded-control border border-border-strong bg-surface px-3.5 py-3 text-[14px] leading-[normal] text-text transition-colors outline-none focus:border-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-0 focus-visible:outline-primary-ink aria-invalid:border-danger';
@@ -26,11 +27,22 @@ export function Field({
         {label}
       </label>
       {children}
-      {ajuda && !erro ? <p className="text-[12px] text-muted">{ajuda}</p> : null}
-      {erro ? (
-        <p id={`${htmlFor}-erro`} className="text-[12px] font-medium text-danger-ink" role="alert">
-          {erro}
+      {ajuda && !erro ? (
+        <p id={`${htmlFor}-ajuda`} className="text-[12px] text-muted">
+          {ajuda}
         </p>
+      ) : null}
+      {erro ? (
+        <>
+          <p
+            id={`${htmlFor}-erro`}
+            className="text-[12px] font-medium text-danger-ink"
+            role="alert"
+          >
+            {erro}
+          </p>
+          <FocoNoErro />
+        </>
       ) : null}
     </div>
   );
@@ -56,7 +68,7 @@ export function TextField({
       <input
         id={campoId}
         aria-invalid={erro ? true : undefined}
-        aria-describedby={erro ? `${campoId}-erro` : undefined}
+        aria-describedby={erro ? `${campoId}-erro` : ajuda ? `${campoId}-ajuda` : undefined}
         className={inputClasses}
         {...props}
       />
