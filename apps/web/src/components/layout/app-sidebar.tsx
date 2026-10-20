@@ -358,7 +358,8 @@ export function AppSidebar({
             <br />
             Uso interno
             <br />
-            Desenvolvido por <span className="font-semibold text-text">Eduardo Dorneles</span>
+            Desenvolvido por{' '}
+            <span className="font-semibold whitespace-nowrap text-text">Eduardo Dorneles</span>
           </p>
         </div>
       </div>
