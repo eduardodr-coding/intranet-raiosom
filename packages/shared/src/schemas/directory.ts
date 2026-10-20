@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { caminhoInterno } from '../caminho.js';
 import { LIMITS } from '../constants.js';
 import { CONVENIO_STATUS, DIAS_SEMANA, EXTERNAL_LINK_KEYS, UNIDADES } from '../enums.js';
 import { addDays, endOfDayInTz } from '../format.js';
@@ -143,7 +144,10 @@ export type EventoInput = z.infer<typeof eventoSchema>;
 const linkBanner = z
   .string()
   .trim()
-  .refine((v) => v === '' || v.startsWith('/') || /^https?:\/\//.test(v), 'Link inválido');
+  .refine(
+    (v) => v === '' || caminhoInterno(v) !== null || /^https?:\/\//.test(v),
+    'Link inválido: use uma rota da intranet (/convenios) ou um endereço http(s)',
+  );
 
 export function makeBannerSchema(maxTtlDays: number = LIMITS.BANNER_MAX_TTL_DAYS) {
   return z.object({

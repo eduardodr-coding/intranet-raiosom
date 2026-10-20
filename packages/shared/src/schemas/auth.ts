@@ -12,7 +12,7 @@ export const passwordPolicy = z
 export const loginSchema = z.object({
   username: z.string().trim().toLowerCase().min(1, 'Informe o usuário').max(64),
   password: z.string().min(1, 'Informe a senha').max(256),
-  remember: z.boolean().default(false),
+  // Sem "lembrar de mim": nos PCs compartilhados a sessão termina ao fechar o navegador.
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 

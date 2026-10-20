@@ -19,6 +19,7 @@ const PERFIL_MINIMO: Record<Action, Role> = {
   'comment:moderate': 'SUPERIOR',
   'banner:write': 'SUPERIOR',
   'directory:write': 'SUPERIOR',
+  'links:write': 'ADMIN',
   'chat:group:create': 'SUPERIOR',
   'chat:group:manage': 'SUPERIOR',
   'user:read': 'ADMIN',

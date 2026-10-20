@@ -17,6 +17,9 @@ export const ACTIONS = [
   'banner:write',
   // Diretório: convênios, corpo clínico, ramais, celulares, sobreaviso, serviços e eventos
   'directory:write',
+  // Endereços dos sistemas externos (Webmail, PACS, Canal de Ética...): quem os troca pode desviar
+  // as senhas da clínica inteira para uma página falsa, então só o Admin.
+  'links:write',
   // Chat
   'chat:use',
   'chat:group:create',
@@ -58,6 +61,7 @@ const SUPERIOR = [
 
 const ADMIN = [
   ...SUPERIOR,
+  'links:write',
   'user:read',
   'user:create',
   'user:update',
@@ -75,7 +79,7 @@ export const PERMISSIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
   ADMIN: new Set(ADMIN),
 };
 
-/** `role` nulo representa visitante sem login: pode só ler as páginas públicas. */
+/** `role` nulo (sem sessão) não pode nada: a intranet inteira exige login. */
 export function can(role: Role | null | undefined, action: Action): boolean {
   if (!role) return false;
   return PERMISSIONS[role].has(action);
