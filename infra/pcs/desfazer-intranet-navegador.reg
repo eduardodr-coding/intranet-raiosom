@@ -9,6 +9,11 @@ REGEDIT4
 "HomepageIsNewTabPage"=-
 "ShowHomeButton"=-
 "NewTabPageLocation"=-
+"PasswordManagerEnabled"=-
+"SyncDisabled"=-
+"BrowserSignin"=-
+"AutofillAddressEnabled"=-
+"AutofillCreditCardEnabled"=-
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\RestoreOnStartupURLs]
 "1"=-
@@ -19,6 +24,11 @@ REGEDIT4
 "HomepageIsNewTabPage"=-
 "ShowHomeButton"=-
 "NewTabPageLocation"=-
+"PasswordManagerEnabled"=-
+"SyncDisabled"=-
+"BrowserSignin"=-
+"AutofillAddressEnabled"=-
+"AutofillCreditCardEnabled"=-
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\RestoreOnStartupURLs]
 "1"=-

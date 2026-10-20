@@ -2,6 +2,7 @@ import { type MiddlewareConsumer, Module, type NestModule, RequestMethod } from 
 import { APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { PermissionsGuard } from './common/auth/permissions.guard.js';
+import { OriginCheckMiddleware } from './common/http/origin-check.js';
 import { IpAllowlistMiddleware } from './common/network/ip-allowlist.js';
 import { ConfigModule } from './config/config.module.js';
 import { ENV, type Env } from './config/env.js';
@@ -16,7 +17,17 @@ import { PrismaModule } from './prisma/prisma.module.js';
       useFactory: (env: Env) => ({
         pinoHttp: {
           level: env.LOG_LEVEL,
-          redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
+          // Log só do necessário: caminho sem query string (pode ter nome de paciente numa busca)
+          // e sem os cabeçalhos da requisição (cookie, authorization, referer...).
+          serializers: {
+            req: (req: { id?: unknown; method?: string; url?: string }) => ({
+              id: req.id,
+              method: req.method,
+              url: req.url?.split('?')[0],
+            }),
+            res: (res: { statusCode?: number }) => ({ statusCode: res.statusCode }),
+          },
+          redact: ['req.headers', 'res.headers'],
           autoLogging: { ignore: (req) => req.url === '/health' },
         },
       }),
@@ -30,7 +41,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer
-      .apply(IpAllowlistMiddleware)
+      .apply(IpAllowlistMiddleware, OriginCheckMiddleware)
       .forRoutes({ path: '{*splat}', method: RequestMethod.ALL });
   }
 }

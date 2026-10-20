@@ -21,18 +21,43 @@ const listaCidr = z
   )
   .pipe(z.array(cidr).min(1));
 
+/** Valores de exemplo que nunca podem ir para um ambiente de verdade. */
+const PLACEHOLDER = /troque|changeme|change-me|exemplo|example|senha123|password|secret123/i;
+
+const segredo = z
+  .string()
+  .min(43, 'SESSION_SECRET precisa ter 43+ caracteres (48 bytes aleatórios em base64url)')
+  .refine((v) => !PLACEHOLDER.test(v), 'SESSION_SECRET ainda é o valor de exemplo: gere um novo');
+
+const urlBanco = z
+  .string()
+  .min(1)
+  .refine((v) => {
+    try {
+      const senha = decodeURIComponent(new URL(v).password);
+      return senha.length >= 12 && !PLACEHOLDER.test(senha);
+    } catch {
+      return false;
+    }
+  }, 'DATABASE_URL precisa de senha própria (12+ caracteres, sem ser o valor de exemplo)');
+
 export const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Sem default de propósito: um ambiente sem NODE_ENV não pode virar "development" por engano.
+  NODE_ENV: z.enum(['development', 'test', 'production']),
+  /** A API só escuta na máquina local; no container, o compose define 0.0.0.0 na rede interna. */
+  API_HOST: z.string().min(1).default('127.0.0.1'),
   API_PORT: z.coerce.number().int().default(3001),
   WEB_ORIGIN: z.url(),
   ALLOWED_CIDRS: listaCidr,
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 
-  DATABASE_URL: z.string().min(1),
-  SESSION_SECRET: z.string().min(32, 'SESSION_SECRET precisa ter 32+ caracteres'),
-  SESSION_IDLE_HOURS: z.coerce.number().int().min(1).default(12),
-  SESSION_REMEMBER_DAYS: z.coerce.number().int().min(1).default(7),
+  DATABASE_URL: urlBanco,
+  SESSION_SECRET: segredo,
+  // PCs compartilhados ("Atendimento"): sai sozinho depois de 30 min parado e, no máximo, 12 h
+  // depois de entrar. Não existe "lembrar de mim".
+  SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(120).default(30),
+  SESSION_MAX_HOURS: z.coerce.number().int().min(1).max(24).default(12),
 
   // Usados a partir da Fase 2 (sessão/rate limit) e Fases 4-5 (arquivos). Opcionais até lá.
   REDIS_URL: z.string().optional(),

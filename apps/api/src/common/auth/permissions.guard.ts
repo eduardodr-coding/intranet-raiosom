@@ -24,7 +24,9 @@ export class PermissionsGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(PUBLIC_KEY, alvos)) return true;
 
     const user = ctx.switchToHttp().getRequest<Request>().user;
-    const acoes = this.reflector.getAllAndOverride<Action[] | undefined>(CAN_KEY, alvos) ?? [];
+    // SOMA o @Can da classe com o do método: o do método só acrescenta exigências, nunca
+    // afrouxa a da classe.
+    const acoes = this.reflector.getAllAndMerge<Action[]>(CAN_KEY, alvos) ?? [];
     assertCan(user, ...acoes);
     return true;
   }

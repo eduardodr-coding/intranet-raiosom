@@ -16,8 +16,21 @@
 
   Precisa ser executado como administrador.
 
+  Com -PcCompartilhado (PCs de uso comum, como o "Atendimento") grava também:
+    PasswordManagerEnabled = 0   (o navegador não oferece salvar a senha de ninguém)
+    SyncDisabled = 1, BrowserSignin = 0   (nada de entrar com conta Google/Microsoft)
+    AutofillAddressEnabled = 0, AutofillCreditCardEnabled = 0
+  Assim, quem usa o PC depois não encontra usuário e senha de outra pessoa preenchidos.
+
 .PARAMETER Url
   Endereço da intranet. Padrão: https://intranet.raiosom.com
+
+.PARAMETER PcCompartilhado
+  Para PCs de uso comum (como o "Atendimento"): o navegador deixa de oferecer salvar senhas, de
+  sincronizar com conta Google/Microsoft e de preencher endereços e cartões. Grava
+  PasswordManagerEnabled=0, SyncDisabled=1, BrowserSignin=0, AutofillAddressEnabled=0 e
+  AutofillCreditCardEnabled=0. Assim, quem usa o PC depois não encontra usuário e senha de outra
+  pessoa preenchidos. Não use nos PCs pessoais dos supervisores.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\instalar-intranet-navegador.ps1
@@ -27,7 +40,8 @@
 #>
 [CmdletBinding()]
 param(
-  [string]$Url = 'https://intranet.raiosom.com'
+  [string]$Url = 'https://intranet.raiosom.com',
+  [switch]$PcCompartilhado
 )
 
 $ErrorActionPreference = 'Stop'
@@ -83,6 +97,14 @@ foreach ($nome in $navegadores.Keys) {
   Set-Politica $chave 'HomepageIsNewTabPage' 0 'DWord'
   Set-Politica $chave 'ShowHomeButton' 1 'DWord'
   Set-Politica $chave 'NewTabPageLocation' $Url 'String'
+
+  if ($PcCompartilhado) {
+    Set-Politica $chave 'PasswordManagerEnabled' 0 'DWord'
+    Set-Politica $chave 'SyncDisabled' 1 'DWord'
+    Set-Politica $chave 'BrowserSignin' 0 'DWord'
+    Set-Politica $chave 'AutofillAddressEnabled' 0 'DWord'
+    Set-Politica $chave 'AutofillCreditCardEnabled' 0 'DWord'
+  }
 
   # Lista de páginas ao iniciar: só a intranet (o valor "1" da subchave).
   $lista = "$chave\RestoreOnStartupURLs"

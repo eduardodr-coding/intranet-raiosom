@@ -43,6 +43,17 @@ exemplo para `C:\TI\pcs`, e siga os passos 2 e 3 a partir dela.
 Se o script disser que não está como administrador, nada foi gravado. Abra o PowerShell como
 administrador e rode de novo.
 
+**PCs compartilhados (Atendimento, recepção)**: rode também a proteção extra, para o
+navegador não oferecer salvar a senha de ninguém nem entrar com conta Google/Microsoft. Sem isso,
+o próximo a usar o PC encontra usuário e senha de outra pessoa preenchidos:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .instalar-intranet-navegador.ps1 -PcCompartilhado
+```
+
+Ou clique duas vezes em `instalar-pc-compartilhado.reg`. Não use nos PCs pessoais dos supervisores.
+Para desfazer tudo, use `desfazer-intranet-navegador` (.ps1 ou .reg).
+
 ## Como conferir
 
 Feche **todas** as janelas do navegador e abra de novo.

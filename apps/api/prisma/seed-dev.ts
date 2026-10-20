@@ -10,8 +10,21 @@ import { criarPrisma } from './client.js';
 import { seedBase } from './seed.js';
 import { seedRamais } from './seed-ramais.js';
 
-if (process.env.NODE_ENV === 'production') {
-  console.error('seed:dev não roda em produção (NODE_ENV=production). Abortado.');
+// Cria contas de teste com senha PÚBLICA (SENHA_DEMO, que está no repositório), inclusive um ADMIN.
+// Por isso só roda com NODE_ENV=development explícito e contra um banco local: sem a variável, ou
+// apontando para outro servidor, aborta.
+function bancoLocal(url: string | undefined): boolean {
+  try {
+    return ['localhost', '127.0.0.1', '::1', '[::1]'].includes(new URL(url ?? '').hostname);
+  } catch {
+    return false;
+  }
+}
+if (process.env.NODE_ENV !== 'development' || !bancoLocal(process.env.DATABASE_URL)) {
+  console.error(
+    'seed:dev só roda com NODE_ENV=development e DATABASE_URL apontando para localhost.\n' +
+      'Ele cria contas de teste com senha pública (inclusive ADMIN). Abortado.',
+  );
   process.exit(1);
 }
 

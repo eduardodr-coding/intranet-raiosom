@@ -1,0 +1,20 @@
+REGEDIT4
+
+; Intranet Raio Som: protecao extra para PC COMPARTILHADO (ex.: Atendimento).
+; O navegador deixa de oferecer salvar senha, de sincronizar com conta Google/Microsoft e de
+; preencher enderecos/cartoes. Rode TAMBEM o instalar-intranet-navegador.reg (pagina inicial).
+; Duplo clique e confirme (precisa de administrador). Desfazer: desfazer-intranet-navegador.reg
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome]
+"PasswordManagerEnabled"=dword:00000000
+"SyncDisabled"=dword:00000001
+"BrowserSignin"=dword:00000000
+"AutofillAddressEnabled"=dword:00000000
+"AutofillCreditCardEnabled"=dword:00000000
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge]
+"PasswordManagerEnabled"=dword:00000000
+"SyncDisabled"=dword:00000001
+"BrowserSignin"=dword:00000000
+"AutofillAddressEnabled"=dword:00000000
+"AutofillCreditCardEnabled"=dword:00000000

@@ -5,7 +5,8 @@
 .DESCRIPTION
   Remove, no Chrome e no Edge (HKLM\SOFTWARE\Policies\...):
     RestoreOnStartup, HomepageLocation, HomepageIsNewTabPage, ShowHomeButton,
-    NewTabPageLocation e o valor "1" de RestoreOnStartupURLs.
+    NewTabPageLocation, o valor "1" de RestoreOnStartupURLs e, se existirem, as políticas de PC
+    compartilhado (PasswordManagerEnabled, SyncDisabled, BrowserSignin e Autofill*).
   Outras políticas da máquina ficam como estão. Subchaves que ficarem vazias são apagadas.
 
   Precisa ser executado como administrador.

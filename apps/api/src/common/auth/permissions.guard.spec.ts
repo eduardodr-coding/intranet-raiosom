@@ -76,3 +76,48 @@ describe('PermissionsGuard (HTTP)', () => {
     }
   }
 });
+
+/** O @Can do método SOMA com o da classe: nunca afrouxa a exigência da classe. */
+@Can('directory:write')
+@Controller('somado')
+class SomadoController {
+  @Can('user:read')
+  @Get()
+  ler() {
+    return { ok: true };
+  }
+}
+
+describe('@Can na classe e no método', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const modulo = await Test.createTestingModule({
+      controllers: [SomadoController],
+      providers: [{ provide: APP_GUARD, useClass: PermissionsGuard }],
+    }).compile();
+    app = modulo.createNestApplication();
+    app.use((req: Request, _res: Response, next: NextFunction) => {
+      const role = req.header('x-test-role') as Role | undefined;
+      if (role) req.user = { id: 'u1', role, sessionId: 's1' };
+      next();
+    });
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('SUPERIOR tem directory:write da classe mas não user:read do método: 403', async () => {
+    await request(app.getHttpServer()).get('/somado').set('x-test-role', 'SUPERIOR').expect(403);
+  });
+
+  it('ADMIN tem as duas: 200', async () => {
+    await request(app.getHttpServer()).get('/somado').set('x-test-role', 'ADMIN').expect(200);
+  });
+
+  it('FUNCIONARIO não tem nenhuma: 403', async () => {
+    await request(app.getHttpServer()).get('/somado').set('x-test-role', 'FUNCIONARIO').expect(403);
+  });
+});
