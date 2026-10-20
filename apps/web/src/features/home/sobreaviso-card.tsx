@@ -1,10 +1,10 @@
 import type { SobreavisoDTO } from '@intranet/shared';
-import { LifeBuoy } from 'lucide-react';
 import Link from 'next/link';
 import { Avatar } from '@/components/ui/avatar';
 import { cartao } from '@/components/ui/card';
 import { Phone } from '@/components/ui/phone';
 import { cn } from '@/lib/cn';
+import { IconeSobreaviso } from './icone-sobreaviso';
 
 /**
  * Quem está de sobreaviso agora (urgências de TI fora do horário comercial). Diferente dos
@@ -33,8 +33,8 @@ export function SobreavisoCard({
     >
       <span aria-hidden className="h-1 bg-linear-to-r from-primary to-accent" />
       <div className="flex items-start gap-3 px-4 pt-3.5 pb-3 lg:px-5">
-        <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
-          <LifeBuoy size={18} aria-hidden />
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink ring-1 ring-primary/15">
+          <IconeSobreaviso size={22} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center justify-between gap-2">

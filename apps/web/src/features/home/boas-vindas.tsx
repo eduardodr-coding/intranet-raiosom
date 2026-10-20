@@ -69,7 +69,7 @@ export function BoasVindas({ user }: { user: SessionUser | null }) {
             minLength={2}
             autoComplete="off"
             placeholder="Ramal, convênio, médico ou sistema"
-            className="h-12 w-full rounded-control border border-transparent bg-surface pr-14 pl-11 text-[15px] text-text shadow-raised transition-shadow outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-on-primary sm:pr-28 lg:h-[52px]"
+            className="h-12 w-full rounded-control border border-transparent bg-surface pr-14 pl-11 text-[15px] text-text shadow-raised transition-shadow outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary focus-visible:outline-solid sm:pr-28 lg:h-[52px]"
           />
           <button
             type="submit"
@@ -82,7 +82,7 @@ export function BoasVindas({ user }: { user: SessionUser | null }) {
         <p className="hidden text-[12.5px] text-on-primary/70 lg:block">
           Em qualquer página, aperte{' '}
           <kbd className="rounded-[4px] border border-on-primary/25 px-1.5 py-px font-sans text-[11.5px] text-on-primary">
-            Ctrl K
+            Ctrl + K
           </kbd>{' '}
           para buscar.
         </p>

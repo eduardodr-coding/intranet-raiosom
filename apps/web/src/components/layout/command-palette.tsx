@@ -56,7 +56,7 @@ export function BuscaGatilho({
         <Search size={15} aria-hidden />
         <span className="flex-1 text-left">Buscar</span>
         <kbd className="rounded-[4px] border border-border bg-surface px-1.5 font-sans text-[11px] leading-[18px] text-muted">
-          Ctrl K
+          Ctrl + K
         </kbd>
       </button>
     );
