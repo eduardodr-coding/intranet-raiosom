@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { caminhoAvatarDemo, tipoPelaAssinatura } from '@/lib/demo-avatar';
 import { isDemo } from '@/lib/demo';
+import { getSession } from '@/lib/session';
 
-/** Serve as fotos de perfil do modo demonstração. Fora dele, 404. */
+/** Serve as fotos de perfil do modo demonstração, só para quem está logado. Fora dele, 404. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await getSession())) return new Response(null, { status: 401 });
   const caminho = isDemo() ? caminhoAvatarDemo((await params).id) : null;
   if (!caminho) return new Response(null, { status: 404 });
   let bytes: Buffer;

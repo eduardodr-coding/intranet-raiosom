@@ -1,4 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { comoConta } from './ajuda';
 
 /** URLs oficiais (fixtures do modo demonstração = seed de produção). */
 const ATALHOS_EXTERNOS = {
@@ -124,6 +125,11 @@ test.describe('tema', () => {
 });
 
 test.describe('acesso rápido e sistemas externos', () => {
+  // A intranet inteira exige login: estes testes navegam como um funcionário.
+  test.beforeEach(async ({ context, baseURL }) => {
+    await comoConta(context, baseURL, 'funcionario');
+  });
+
   test('celular: 9 atalhos ativos com os endereços certos, nos dois temas', async ({
     page,
   }, info) => {

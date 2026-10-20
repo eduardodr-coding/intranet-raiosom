@@ -51,7 +51,7 @@ export async function login(_prev: FormState, form: FormData): Promise<FormState
 
 export async function logout(): Promise<void> {
   (await cookies()).delete(DEMO_COOKIE);
-  redirect('/');
+  redirect('/login');
 }
 
 export async function changePassword(_prev: FormState, form: FormData): Promise<FormState> {

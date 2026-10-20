@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { can } from '@intranet/shared';
 import { AppSidebar } from '@/components/layout/app-sidebar';
@@ -16,6 +17,8 @@ import { getSession } from '@/lib/session';
  */
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const user = await getSession();
+  // O proxy já barra quem não tem cookie; aqui vale a sessão de verdade (cookie vencido ou falso).
+  if (!user) redirect('/login');
   // Com INTRANET_CHAT=0 nem buscamos as conversas: some tudo do chat (barra, abas, Mensagens).
   const chat = chatAtivo() && !!user;
   const [links, conversas, pessoas, setores] = await Promise.all([

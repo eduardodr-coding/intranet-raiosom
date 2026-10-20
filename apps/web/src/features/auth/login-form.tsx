@@ -1,8 +1,6 @@
 'use client';
 
 import { SENHA_DEMO_DICA } from './demo-hint';
-import { ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
@@ -112,20 +110,6 @@ export function LoginForm({
       <Button type="submit" size="lg" disabled={entrando}>
         {entrando ? 'Entrando…' : 'Entrar'}
       </Button>
-
-      <div className="flex justify-center border-t border-border pt-5">
-        <Link
-          href="/"
-          className="group inline-flex items-center gap-2 text-[14px] font-semibold text-muted transition-colors hover:text-text"
-        >
-          <ArrowLeft
-            size={16}
-            aria-hidden
-            className="transition-transform group-hover:-translate-x-0.5"
-          />
-          Voltar para a intranet
-        </Link>
-      </div>
     </form>
   );
 }

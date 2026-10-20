@@ -5,11 +5,13 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { DemoSource } from './data/demo-source';
 import { isDemo } from './demo';
+import { SESSAO_COOKIE } from './sessao-cookie';
 
-export const DEMO_COOKIE = 'rs_demo_user';
+export const DEMO_COOKIE = SESSAO_COOKIE;
 
 /**
- * Usuário logado ou null (visitante). Leitura sem login continua liberada dentro da rede.
+ * Usuário logado ou null. A intranet inteira exige login (ver proxy.ts); o null só chega às
+ * telas públicas, como o próprio /login.
  * Fase 2: troca o modo demo por GET /api/auth/me repassando o cookie httpOnly da sessão.
  */
 export const getSession = cache(async (): Promise<SessionUser | null> => {

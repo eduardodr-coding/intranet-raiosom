@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { CommandPalette } from '@/components/layout/command-palette';
@@ -11,6 +12,7 @@ import { getSession } from '@/lib/session';
  */
 export default async function ComposeLayout({ children }: { children: ReactNode }) {
   const user = await getSession();
+  if (!user) redirect('/login');
   const chat = chatAtivo();
   const [links, conversas] = await Promise.all([
     getExternalLinks(),

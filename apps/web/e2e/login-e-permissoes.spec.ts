@@ -123,3 +123,45 @@ test('com INTRANET_CHAT=1, o Chat aparece para quem entrou', async ({
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /^Mensagens/ })).toBeVisible();
 });
+
+test.describe('Sem login não se vê nada da intranet', () => {
+  for (const rota of [
+    '/',
+    '/ramais',
+    '/convenios',
+    '/corpo-clinico',
+    '/servicos',
+    '/perfil',
+    '/admin',
+  ]) {
+    test(`${rota} manda para o login`, async ({ page }) => {
+      await page.goto(rota);
+      await expect(page).toHaveURL(/\/login(\?|$)/);
+      await expect(page.getByLabel('Usuário')).toBeVisible();
+    });
+  }
+
+  test('depois de entrar, volta para a página que a pessoa queria', async ({ page }) => {
+    await page.goto('/ramais');
+    await expect(page).toHaveURL(/\/login\?next=%2Framais/);
+    await page.getByLabel('Usuário').fill(CONTAS.funcionario.username);
+    await page.getByLabel('Senha').fill('qualquer-senha-123');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL(/\/ramais$/);
+  });
+
+  test('cookie falso não abre nada', async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: 'rs_demo_user', value: 'qualquer.um', url: baseURL! }]);
+    await page.goto('/convenios');
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test('sair leva para o login e fecha a intranet', async ({ page, context, baseURL }) => {
+    await comoConta(context, baseURL, 'funcionario');
+    await page.goto('/perfil');
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/login/);
+  });
+});
