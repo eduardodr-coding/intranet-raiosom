@@ -16,6 +16,8 @@ const titulo = Manrope({ subsets: ['latin'], variable: '--font-manrope', display
 export const metadata: Metadata = {
   title: { default: 'Intranet Raio Som', template: '%s · Intranet Raio Som' },
   description: 'Intranet do Centro Clínico Raio Som. Uso interno.',
+  authors: [{ name: 'Eduardo Dorneles' }],
+  creator: 'Eduardo Dorneles',
   robots: { index: false, follow: false },
 };
 

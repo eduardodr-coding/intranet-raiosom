@@ -5,7 +5,11 @@ export function SiteFooter() {
   return (
     <footer className="mt-10 border-t border-border lg:hidden">
       <div className="flex items-center justify-between gap-4 px-4 py-5">
-        <p className="text-[12px] text-muted">Centro Clínico Raio Som · Uso interno</p>
+        <p className="text-[12px] leading-snug text-muted">
+          Centro Clínico Raio Som · Uso interno
+          <br />
+          Desenvolvido por <span className="font-semibold text-text">Eduardo Dorneles</span>
+        </p>
         <Image
           src="/brand/selo-padi.png"
           alt="Qualidade PADI acreditada pelo CBR"

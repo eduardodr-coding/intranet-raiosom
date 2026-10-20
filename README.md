@@ -2,6 +2,8 @@
 
 Intranet do Centro Clínico Raio Som (Gravataí e Cachoeirinha). Uso exclusivamente interno, on-premise.
 
+Desenvolvida por **Eduardo Dorneles** (TI, Centro Clínico Raio Som).
+
 ## Estrutura
 
 ```

@@ -1,5 +1,6 @@
 {
   "name": "intranet-raiosom",
+  "author": "Eduardo Dorneles <dorneles.eduardo2810@gmail.com>",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.8.1",

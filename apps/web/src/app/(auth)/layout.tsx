@@ -44,7 +44,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             height={44}
             className="rounded-full bg-seal p-0.5"
           />
-          Qualidade PADI acreditada pelo CBR
+          <span>
+            Qualidade PADI acreditada pelo CBR
+            <br />
+            Desenvolvido por <span className="font-semibold text-on-primary">Eduardo Dorneles</span>
+          </span>
         </div>
       </aside>
 
@@ -64,7 +68,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             height={36}
             className="rounded-full bg-seal p-0.5"
           />
-          Centro Clínico Raio Som · Uso interno
+          <span>
+            Centro Clínico Raio Som · Uso interno
+            <br />
+            Desenvolvido por <span className="font-semibold text-text">Eduardo Dorneles</span>
+          </span>
         </footer>
       </div>
     </div>

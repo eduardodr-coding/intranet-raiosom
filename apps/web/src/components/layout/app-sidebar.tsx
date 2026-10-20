@@ -357,6 +357,8 @@ export function AppSidebar({
             Centro Clínico Raio Som
             <br />
             Uso interno
+            <br />
+            Desenvolvido por <span className="font-semibold text-text">Eduardo Dorneles</span>
           </p>
         </div>
       </div>
