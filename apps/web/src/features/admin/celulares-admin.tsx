@@ -141,6 +141,7 @@ export function CelularesAdmin({
       </Tabela>
 
       <Dialog
+        protegerDescarte
         open={edicao !== null}
         onClose={() => {
           setEdicao(null);

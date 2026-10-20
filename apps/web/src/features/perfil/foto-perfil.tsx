@@ -5,36 +5,7 @@ import { useRouter } from 'next/navigation';
 import { type ChangeEvent, useRef, useState, useTransition } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { enviarFoto, removerFoto } from '@/lib/actions/perfil';
-
-const LADO = 512;
-
-/**
- * Recorta o centro em quadrado e reduz para 512px WebP no próprio navegador. Redesenhar no
- * canvas também descarta os metadados da câmera (EXIF, inclusive localização).
- */
-async function prepararFoto(arquivo: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(arquivo);
-  const lado = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = Math.min(LADO, lado);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('canvas indisponível');
-  ctx.drawImage(
-    bitmap,
-    (bitmap.width - lado) / 2,
-    (bitmap.height - lado) / 2,
-    lado,
-    lado,
-    0,
-    0,
-    canvas.width,
-    canvas.height,
-  );
-  bitmap.close();
-  return new Promise((ok, falha) =>
-    canvas.toBlob((b) => (b ? ok(b) : falha(new Error('falha ao converter'))), 'image/webp', 0.85),
-  );
-}
+import { prepararImagem, tipoDeImagemAceito } from '@/lib/imagem';
 
 /** Foto do perfil com botões para trocar e remover. */
 export function FotoPerfil({ nome, avatarUrl }: { nome: string; avatarUrl: string | null }) {
@@ -47,15 +18,15 @@ export function FotoPerfil({ nome, avatarUrl }: { nome: string; avatarUrl: strin
     const arquivo = e.target.files?.[0];
     e.target.value = '';
     if (!arquivo) return;
-    if (!arquivo.type.startsWith('image/')) {
-      setErro('Escolha um arquivo de imagem (JPG, PNG ou WebP).');
+    if (!tipoDeImagemAceito(arquivo.type)) {
+      setErro('Escolha uma imagem JPG, PNG ou WebP.');
       return;
     }
     setErro(null);
     iniciar(async () => {
       try {
         const form = new FormData();
-        form.set('foto', await prepararFoto(arquivo), 'foto.webp');
+        form.set('foto', await prepararImagem(arquivo, 'foto'), 'foto.webp');
         const r = await enviarFoto(form);
         if (r.erro) setErro(r.erro);
         else router.refresh();

@@ -145,6 +145,7 @@ export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abr
       </Tabela>
 
       <Dialog
+        protegerDescarte
         open={edicao !== null}
         onClose={() => {
           setEdicao(null);

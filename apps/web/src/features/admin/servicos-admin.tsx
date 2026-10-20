@@ -139,6 +139,7 @@ export function ServicosAdmin({ links }: { links: ExternalLinkDTO[] }) {
       </Tabela>
 
       <Dialog
+        protegerDescarte
         open={edicao !== null}
         onClose={() => {
           setEdicao(null);

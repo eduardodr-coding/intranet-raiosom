@@ -1,7 +1,7 @@
 'use client';
 
 import { SENHA_DEMO_DICA } from './demo-hint';
-import { useActionState, useState } from 'react';
+import { type KeyboardEvent, useActionState, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { type FormState, login } from '@/lib/actions/auth';
@@ -10,14 +10,27 @@ export function LoginForm({
   next,
   demo,
   ramalTi,
+  saiuPorInatividade = false,
 }: {
   next: string;
   demo: boolean;
   /** Ramal do suporte de TI, vindo do cadastro de ramais. */
   ramalTi?: string;
+  /** A pessoa voltou para cá porque a sessão terminou por falta de uso. */
+  saiuPorInatividade?: boolean;
 }) {
   const [estado, entrar, entrando] = useActionState<FormState, FormData>(login, {});
   const [esqueci, setEsqueci] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+
+  // Depois de um erro, o foco vai para o campo que precisa de correção.
+  useEffect(() => {
+    if (!estado.erro && !estado.campos) return;
+    document.getElementById(estado.campos?.username ? 'usuario' : 'senha')?.focus();
+  }, [estado]);
+
+  const aoTeclar = (e: KeyboardEvent<HTMLInputElement>) =>
+    setCapsLock(e.getModifierState('CapsLock'));
 
   return (
     <form action={entrar} className="flex flex-col gap-[22px] lg:gap-5" noValidate>
@@ -38,6 +51,16 @@ export function LoginForm({
         </div>
       ) : null}
 
+      {saiuPorInatividade && !estado.erro ? (
+        <p
+          className="rounded-control bg-primary-soft px-3.5 py-2.5 text-[13px] leading-5 text-text"
+          role="status"
+        >
+          Você saiu por segurança, porque ficou um tempo sem usar a intranet. Entre de novo para
+          continuar.
+        </p>
+      ) : null}
+
       {estado.erro ? (
         <p
           className="rounded-control bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger-ink"
@@ -51,6 +74,8 @@ export function LoginForm({
         id="usuario"
         label="Usuário"
         name="username"
+        key={estado.usuario ?? ''}
+        defaultValue={estado.usuario}
         autoComplete="username"
         autoCapitalize="none"
         spellCheck={false}
@@ -63,20 +88,22 @@ export function LoginForm({
         name="password"
         type="password"
         autoComplete="current-password"
+        onKeyDown={aoTeclar}
+        onKeyUp={aoTeclar}
+        onBlur={() => setCapsLock(false)}
+        ajuda={
+          capsLock ? (
+            <span className="font-medium text-warning-ink" role="status">
+              Caps Lock está ligado.
+            </span>
+          ) : undefined
+        }
         required
         erro={estado.campos?.password}
       />
 
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2 text-[13px] text-text lg:text-[14px]">
-            <input
-              type="checkbox"
-              name="remember"
-              className="size-[18px] rounded-[5px] accent-primary"
-            />
-            Lembrar de mim
-          </label>
+        <div className="flex items-center justify-end">
           <button
             type="button"
             aria-expanded={esqueci}
@@ -87,8 +114,9 @@ export function LoginForm({
             <span className="hidden lg:inline">Esqueci minha senha</span>
           </button>
         </div>
-        <p className="text-[12px] text-muted">
-          Não marque &ldquo;Lembrar de mim&rdquo; em computador compartilhado.
+        <p className="text-[12px] leading-snug text-muted">
+          Computador compartilhado? Clique em Sair ao terminar. A sessão também termina sozinha
+          depois de um tempo parada.
         </p>
         {esqueci ? (
           <p

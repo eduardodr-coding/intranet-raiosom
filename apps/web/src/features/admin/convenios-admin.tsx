@@ -145,6 +145,7 @@ export function ConveniosAdmin({
       </Tabela>
 
       <Dialog
+        protegerDescarte
         open={edicao !== null}
         onClose={() => {
           setEdicao(null);

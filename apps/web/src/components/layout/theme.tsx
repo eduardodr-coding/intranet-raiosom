@@ -19,14 +19,18 @@ const TemaInicial = createContext<Tema>('system');
 
 export function ThemeProvider({
   temaInicial,
+  nonce,
   children,
 }: {
   temaInicial: Tema;
+  /** Nonce da CSP para o script inline do next-themes. */
+  nonce?: string | undefined;
   children: ReactNode;
 }) {
   return (
     <NextThemes
       attribute="data-theme"
+      nonce={nonce}
       defaultTheme={temaInicial}
       storageKey={TEMA_STORAGE_KEY}
       enableSystem

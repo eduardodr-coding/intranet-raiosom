@@ -113,6 +113,7 @@ export function ComposerCard({
       </ul>
 
       <Dialog
+        protegerDescarte
         open={aberto !== null}
         onClose={() => setAberto(null)}
         titulo="Criar publicação"

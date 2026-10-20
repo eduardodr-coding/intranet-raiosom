@@ -168,6 +168,7 @@ export function RamaisAdmin({
       </Tabela>
 
       <Dialog
+        protegerDescarte
         open={edicao !== null}
         onClose={() => {
           setEdicao(null);

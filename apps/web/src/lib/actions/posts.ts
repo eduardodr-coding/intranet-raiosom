@@ -2,6 +2,7 @@
 
 import { can, endOfDayInTz, LIMITS, makeCreatePostSchema } from '@intranet/shared';
 import { getPublicConfig } from '../data';
+import { tipoPelaAssinatura } from '../demo-avatar';
 import { getSession } from '../session';
 import type { FormState } from './auth';
 
@@ -30,6 +31,16 @@ export async function criarPublicacao(_prev: FormState, form: FormData): Promise
   }
   if (imagens.length > LIMITS.POST_MAX_IMAGES) {
     campos.imagens = `Envie no máximo ${LIMITS.POST_MAX_IMAGES} imagens.`;
+  } else {
+    // O navegador já reduz as fotos, mas o servidor não confia nisso: confere o tamanho e o TIPO
+    // REAL de cada arquivo pelos primeiros bytes (o Content-Type e a extensão são só texto).
+    for (const img of imagens) {
+      const bytes = new Uint8Array(await img.arrayBuffer());
+      if (img.size > LIMITS.POST_IMAGE_MAX_BYTES || !tipoPelaAssinatura(bytes)) {
+        campos.imagens = 'Use imagens PNG, JPG ou WEBP de até 5 MB.';
+        break;
+      }
+    }
   }
   if (Object.keys(campos).length > 0) return { campos };
 

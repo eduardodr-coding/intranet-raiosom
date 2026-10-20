@@ -2,53 +2,10 @@
 
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { IMAGEM_ORIGINAL_MAX_BYTES, prepararImagem, tipoDeImagemAceito } from '@/lib/imagem';
 import { ConvenioLogo } from '../directory/convenio-logo';
-
-const MAX_LADO = 400;
-/** Banner: largura máxima da faixa da home em telas grandes, em 2x. */
-const MAX_LARGURA_BANNER = 1600;
-const MAX_ORIGINAL = 5 * 1024 * 1024;
-
-/**
- * Logo: cabe em 400px mantendo a proporção (não pode ser cortada). Foto: recorta o centro em
- * quadrado de até 512px. Banner: até 1600px de largura, mantendo a proporção. Sai em WebP, que preserva transparência; o redesenho no canvas
- * descarta os metadados da câmera (EXIF, inclusive localização).
- */
-async function prepararImagem(arquivo: File, variante: Variante): Promise<Blob> {
-  const bitmap = await createImageBitmap(arquivo);
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('canvas indisponível');
-  if (variante === 'foto') {
-    const lado = Math.min(bitmap.width, bitmap.height);
-    canvas.width = canvas.height = Math.min(512, lado);
-    ctx.drawImage(
-      bitmap,
-      (bitmap.width - lado) / 2,
-      (bitmap.height - lado) / 2,
-      lado,
-      lado,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    );
-  } else {
-    const escala =
-      variante === 'banner'
-        ? Math.min(1, MAX_LARGURA_BANNER / bitmap.width)
-        : Math.min(1, MAX_LADO / Math.max(bitmap.width, bitmap.height));
-    canvas.width = Math.round(bitmap.width * escala);
-    canvas.height = Math.round(bitmap.height * escala);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  }
-  bitmap.close();
-  return new Promise((ok, falha) =>
-    canvas.toBlob((b) => (b ? ok(b) : falha(new Error('falha ao converter'))), 'image/webp', 0.9),
-  );
-}
 
 type Variante = 'logo' | 'foto' | 'banner';
 
@@ -87,12 +44,12 @@ export function LogoField({
     const arquivo = e.target.files?.[0];
     e.target.value = '';
     if (!arquivo) return;
-    if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(arquivo.type)) {
-      setErro('Use uma imagem PNG, JPG, WebP ou SVG.');
+    if (!tipoDeImagemAceito(arquivo.type)) {
+      setErro('Use uma imagem PNG, JPG ou WebP.');
       return;
     }
-    if (arquivo.size > MAX_ORIGINAL) {
-      setErro('Imagem muito grande (máximo 5 MB).');
+    if (arquivo.size > IMAGEM_ORIGINAL_MAX_BYTES) {
+      setErro('Imagem muito grande (máximo 10 MB).');
       return;
     }
     try {
@@ -147,7 +104,7 @@ export function LogoField({
       <input
         ref={input}
         type="file"
-        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+        accept="image/png,image/jpeg,image/webp"
         className="sr-only"
         tabIndex={-1}
         aria-hidden

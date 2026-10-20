@@ -1,5 +1,6 @@
 import { THEMES } from '@intranet/shared';
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { Inter, Manrope } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ThemeProvider } from '@/components/layout/theme';
@@ -35,6 +36,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const tema = await getTemaDoCookie();
+  // Nonce da CSP (gerado no proxy a cada requisição) para os scripts inline que são nossos.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   // Claro/Escuro: o HTML já sai do servidor no tema certo. Sistema: o servidor não sabe o
   // tema do aparelho; o CSS (prefers-color-scheme) cobre até o next-themes assumir.
   const explicito = tema === 'light' || tema === 'dark' ? tema : undefined;
@@ -52,6 +55,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           // O cookie manda: alinha o localStorage do next-themes antes do script dele rodar,
           // para ele nunca aplicar uma escolha antiga deste navegador por cima.
           <script
+            nonce={nonce}
             dangerouslySetInnerHTML={{
               __html: `try{localStorage.setItem(${JSON.stringify(TEMA_STORAGE_KEY)},${JSON.stringify(tema)})}catch(e){}`,
             }}
@@ -65,7 +69,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           Pular para o conteúdo
         </a>
-        <ThemeProvider temaInicial={tema ?? 'system'}>{children}</ThemeProvider>
+        <ThemeProvider temaInicial={tema ?? 'system'} nonce={nonce}>
+          {children}
+        </ThemeProvider>
         <Toaster />
       </body>
     </html>

@@ -1,6 +1,6 @@
 'use client';
 
-import type { BannerDTO } from '@intranet/shared';
+import { type BannerDTO, caminhoInterno } from '@intranet/shared';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -12,7 +12,9 @@ export function BannerCard({ banners }: { banners: BannerDTO[] }) {
   const b = banners[atual];
   if (!b) return null;
   const total = banners.length;
-  const externo = b.link?.startsWith('http');
+  // Só rota interna válida navega dentro do app; o resto abre fora, em nova aba.
+  const interno = b.link ? caminhoInterno(b.link) : null;
+  const externo = Boolean(b.link) && interno === null;
 
   return (
     <section
@@ -37,7 +39,7 @@ export function BannerCard({ banners }: { banners: BannerDTO[] }) {
               </a>
             ) : (
               <Link
-                href={b.link}
+                href={interno ?? '/'}
                 className="text-[14px] font-medium text-primary-ink hover:underline"
               >
                 {b.ctaTexto}

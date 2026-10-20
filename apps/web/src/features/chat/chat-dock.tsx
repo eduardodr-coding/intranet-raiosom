@@ -11,17 +11,22 @@ import {
 import { ChevronDown, Maximize2, MessageSquare, Search, SquarePen } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
 import { NewConversationDialog } from './new-conversation-dialog';
 import { AvatarGrupo, AvatarPresenca } from './presenca';
 
-const CHAVE_ABERTO = 'rs-chat-dock-aberto';
+/**
+ * Lembra se a janela ficou aberta só enquanto o navegador está aberto (sessionStorage) e por
+ * usuário. Em PC compartilhado, a janela aberta mostra prévias de conversa: não pode passar de uma
+ * pessoa para a próxima (localStorage faria isso).
+ */
+const chaveAberto = (userId: string) => `rs-chat-dock-aberto:${userId}`;
 
-function lerLembrado(): boolean {
+function lerLembrado(userId: string): boolean {
   try {
-    return localStorage.getItem(CHAVE_ABERTO) === '1';
+    return sessionStorage.getItem(chaveAberto(userId)) === '1';
   } catch {
     return false; // armazenamento bloqueado: começa fechada
   }
@@ -57,7 +62,7 @@ export function ChatDock({
   // hidratação começa fechada; depois vale a escolha salva até o usuário clicar.
   const lembrado = useSyncExternalStore(
     () => () => {},
-    lerLembrado,
+    () => lerLembrado(user.id),
     () => false,
   );
   const [escolha, setEscolha] = useState<boolean | null>(null);
@@ -68,14 +73,17 @@ export function ChatDock({
   const raiz = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
 
-  function alternar(v: boolean) {
-    setEscolha(v);
-    try {
-      localStorage.setItem(CHAVE_ABERTO, v ? '1' : '0');
-    } catch {
-      // sem armazenamento: só não lembra
-    }
-  }
+  const alternar = useCallback(
+    (v: boolean) => {
+      setEscolha(v);
+      try {
+        sessionStorage.setItem(chaveAberto(user.id), v ? '1' : '0');
+      } catch {
+        // sem armazenamento: só não lembra
+      }
+    },
+    [user.id],
+  );
 
   useEffect(() => {
     if (!aberto) return;
@@ -84,7 +92,7 @@ export function ChatDock({
     };
     document.addEventListener('keydown', tecla);
     return () => document.removeEventListener('keydown', tecla);
-  }, [aberto]);
+  }, [aberto, alternar]);
 
   if (pathname.startsWith('/chat')) return null;
 

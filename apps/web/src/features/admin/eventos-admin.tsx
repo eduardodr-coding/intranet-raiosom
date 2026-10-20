@@ -129,6 +129,7 @@ export function EventosAdmin({ eventos, abrirNovo }: { eventos: EventoDTO[]; abr
       </Tabela>
 
       <Dialog
+        protegerDescarte
         open={edicao !== null}
         onClose={() => {
           setEdicao(null);

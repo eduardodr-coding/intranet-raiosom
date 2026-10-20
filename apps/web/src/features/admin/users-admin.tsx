@@ -288,6 +288,7 @@ export function UsersAdmin({
       </Tabela>
 
       <Dialog
+        protegerDescarte
         open={edicao !== null}
         onClose={() => {
           setEdicao(null);

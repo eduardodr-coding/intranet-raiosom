@@ -30,9 +30,22 @@ export async function requireSession(next: string): Promise<SessionUser> {
   return user;
 }
 
+/**
+ * Sessão para usar a intranet: exige login E senha já trocada. Quem entrou com a senha temporária
+ * (criada ou resetada pela TI) só consegue chegar a /trocar-senha até trocá-la, por mais URLs que
+ * digite. Fase 2: a API também responde 403 PASSWORD_CHANGE_REQUIRED fora da rota de senha.
+ */
+export async function requireActiveSession(): Promise<SessionUser> {
+  const user = await getSession();
+  if (!user) redirect('/login');
+  if (user.mustChangePassword) redirect('/trocar-senha');
+  return user;
+}
+
 /** Exige login e permissão. Esconder botão no front é só UX; a API repete a checagem. */
 export async function requirePermission(action: Action, next: string): Promise<SessionUser> {
   const user = await requireSession(next);
+  if (user.mustChangePassword) redirect('/trocar-senha');
   if (!can(user.role, action)) redirect('/sem-permissao');
   return user;
 }

@@ -28,8 +28,10 @@ import {
   type UserAdminDTO,
   ymdInTz,
 } from '@intranet/shared';
+import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { isDemo } from '../demo';
+import { getSession } from '../session';
 import { DemoSource } from './demo-source';
 
 /*
@@ -37,6 +39,16 @@ import { DemoSource } from './demo-source';
  * Hoje: modo demonstração (fixtures) ou vazio. Fase 2+: chamadas à API com o
  * cookie de sessão repassado, mantendo as mesmas assinaturas.
  */
+
+/**
+ * Todo dado da intranet exige sessão válida, conferida AQUI e não só no layout: o layout não roda
+ * de novo a cada navegação no cliente, então uma sessão vencida ou revogada continuaria recebendo
+ * dados de página em página. Fase 2: o cliente HTTP repassa o cookie e a API devolve 401, que
+ * vira o mesmo redirect.
+ */
+const exigirSessao = cache(async (): Promise<void> => {
+  if (!(await getSession())) redirect('/login');
+});
 
 const fonte = cache((): DemoSource | null => (isDemo() ? new DemoSource() : null));
 
@@ -52,11 +64,23 @@ export async function getPublicConfig(): Promise<PublicConfigDTO> {
   };
 }
 
+/**
+ * Único dado sem sessão: o ramal da TI que a tela de login mostra em "esqueci a senha". É um número
+ * só, não a lista de ramais.
+ */
+export async function getRamalTiPublico(): Promise<string | undefined> {
+  return fonte()
+    ?.ramais()
+    .find((r) => r.setor === 'Tecnologia da Informação')?.numero;
+}
+
 export async function getExternalLinks(): Promise<ExternalLinkDTO[]> {
+  await exigirSessao();
   return fonte()?.externalLinks() ?? [];
 }
 
 export async function getBanners(): Promise<BannerDTO[]> {
+  await exigirSessao();
   return fonte()?.banners() ?? [];
 }
 
@@ -64,15 +88,18 @@ export async function getFeed(opts: {
   categoria?: PostCategoria;
   viewerUsername: string | null;
 }): Promise<PostDTO[]> {
+  await exigirSessao();
   const posts = fonte()?.posts(opts.viewerUsername) ?? [];
   return opts.categoria ? posts.filter((p) => p.categoria === opts.categoria) : posts;
 }
 
 export async function getSobreavisoVigente(): Promise<SobreavisoDTO[]> {
+  await exigirSessao();
   return fonte()?.sobreavisoVigente() ?? [];
 }
 
 export async function getCelulares(opts: { destaque?: boolean } = {}): Promise<CelularDTO[]> {
+  await exigirSessao();
   const todos = fonte()?.celulares() ?? [];
   return opts.destaque ? todos.filter((c) => c.destaque) : todos;
 }
@@ -80,6 +107,7 @@ export async function getCelulares(opts: { destaque?: boolean } = {}): Promise<C
 export async function getRamais(
   opts: { destaque?: boolean; unidade?: Unidade; q?: string } = {},
 ): Promise<RamalDTO[]> {
+  await exigirSessao();
   const lista = (fonte()?.ramais() ?? []).filter(
     (r) =>
       (!opts.destaque || r.destaque) &&
@@ -91,12 +119,14 @@ export async function getRamais(
 }
 
 export async function getEventos(): Promise<EventoDTO[]> {
+  await exigirSessao();
   return (fonte()?.eventos() ?? []).slice(0, 3);
 }
 
 export async function getConvenios(
   opts: { status?: ConvenioStatus; q?: string } = {},
 ): Promise<ConvenioDTO[]> {
+  await exigirSessao();
   const termo = normalizarBusca(opts.q ?? '');
   return (fonte()?.convenios() ?? []).filter(
     (c) =>
@@ -108,6 +138,7 @@ export async function getConvenios(
 export async function getMedicos(
   opts: { especialidade?: string; q?: string } = {},
 ): Promise<MedicoDTO[]> {
+  await exigirSessao();
   const termo = normalizarBusca(opts.q ?? '');
   const esp = opts.especialidade ? normalizarBusca(opts.especialidade) : '';
   return (fonte()?.medicos() ?? []).filter(
@@ -119,15 +150,18 @@ export async function getMedicos(
 
 /** Filtros de especialidade exibidos como chips (derivados do cadastro). */
 export async function getEspecialidades(): Promise<string[]> {
+  await exigirSessao();
   const nomes = (fonte()?.medicos() ?? []).map((m) => m.especialidade.split(' ')[0]!);
   return [...new Set(nomes)].sort((a, b) => a.localeCompare(b));
 }
 
 export async function getSetores(): Promise<SetorDTO[]> {
+  await exigirSessao();
   return fonte()?.setores() ?? [];
 }
 
 export async function getUsuariosAdmin(): Promise<UserAdminDTO[]> {
+  await exigirSessao();
   return fonte()?.usuariosAdmin() ?? [];
 }
 
@@ -135,16 +169,19 @@ export async function getUsuariosAdmin(): Promise<UserAdminDTO[]> {
 
 /** Escala de sobreaviso completa, em ordem cronológica. */
 export async function getSobreavisos(): Promise<SobreavisoDTO[]> {
+  await exigirSessao();
   return fonte()?.sobreavisos() ?? [];
 }
 
 /** Todos os eventos cadastrados (a home mostra só os 3 próximos). */
 export async function getEventosAdmin(): Promise<EventoDTO[]> {
+  await exigirSessao();
   return fonte()?.eventos() ?? [];
 }
 
 /** Banners do painel: inclui os expirados. */
 export async function getBannersAdmin(): Promise<BannerAdminDTO[]> {
+  await exigirSessao();
   return fonte()?.bannersAdmin() ?? [];
 }
 
@@ -153,6 +190,7 @@ export async function getBannersAdmin(): Promise<BannerAdminDTO[]> {
  * Os filtros seguem a mesma regra que a API vai aplicar: período em dias de Brasília.
  */
 export async function getAuditoria(filtros: AuditQuery): Promise<AuditLogDTO[]> {
+  await exigirSessao();
   return (fonte()?.auditoriaExemplo() ?? []).filter((l) => {
     const dia = ymdInTz(l.createdAt);
     return (
@@ -166,10 +204,12 @@ export async function getAuditoria(filtros: AuditQuery): Promise<AuditLogDTO[]> 
 
 /** Lista de pessoas: só exposta dentro do chat (decisão: Funcionário vê usuários apenas no chat). */
 export async function getPessoasDoChat(): Promise<PessoaDTO[]> {
+  await exigirSessao();
   return fonte()?.pessoas() ?? [];
 }
 
 export async function getConversas(username: string): Promise<ConversationSummaryDTO[]> {
+  await exigirSessao();
   return fonte()?.conversas(username) ?? [];
 }
 
@@ -181,11 +221,13 @@ export async function getConversa(
   mensagens: MessageDTO[];
   membros: PessoaDTO[];
 } | null> {
+  await exigirSessao();
   return fonte()?.conversa(username, conversaId) ?? null;
 }
 
 /** Busca global. Não inclui usuários: a lista de pessoas só aparece no chat. */
 export async function buscar(q: string, viewerUsername: string | null): Promise<SearchResultsDTO> {
+  await exigirSessao();
   const termo = normalizarBusca(q);
   if (termo.length < 2) {
     return { termo: q, posts: [], convenios: [], medicos: [], ramais: [], sistemas: [] };

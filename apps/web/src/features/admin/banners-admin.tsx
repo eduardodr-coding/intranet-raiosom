@@ -178,6 +178,7 @@ export function BannersAdmin({
       </Tabela>
 
       <Dialog
+        protegerDescarte
         open={edicao !== null}
         onClose={() => {
           setEdicao(null);

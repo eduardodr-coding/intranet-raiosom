@@ -24,6 +24,7 @@ import { inputClasses } from '@/components/ui/field';
 import type { FormState } from '@/lib/actions/auth';
 import { criarPublicacao } from '@/lib/actions/posts';
 import { cn } from '@/lib/cn';
+import { IMAGEM_ORIGINAL_MAX_BYTES, prepararImagem, tipoDeImagemAceito } from '@/lib/imagem';
 
 const CATEGORIAS: PostCategoria[] = ['COMUNICADO', 'CONTRATACAO', 'AGENDA', 'EVENTO'];
 const FORM_ID = 'form-publicacao';
@@ -39,6 +40,8 @@ const ATALHOS_PRAZO: { id: string; label: string; meses?: number }[] = [
 interface Previa {
   url: string;
   nome: string;
+  /** Imagem já reduzida e sem EXIF: é ela que vai para o servidor, não o arquivo original. */
+  blob: Blob;
 }
 
 /**
@@ -74,6 +77,11 @@ export function PostComposerForm({
     : dataPersonalizada;
   const [previas, setPrevias] = useState<Previa[]>([]);
   const [erroImagem, setErroImagem] = useState<string | null>(null);
+  const [preparando, setPreparando] = useState(false);
+  // Campos controlados: se o servidor recusar algo, o formulário não pode apagar o que a pessoa
+  // escreveu (o React zera os campos não controlados depois de cada envio).
+  const [texto, setTexto] = useState('');
+  const [comoSetor, setComoSetor] = useState(false);
   const arquivos = useRef<HTMLInputElement>(null);
   const ids = useId();
 
@@ -83,22 +91,44 @@ export function PostComposerForm({
 
   useEffect(() => () => previas.forEach((p) => URL.revokeObjectURL(p.url)), [previas]);
 
-  function escolherImagens(lista: FileList | null) {
-    if (!lista) return;
-    const validos = [...lista].filter(
-      (f) =>
-        (POST_IMAGE_MIME as readonly string[]).includes(f.type) &&
-        f.size <= LIMITS.POST_IMAGE_MAX_BYTES,
+  /** Adiciona as imagens escolhidas às que já estavam (até o limite), reduzindo cada uma aqui. */
+  async function escolherImagens(lista: FileList | null) {
+    if (!lista || lista.length === 0) return;
+    const escolhidos = [...lista];
+    const validos = escolhidos.filter(
+      (f) => tipoDeImagemAceito(f.type) && f.size <= IMAGEM_ORIGINAL_MAX_BYTES,
     );
-    if (validos.length < lista.length) setErroImagem('Use PNG, JPG ou WEBP de até 5 MB.');
-    else if (validos.length > LIMITS.POST_MAX_IMAGES)
-      setErroImagem(`Escolha até ${LIMITS.POST_MAX_IMAGES} imagens.`);
-    else setErroImagem(null);
-    setPrevias(
-      validos
-        .slice(0, LIMITS.POST_MAX_IMAGES)
-        .map((f) => ({ url: URL.createObjectURL(f), nome: f.name })),
-    );
+    let aviso: string | null =
+      validos.length < escolhidos.length ? 'Use PNG, JPG ou WEBP de até 10 MB.' : null;
+    const vagas = LIMITS.POST_MAX_IMAGES - previas.length;
+    if (validos.length > vagas) aviso = `Escolha até ${LIMITS.POST_MAX_IMAGES} imagens.`;
+    setPreparando(true);
+    try {
+      const novas = await Promise.all(
+        validos.slice(0, Math.max(vagas, 0)).map(async (f) => {
+          const blob = await prepararImagem(f, 'post');
+          return { blob, nome: f.name, url: URL.createObjectURL(blob) };
+        }),
+      );
+      setPrevias((atuais) => [...atuais, ...novas]);
+    } catch {
+      aviso = 'Não foi possível ler uma das imagens. Tente outra.';
+    } finally {
+      setPreparando(false);
+    }
+    setErroImagem(aviso);
+  }
+
+  function removerImagem(url: string) {
+    setPrevias((atuais) => atuais.filter((p) => p.url !== url));
+    setErroImagem(null);
+  }
+
+  /** Monta o envio só com o que está na tela: texto, escolhas e as imagens já reduzidas. */
+  function aoEnviar(dados: FormData) {
+    dados.delete('imagens');
+    previas.forEach((p, i) => dados.append('imagens', p.blob, `imagem-${i + 1}.webp`));
+    enviar(dados);
   }
 
   const nomeSetor = user.setor ? user.setor.nome : null;
@@ -131,7 +161,7 @@ export function PostComposerForm({
       <div className={cn(pagina && 'mx-auto w-full max-w-[680px] lg:pt-10')}>
         <form
           id={FORM_ID}
-          action={enviar}
+          action={aoEnviar}
           // Os erros vêm do servidor (mesmos schemas de @intranet/shared), com as mensagens da casa.
           noValidate
           className={cn(
@@ -174,6 +204,8 @@ export function PostComposerForm({
                 <input
                   type="checkbox"
                   name="comoSetor"
+                  checked={comoSetor}
+                  onChange={(e) => setComoSetor(e.target.checked)}
                   className="peer size-[18px] cursor-pointer appearance-none rounded-[5px] border border-border-strong bg-surface transition-colors checked:border-primary checked:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink"
                 />
                 <Check
@@ -221,6 +253,8 @@ export function PostComposerForm({
             <textarea
               id={`${ids}-texto`}
               name="conteudo"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
               required
               maxLength={LIMITS.POST_MAX_LENGTH}
               placeholder="Sobre o que você quer falar?"
@@ -246,16 +280,18 @@ export function PostComposerForm({
                 <ImagePlus size={17} aria-hidden /> Adicionar imagem
               </span>
               <span className="text-[12px] text-muted">
-                PNG, JPG ou WEBP até 5 MB · até {LIMITS.POST_MAX_IMAGES} imagens
+                PNG, JPG ou WEBP · até {LIMITS.POST_MAX_IMAGES} imagens (reduzidas automaticamente)
               </span>
               <input
                 ref={arquivos}
                 id={`${ids}-imagens`}
                 type="file"
-                name="imagens"
                 multiple
                 accept={POST_IMAGE_MIME.join(',')}
-                onChange={(e) => escolherImagens(e.target.files)}
+                onChange={(e) => {
+                  void escolherImagens(e.target.files);
+                  e.target.value = '';
+                }}
                 className="sr-only"
               />
             </label>
@@ -267,9 +303,20 @@ export function PostComposerForm({
             {previas.length > 0 ? (
               <ul className="grid grid-cols-3 gap-2">
                 {previas.map((p) => (
-                  <li key={p.url} className="overflow-hidden rounded-[10px] border border-border">
+                  <li
+                    key={p.url}
+                    className="relative overflow-hidden rounded-[10px] border border-border"
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) */}
                     <img src={p.url} alt={p.nome} className="h-24 w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removerImagem(p.url)}
+                      aria-label={`Remover imagem ${p.nome}`}
+                      className="absolute top-1.5 right-1.5 inline-flex size-7 items-center justify-center rounded-full bg-surface/90 text-text shadow-card hover:bg-surface"
+                    >
+                      <X size={14} aria-hidden />
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -363,7 +410,7 @@ export function PostComposerForm({
 
           <div className="flex items-center justify-between gap-4 lg:border-t lg:border-border lg:pt-4">
             <p className="text-[12px] leading-[17px] text-muted lg:max-w-[330px]">
-              Somente supervisores e administradores podem publicar.
+              Todos da clínica leem o mural. Não publique nome, exame ou qualquer dado de paciente.
             </p>
             <div className={cn('gap-2.5', pagina ? 'hidden lg:flex' : 'flex')}>
               {pagina ? (
@@ -375,8 +422,8 @@ export function PostComposerForm({
                   Cancelar
                 </Button>
               )}
-              <Button type="submit" disabled={enviando}>
-                {enviando ? 'Publicando…' : 'Publicar'}
+              <Button type="submit" disabled={enviando || preparando}>
+                {enviando ? 'Publicando…' : preparando ? 'Preparando imagens…' : 'Publicar'}
               </Button>
             </div>
           </div>
