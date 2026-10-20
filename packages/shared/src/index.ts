@@ -14,3 +14,5 @@ export * from './schemas/directory.js';
 export * from './schemas/posts.js';
 export * from './schemas/users.js';
 export * from './tokens.js';
+// Efeito colateral de propósito: ao importar o pacote, as mensagens do Zod passam a ser em português.
+import './mensagens-zod.js';
