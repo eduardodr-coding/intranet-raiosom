@@ -206,7 +206,7 @@ export function AppSidebar({
       aria-label="Principal"
       className="sticky top-0 hidden h-dvh w-[256px] shrink-0 flex-col border-r border-border bg-surface lg:flex"
     >
-      <div className="flex h-[72px] shrink-0 items-center px-5">
+      <div className="flex h-[72px] shrink-0 items-center justify-center px-5">
         <Logo altura={44} />
       </div>
 
