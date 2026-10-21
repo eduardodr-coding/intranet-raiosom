@@ -139,6 +139,11 @@ export interface MedicoDTO {
   fotoUrl: string | null;
 }
 
+/** Médico no painel: inclui o que está oculto da página Corpo Clínico. */
+export interface MedicoAdminDTO extends MedicoDTO {
+  ativo: boolean;
+}
+
 export interface RamalDTO {
   id: string;
   /** Setor associado, ou null (Portaria, Telefonia... não têm setor cadastrado). */
