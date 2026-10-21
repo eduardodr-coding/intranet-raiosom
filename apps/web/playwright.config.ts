@@ -14,6 +14,10 @@ const SEM_CHAT = /sem-chat\.spec\.ts/;
 
 export default defineConfig({
   testDir: './e2e',
+  // O servidor de desenvolvimento compila cada rota na primeira visita: os primeiros testes de uma
+  // execução a frio precisam de mais folga que os demais.
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'line' : 'list',

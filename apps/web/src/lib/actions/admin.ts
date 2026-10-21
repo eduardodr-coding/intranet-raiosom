@@ -1,6 +1,6 @@
 'use server';
 
-import { hashSenha, Prisma, prisma } from '@intranet/db';
+import { gerarSenhaTemporaria, hashSenha, Prisma, prisma } from '@intranet/db';
 import {
   type Action,
   can,
@@ -19,7 +19,6 @@ import {
   sobreavisoSchema,
   updateUserSchema,
 } from '@intranet/shared';
-import { randomInt } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { gravarImagem, removerArquivo, type TipoDeArquivo } from '../arquivos';
 import { registrarAuditoria } from '../auditoria';
@@ -621,14 +620,6 @@ export async function excluirBanner(id: string): Promise<Retorno> {
 // ---------------------------------------------------------------------------------------------
 // Usuários (só Admin)
 // ---------------------------------------------------------------------------------------------
-/** Sem letras e números que se confundem (0/O, 1/l/I): a senha é ditada ou escrita à mão. */
-const ALFABETO = 'abcdefghjkmnpqrstuvwxyz23456789';
-function gerarSenhaTemporaria(): string {
-  const bloco = () =>
-    Array.from({ length: 4 }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
-  return `Rs-${bloco()}-${bloco()}-${bloco()}`;
-}
-
 const ativosAdmin = () => prisma().user.count({ where: { role: 'ADMIN', status: 'ACTIVE' } });
 
 export async function criarUsuario(form: FormData): Promise<Retorno> {

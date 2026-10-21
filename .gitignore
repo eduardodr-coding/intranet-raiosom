@@ -55,3 +55,6 @@ storage/
 
 # Prints de revisão visual (gerados por ferramentas de design)
 apps/web/.impeccable/review/
+
+# Senhas temporárias geradas na importação de usuários: NUNCA no git
+credenciais-*.csv

@@ -45,6 +45,9 @@ await db.user.upsert({
   },
 });
 await db.user.deleteMany({ where: { username: 'fulano.criado' } });
+await db.convenio.deleteMany({});
+await db.medico.deleteMany({});
+await db.banner.deleteMany({});
 await db.tentativaLogin.deleteMany({});
 await db.sessao.deleteMany({});
 console.log('usuários:', await db.user.count(), '| setores:', await db.setor.count());

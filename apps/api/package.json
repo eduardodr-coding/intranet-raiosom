@@ -15,7 +15,8 @@
     "db:validate": "prisma validate",
     "seed": "tsx prisma/seed.ts",
     "seed:dev": "tsx prisma/seed-dev.ts",
-    "seed:ramais": "tsx prisma/seed-ramais.ts"
+    "seed:ramais": "tsx prisma/seed-ramais.ts",
+    "usuarios:importar": "tsx prisma/importar-usuarios.ts"
   },
   "dependencies": {
     "@intranet/db": "workspace:*",

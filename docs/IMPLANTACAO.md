@@ -23,19 +23,20 @@ do próprio servidor.
 
 Copie `.env.example` para `.env` e preencha. **O `.env` nunca vai para o git.**
 
-| Variável               | Valor                                                                                   |
-| ---------------------- | --------------------------------------------------------------------------------------- |
-| `NODE_ENV`             | `production`                                                                            |
-| `DATABASE_URL`         | `postgresql://USUARIO:SENHA@HOST:5432/BANCO?sslmode=require` (senha com `@` vira `%40`) |
-| `DB_SSL_VERIFICAR`     | `1`. Use `0` **só** enquanto o certificado do banco no provedor estiver vencido         |
-| `INTRANET_BASE_PATH`   | `intranet` (precisa estar definido no **build** e ao **rodar**)                         |
-| `INTRANET_PUBLIC_HOST` | `raiosom.com.br`                                                                        |
-| `STORAGE_DIR`          | caminho absoluto de uma pasta persistente, ex.: `/var/intranet/storage`                 |
-| `INTRANET_DEMO`        | `0`                                                                                     |
-| `INTRANET_CHAT`        | `0`                                                                                     |
-| `INTRANET_MURAL`       | `0`                                                                                     |
-| `SESSION_IDLE_MINUTES` | `30` (sai sozinho depois de 30 min parado)                                              |
-| `SESSION_MAX_HOURS`    | `12`                                                                                    |
+| Variável               | Valor                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`             | `production`                                                                                            |
+| `DATABASE_URL`         | `postgresql://USUARIO:SENHA@HOST:5432/BANCO?sslmode=require` (senha com `@` vira `%40`)                 |
+| `DB_SSL_VERIFICAR`     | `1`. Use `0` **só** enquanto o certificado do banco no provedor estiver vencido                         |
+| `INTRANET_BASE_PATH`   | `intranet` (precisa estar definido no **build** e ao **rodar**)                                         |
+| `INTRANET_PUBLIC_HOST` | `raiosom.com.br`                                                                                        |
+| `STORAGE_DIR`          | caminho absoluto de uma pasta persistente, ex.: `/var/intranet/storage`                                 |
+| `INTRANET_HTTPS`       | `1` depois de conferir que o HTTPS funciona (liga o HSTS de 1 dia; ajuste com `INTRANET_HSTS_SEGUNDOS`) |
+| `INTRANET_DEMO`        | `0`                                                                                                     |
+| `INTRANET_CHAT`        | `0`                                                                                                     |
+| `INTRANET_MURAL`       | `0`                                                                                                     |
+| `SESSION_IDLE_MINUTES` | `30` (sai sozinho depois de 30 min parado)                                                              |
+| `SESSION_MAX_HOURS`    | `12`                                                                                                    |
 
 ## 3. Primeira instalação
 
@@ -60,6 +61,26 @@ pnpm seed:ramais
   **troca de senha obrigatória** no primeiro acesso.
 - `pnpm seed` também cadastra os 17 setores e os 6 links dos portais.
 - Rodar de novo não duplica nada.
+
+## Criando as contas da equipe
+
+Cada pessoa precisa de uma conta. Monte uma planilha CSV (modelo em `docs/exemplo-usuarios.csv`) com as
+colunas **nome, usuario, perfil, setor, cargo, email**. Só o nome é obrigatório: sem `usuario` ele vira
+`primeiro.ultimo` (ex.: Maria da Conceição Souza → `maria.souza`). O `perfil` é `funcionario`
+(padrão), `supervisor` ou `admin`.
+
+```bash
+pnpm usuarios:importar planilha.csv --simular        # confere tudo e mostra os problemas, sem gravar
+pnpm usuarios:importar planilha.csv --criar-setores  # cria as contas (e os setores que ainda não existem)
+```
+
+- Cada conta nasce com **troca de senha obrigatória** no primeiro acesso.
+- Quem já existe é pulado, então dá para rodar de novo com a planilha atualizada.
+- O comando gera `credenciais-AAAA-MM-DD.csv` ao lado da planilha, com a **senha temporária de cada
+  pessoa em texto**. Entregue uma a uma (pessoalmente ou por ramal, nunca por e-mail ou chat) e
+  **apague o arquivo** em seguida. Ele está no `.gitignore`.
+- Contas compartilhadas (como "Atendimento") funcionam, mas a auditoria só enxerga "Atendimento", não a
+  pessoa. Prefira uma conta por pessoa quando der.
 
 Iniciar:
 
@@ -135,6 +156,8 @@ location /intranet {
 - [ ] Senha do banco trocada depois de qualquer exposição e com 16+ caracteres
 - [ ] Backup do banco e da pasta `STORAGE_DIR` agendado **e restauração testada**
 - [ ] Ninguém publica dado de paciente (aviso para a equipe)
+- [ ] Contas da equipe criadas, senhas entregues e o arquivo `credenciais-*.csv` apagado
+- [ ] Pelo menos **dois** administradores (se um perder a senha o outro redefine)
 
 ## 7. Backup
 

@@ -25,7 +25,8 @@
     "db:deploy": "pnpm --filter @intranet/api db:deploy",
     "seed": "pnpm --filter @intranet/api seed",
     "seed:dev": "pnpm --filter @intranet/api seed:dev",
-    "seed:ramais": "pnpm --filter @intranet/api seed:ramais"
+    "seed:ramais": "pnpm --filter @intranet/api seed:ramais",
+    "usuarios:importar": "pnpm --filter @intranet/api usuarios:importar"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

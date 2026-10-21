@@ -5,8 +5,7 @@ import { caminhoPublico, DEMO_COOKIE, SESSAO_COOKIE } from '@/lib/sessao-cookie'
  * Política de conteúdo por requisição, com nonce: só roda script que o próprio servidor marcou.
  * - Sem 'unsafe-eval' em produção; sem fontes, imagens ou conexões de fora (a intranet é interna).
  * - style-src com 'unsafe-inline' porque o React usa o atributo style (tamanhos de avatar etc.).
- * - Sem `upgrade-insecure-requests` e sem HSTS por enquanto: a intranet ainda abre por http. Ligar
- *   os dois quando o HTTPS interno existir (Fase 7).
+ * - `upgrade-insecure-requests` e HSTS só com INTRANET_HTTPS=1 (HTTPS já funcionando no domínio).
  */
 function politicaDeConteudo(nonce: string): string {
   const dev = process.env.NODE_ENV === 'development';
@@ -22,6 +21,8 @@ function politicaDeConteudo(nonce: string): string {
     `base-uri 'self'`,
     `form-action 'self'`,
     `frame-ancestors 'none'`,
+    // Com HTTPS no ar, qualquer recurso http:// é promovido a https:// em vez de ser bloqueado.
+    ...(process.env.INTRANET_HTTPS === '1' ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
 }
 

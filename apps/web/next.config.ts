@@ -55,6 +55,18 @@ const config: NextConfig = {
         source: '/:path*',
         headers: [
           { key: 'X-Frame-Options', value: 'DENY' },
+          // Domínio público: nada da intranet entra em buscador, mesmo se alguém colar o link.
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+          // Só com HTTPS funcionando (INTRANET_HTTPS=1): o navegador passa a exigir HTTPS neste domínio.
+          // Começa com 1 dia; depois de uma semana sem problema, suba para 31536000 (1 ano).
+          ...(process.env.INTRANET_HTTPS === '1'
+            ? [
+                {
+                  key: 'Strict-Transport-Security',
+                  value: `max-age=${process.env.INTRANET_HSTS_SEGUNDOS ?? '86400'}`,
+                },
+              ]
+            : []),
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'same-origin' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },

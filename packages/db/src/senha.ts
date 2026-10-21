@@ -1,4 +1,5 @@
 import argon2 from 'argon2';
+import { randomInt } from 'node:crypto';
 
 // Parâmetros recomendados pela OWASP para argon2id (19 MiB, 2 iterações, 1 thread).
 const OPCOES = {
@@ -25,3 +26,13 @@ export async function verificarSenha(hash: string, senha: string): Promise<boole
  * confere a senha contra ele, para o tempo de resposta não revelar se o usuário existe.
  */
 export const HASH_FALSO = await hashSenha('senha-que-ninguem-usa-0000');
+
+/** Sem letras e números que se confundem (0/O, 1/l/I): a senha é ditada ou escrita à mão. */
+const ALFABETO = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+/** Senha temporária no formato Rs-xxxx-xxxx-xxxx (aleatória, criptograficamente segura). */
+export function gerarSenhaTemporaria(): string {
+  const bloco = () =>
+    Array.from({ length: 4 }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
+  return `Rs-${bloco()}-${bloco()}-${bloco()}`;
+}
