@@ -135,9 +135,8 @@ writeFileSync(join(DADOS, '.htaccess'), negarTudo);
 writeFileSync(
   join(SITE, '.htaccess'),
   `# Intranet Raio Som (páginas prontas + API em PHP). Gerado por scripts/empacotar-estatico.mjs.
-Options -Indexes
-DirectoryIndex index.html index.php
-ErrorDocument 404 /${BASE}/404.html
+# Tudo dentro de <IfModule>: se a hospedagem não tiver o módulo, a linha é ignorada em vez de
+# derrubar o site com Erro 500.
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
@@ -147,16 +146,9 @@ ErrorDocument 404 /${BASE}/404.html
   Header always set Cross-Origin-Opener-Policy "same-origin"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
   Header always set Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
-  # Depois de confirmar que o HTTPS funciona, tire o # da linha abaixo (o navegador passa a exigir HTTPS).
+  # Depois de confirmar que o HTTPS funciona, tire o # da linha abaixo.
   # Header always set Strict-Transport-Security "max-age=86400"
 </IfModule>
-
-# Arquivos ocultos (.htaccess, .env...) nunca saem.
-<FilesMatch "^\\.">
-  <IfModule mod_authz_core.c>
-    Require all denied
-  </IfModule>
-</FilesMatch>
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
@@ -164,15 +156,6 @@ ErrorDocument 404 /${BASE}/404.html
   RewriteCond %{HTTPS} off
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
-</IfModule>
-
-<IfModule mod_expires.c>
-  ExpiresActive On
-  # Arquivos com nome versionado: podem ficar em cache por 1 ano.
-  <If "%{REQUEST_URI} =~ m#/_next/static/#">
-    ExpiresDefault "access plus 1 year"
-  </If>
-  ExpiresByType text/html "access plus 0 seconds"
 </IfModule>
 `,
 );
