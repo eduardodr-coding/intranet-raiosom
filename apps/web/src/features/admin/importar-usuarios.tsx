@@ -73,7 +73,8 @@ export function ImportarUsuarios({ demo }: { demo: boolean }) {
           <p className="mt-1 text-muted">
             A primeira linha traz os títulos das colunas: <strong>Nome</strong> (obrigatório),{' '}
             <strong>Usuário</strong> (opcional; sem ele vira primeiro.último),{' '}
-            <strong>Perfil</strong> (funcionário, supervisor ou admin; padrão funcionário),{' '}
+            <strong>Perfil</strong> (funcionário, supervisor ou admin; sem a coluna, RH e TI viram
+            admin, supervisores e gestores viram supervisor e o resto funcionário),{' '}
             <strong>Setor</strong>, <strong>Cargo</strong> e <strong>E-mail</strong>. Quem já tem
             conta é pulado.
           </p>
@@ -145,6 +146,12 @@ export function ImportarUsuarios({ demo }: { demo: boolean }) {
                   ))}
                 </ul>
               </div>
+            ) : null}
+
+            {plano.ignoradas > 0 ? (
+              <p className="text-sm text-muted">
+                {plano.ignoradas} linha(s) sem nome e sem usuário foram ignoradas (cargo vago).
+              </p>
             ) : null}
 
             {plano.setoresNovos.length > 0 ? (

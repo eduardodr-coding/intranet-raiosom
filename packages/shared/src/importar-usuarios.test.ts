@@ -79,7 +79,11 @@ describe('planejarImportacao', () => {
 
   it('aponta perfil desconhecido, linha sem nome e setor inexistente', () => {
     const plano = planejarImportacao(
-      [{ nome: '' }, { nome: 'Fulano', perfil: 'chefe' }, { nome: 'Beltrano', setor: 'Marte' }],
+      [
+        { nome: '', usuario: 'sem.nome' },
+        { nome: 'Fulano', perfil: 'chefe' },
+        { nome: 'Beltrano', setor: 'Marte' },
+      ],
       ctx(),
     );
     expect(plano.criar).toEqual([]);
@@ -115,5 +119,57 @@ describe('planejarImportacao', () => {
       ctx(),
     );
     expect(plano.criar.map((c) => c.role)).toEqual(['FUNCIONARIO', 'SUPERIOR', 'ADMIN']);
+  });
+});
+
+describe('planilha do RH (colunas NOME SETOR / NOME CARGO / NOME FUNCIONÁRIO / USUARIO / SENHA)', () => {
+  const linhas = linhasDeMatriz([
+    ['NOME SETOR', 'NOME CARGO', 'NOME FUNCIONÁRIO', 'USUARIO', 'SENHA'],
+    ['T.I', 'AUXILIAR INFORMATICA', 'EDUARDO DORNELES RIBEIRO', 'eduardo.dorneles', '123456'],
+    [
+      'RECURSOS HUMANOS',
+      'ASSISTENTE ADMINISTRATIVO',
+      'AMANDA MEDEIROS DA SILVA SOUZA',
+      'amanda.souza',
+      '123456',
+    ],
+    [
+      'ATENDIMENTO',
+      'SUPERVISOR DE RECEPCIONISTAS',
+      'DANIELLE CLEIZE ARAUJO SILVA FOSSATI',
+      'danielle.fossati',
+      '123456',
+    ],
+    ['ATENDIMENTO', 'RECEPCIONISTA', "MARIANNA D'AVILA MADRUGA", 'marianna.madruga', '123456'],
+    ['COMPRAS', 'SUPERVISOR DE COMPRAS', '', '', ''],
+  ]);
+
+  it('RH e TI viram admin, supervisor vira superior, o resto funcionário; cargo vago é ignorado', () => {
+    const plano = planejarImportacao(linhas, ctx({ criarSetores: true }));
+    expect(plano.problemas).toEqual([]);
+    expect(plano.ignoradas).toBe(1);
+    expect(plano.criar.map((c) => [c.username, c.role])).toEqual([
+      ['eduardo.dorneles', 'ADMIN'],
+      ['amanda.souza', 'ADMIN'],
+      ['danielle.fossati', 'SUPERIOR'],
+      ['marianna.madruga', 'FUNCIONARIO'],
+    ]);
+  });
+
+  it('T.I usa o setor Tecnologia da Informação que já existe, e nomes em maiúsculas ficam legíveis', () => {
+    const plano = planejarImportacao(linhas, ctx({ criarSetores: true }));
+    expect(plano.criar[0]).toMatchObject({
+      setor: 'Tecnologia da Informação',
+      nome: 'Eduardo Dorneles Ribeiro',
+      cargo: 'Auxiliar Informatica',
+    });
+    expect(plano.criar[1]?.nome).toBe('Amanda Medeiros da Silva Souza');
+    expect(plano.criar[3]?.nome).toBe("Marianna D'Avila Madruga");
+    expect(plano.setoresNovos).toEqual(['Atendimento']);
+  });
+
+  it('a coluna SENHA da planilha nunca é usada', () => {
+    const plano = planejarImportacao(linhas, ctx({ criarSetores: true }));
+    expect(JSON.stringify(plano)).not.toContain('123456');
   });
 });

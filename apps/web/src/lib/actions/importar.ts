@@ -20,7 +20,7 @@ import { getSession } from '../session';
 /** Resultado da importação por planilha. As senhas só existem aqui, na resposta, e nunca são guardadas. */
 export interface RetornoImportacao {
   erro?: string;
-  plano?: Pick<PlanoDeImportacao, 'pulados' | 'problemas' | 'setoresNovos'> & {
+  plano?: Pick<PlanoDeImportacao, 'pulados' | 'problemas' | 'setoresNovos' | 'ignoradas'> & {
     total: number;
     criar: { linha: number; nome: string; username: string; role: string; setor: string }[];
   };
@@ -103,6 +103,7 @@ export async function importarUsuarios(form: FormData): Promise<RetornoImportaca
     pulados: plano.pulados,
     problemas: plano.problemas,
     setoresNovos: plano.setoresNovos,
+    ignoradas: plano.ignoradas,
   };
 
   // Só cria quando está tudo certo: uma planilha com erro volta para o admin corrigir, sem criar metade.

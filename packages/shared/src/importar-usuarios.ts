@@ -22,13 +22,17 @@ const PERFIS: Record<string, PerfilImportado> = {
 const COLUNAS: Record<string, string> = {
   nome: 'nome',
   nomecompleto: 'nome',
+  nomefuncionario: 'nome',
+  funcionario: 'nome',
   usuario: 'usuario',
   username: 'usuario',
   login: 'usuario',
   perfil: 'perfil',
   role: 'perfil',
   setor: 'setor',
+  nomesetor: 'setor',
   cargo: 'cargo',
+  nomecargo: 'cargo',
   funcao: 'cargo',
   email: 'email',
 };
@@ -106,6 +110,32 @@ export function usuarioDoNome(nome: string): string {
   return partes.length === 1 ? partes[0]! : `${partes[0]}.${partes[partes.length - 1]}`;
 }
 
+/**
+ * Planilhas do RH costumam vir em MAIÚSCULAS: "MARIA DA SILVA" -> "Maria da Silva". Texto que já
+ * tem minúsculas é mantido como está.
+ */
+export function paraTitulo(texto: string): string {
+  if (texto !== texto.toUpperCase()) return texto;
+  return texto
+    .toLowerCase()
+    .replace(/(^|[\s(\-'/])([a-zà-ÿ])/g, (m, a: string, b: string) => a + b.toUpperCase())
+    .replace(/ (Da|De|Do|Das|Dos|E)(?= )/g, (m) => m.toLowerCase());
+}
+
+/**
+ * Perfil quando a planilha não traz a coluna Perfil: pessoal do RH e da TI é administrador,
+ * supervisores e gestores são superiores, o resto é funcionário.
+ */
+export function perfilPadrao(setor: string, cargo: string): PerfilImportado {
+  const s = normalizarBusca(setor).replace(/[^a-z0-9]/g, '');
+  if (s === 'recursoshumanos' || s === 'rh' || s === 'ti' || s === 'tecnologiadainformacao') {
+    return 'ADMIN';
+  }
+  return /(supervisor|gestor|coordenador)/.test(normalizarBusca(cargo))
+    ? 'SUPERIOR'
+    : 'FUNCIONARIO';
+}
+
 export interface ItemParaCriar {
   /** Linha na planilha (cabeçalho = 1). */
   linha: number;
@@ -121,6 +151,8 @@ export interface PlanoDeImportacao {
   criar: ItemParaCriar[];
   pulados: { linha: number; nome: string; username: string }[];
   problemas: { linha: number; nome: string; mensagem: string }[];
+  /** Linhas sem nome nem usuário (cargo vago): ignoradas, não são erro. */
+  ignoradas: number;
   /** Setores citados na planilha que ainda não existem (só entram em `criar` se `criarSetores`). */
   setoresNovos: string[];
 }
@@ -139,16 +171,29 @@ export function planejarImportacao(
   linhas: readonly LinhaPlanilha[],
   ctx: ContextoDeImportacao,
 ): PlanoDeImportacao {
-  const plano: PlanoDeImportacao = { criar: [], pulados: [], problemas: [], setoresNovos: [] };
-  const setoresConhecidos = new Set(ctx.setores.map((s) => normalizarBusca(s)));
+  const plano: PlanoDeImportacao = {
+    criar: [],
+    pulados: [],
+    problemas: [],
+    setoresNovos: [],
+    ignoradas: 0,
+  };
+  const chave = (t: string) => normalizarBusca(t).replace(/[^a-z0-9]/g, '');
+  const conhecidos = new Map(ctx.setores.map((s) => [chave(s), s]));
+  // "T.I" e "TI" são o setor Tecnologia da Informação.
+  const tecnologia = conhecidos.get('tecnologiadainformacao');
+  if (tecnologia) conhecidos.set('ti', tecnologia);
   const usados = new Set(ctx.usernamesExistentes);
   const novos = new Map<string, string>();
 
   linhas.forEach((l, i) => {
     const linha = i + 2;
-    const nome = (l.nome ?? '').trim();
+    const nome = paraTitulo((l.nome ?? '').trim());
     const erro = (mensagem: string) => plano.problemas.push({ linha, nome, mensagem });
-    if (!nome) return erro('sem nome');
+    if (!nome) {
+      if (!(l.usuario ?? '').trim()) return void plano.ignoradas++;
+      return erro('sem nome');
+    }
 
     let username =
       normalizarBusca(l.usuario ?? '').replace(/[^a-z0-9._-]/g, '') || usuarioDoNome(nome);
@@ -159,33 +204,39 @@ export function planejarImportacao(
     const base = username;
     for (let k = 2; usados.has(username); k++) username = `${base}${k}`;
 
-    const perfilTxt = normalizarBusca(l.perfil ?? '') || 'funcionario';
-    const role = PERFIS[perfilTxt];
+    const setorOriginal = (l.setor ?? '').trim();
+    const perfilTxt = normalizarBusca(l.perfil ?? '');
+    const role = perfilTxt ? PERFIS[perfilTxt] : perfilPadrao(setorOriginal, l.cargo ?? '');
     if (!role) {
       return erro(`perfil "${l.perfil}" desconhecido (use funcionario, supervisor ou admin)`);
     }
 
-    const setor = (l.setor ?? '').trim();
-    if (setor && !setoresConhecidos.has(normalizarBusca(setor))) {
+    let setor = setorOriginal;
+    const existente = conhecidos.get(chave(setor));
+    if (existente) setor = existente;
+    else if (setor) {
+      setor = paraTitulo(setor);
       if (!ctx.criarSetores) {
         return erro(`o setor "${setor}" não existe (marque "criar setores" ou corrija o nome)`);
       }
-      novos.set(normalizarBusca(setor), setor);
+      novos.set(chave(setor), setor);
+      conhecidos.set(chave(setor), setor);
     }
 
     const email = (l.email ?? '').trim();
+    const cargo = paraTitulo((l.cargo ?? '').trim());
     const teste = createUserSchema.safeParse({
       nome,
       username,
       email: email || null,
       role,
-      cargo: l.cargo ?? '',
+      cargo: cargo,
       senhaTemporaria: 'validacao-0000',
     });
     if (!teste.success) return erro(teste.error.issues.map((x) => x.message).join('; '));
 
     usados.add(username);
-    plano.criar.push({ linha, nome, username, role, setor, cargo: (l.cargo ?? '').trim(), email });
+    plano.criar.push({ linha, nome, username, role, setor, cargo, email });
   });
 
   plano.setoresNovos = [...novos.values()];
