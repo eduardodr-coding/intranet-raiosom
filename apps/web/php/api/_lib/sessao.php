@@ -26,6 +26,8 @@ function hash_senha(string $senha): string
     if (function_exists('sodium_crypto_pwhash_str')) {
         return sodium_crypto_pwhash_str($senha, 2, 19456 * 1024);
     }
+    // PHP sem argon2 (hospedagens antigas): bcrypt, também seguro. Aqui só vale para contas criadas
+    // por este PHP; hashes argon2id de outro modo precisam de argon2 ou sodium para serem conferidos.
     return password_hash($senha, PASSWORD_BCRYPT, ['cost' => 12]);
 }
 
@@ -59,11 +61,22 @@ function verificar_senha(string $hash, string $senha): bool
     return password_verify($senha, $hash);
 }
 
-/** Quando o usuário não existe a senha é conferida contra este hash: o tempo não revela nada. */
+/** O PHP desta hospedagem consegue conferir hashes argon2id (os criados pelo modo Node)? */
+function suporta_argon2(): bool
+{
+    return defined('PASSWORD_ARGON2ID') || function_exists('sodium_crypto_pwhash_str_verify');
+}
+
+/**
+ * Quando o usuário não existe a senha é conferida contra este hash: o tempo não revela nada.
+ * Tem de ser do mesmo tipo dos hashes de verdade, para custar o mesmo.
+ */
 function hash_falso(): string
 {
-    // Hash de verdade (argon2id, mesmos parâmetros) de uma senha que ninguém usa.
-    return '$argon2id$v=19$m=19456,t=2,p=1$L3VBRWVqNEdkN2VhWHNjTg$K/w0ASP1Zt13kfpB5VX3ARPHEjkfCXaYGbGGKs6Wv0k';
+    if (suporta_argon2() && (defined('PASSWORD_ARGON2ID') || function_exists('sodium_crypto_pwhash_str'))) {
+        return '$argon2id$v=19$m=19456,t=2,p=1$L3VBRWVqNEdkN2VhWHNjTg$K/w0ASP1Zt13kfpB5VX3ARPHEjkfCXaYGbGGKs6Wv0k';
+    }
+    return '$2y$12$h0qxvnUDTu32Eybo3hNMLu.GAoLD2KlBYTaFSP./KZakyg.WYQBfO';
 }
 
 /** Senha temporária Rs-xxxx-xxxx-xxxx, sem letras e números que se confundem. */

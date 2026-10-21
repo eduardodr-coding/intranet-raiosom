@@ -105,6 +105,7 @@ createServer((req, res) => {
     return;
   }
   if (ehPasta && existsSync(join(alvo, 'index.php'))) return php(req, res, join(alvo, 'index.php'));
+  if (!ehPasta && alvo.endsWith('.php') && existsSync(alvo)) return php(req, res, alvo);
   const arquivo = ehPasta ? join(alvo, 'index.html') : alvo;
   if (existsSync(arquivo) && statSync(arquivo).isFile()) {
     res.writeHead(200, {
