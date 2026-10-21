@@ -81,4 +81,40 @@ const config: NextConfig = {
   },
 };
 
-export default config;
+/**
+ * Hospedagem sem Node (Locaweb compartilhada, só PHP): INTRANET_ESTATICO=1 gera o site como
+ * páginas prontas em `out/`, e a parte do servidor (login, permissões, cadastros) fica no PHP de
+ * `apps/web/php/`. As páginas desse modo são os arquivos `page.estatico.tsx`/`layout.estatico.tsx`
+ * (buscam os dados no navegador); as ações do servidor viram chamadas ao PHP (src/lib/cliente).
+ * Cabeçalhos de segurança: no .htaccess gerado por scripts/empacotar-estatico.mjs.
+ */
+const estatico = process.env.INTRANET_ESTATICO === '1';
+
+const ACOES = ['admin', 'auth', 'importar', 'perfil', 'posts'] as const;
+
+const configEstatico: NextConfig = {
+  ...(basePath ? { basePath } : {}),
+  output: 'export',
+  // ramais/index.html: o Apache abre a pasta sem precisar de regra de reescrita.
+  trailingSlash: true,
+  pageExtensions: ['estatico.tsx', 'estatico.ts'],
+  // Com output: 'export' o site pronto sai direto nesta pasta.
+  distDir: process.env.NEXT_DIST_DIR ?? 'out',
+  poweredByHeader: false,
+  reactStrictMode: true,
+  transpilePackages: ['@intranet/fixtures'],
+  images: { loader: 'custom', loaderFile: './src/lib/carregar-imagem.ts' },
+  env: {
+    NEXT_PUBLIC_BASE_PATH: basePath,
+    NEXT_PUBLIC_INTRANET_DEMO: '',
+    NEXT_PUBLIC_INTRANET_ESTATICO: '1',
+    NEXT_PUBLIC_SESSAO_OCIOSA_MIN: process.env.SESSION_IDLE_MINUTES ?? '30',
+  },
+  turbopack: {
+    resolveAlias: Object.fromEntries(
+      ACOES.map((a) => [`@/lib/actions/${a}`, `./src/lib/cliente/acoes/${a}.ts`]),
+    ),
+  },
+};
+
+export default estatico ? configEstatico : config;

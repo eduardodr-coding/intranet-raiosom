@@ -1,6 +1,7 @@
 import type { SessionUser } from '@intranet/shared';
 import { ArrowRight, Search } from 'lucide-react';
 import { Orbita } from '@/components/ui/orbita';
+import Form from 'next/form';
 
 const fuso = 'America/Sao_Paulo';
 const dataLonga = new Intl.DateTimeFormat('pt-BR', {
@@ -52,7 +53,7 @@ export function BoasVindas({ user }: { user: SessionUser | null }) {
             O que você precisa encontrar agora?
           </p>
         </div>
-        <form role="search" action="/busca" className="relative w-full max-w-[640px]">
+        <Form role="search" action="/busca" className="relative w-full max-w-[640px]">
           <label htmlFor="busca-inicio" className="sr-only">
             Buscar na intranet
           </label>
@@ -78,7 +79,7 @@ export function BoasVindas({ user }: { user: SessionUser | null }) {
             <span className="max-sm:sr-only">Buscar</span>
             <ArrowRight size={17} aria-hidden className="sm:hidden" />
           </button>
-        </form>
+        </Form>
         <p className="hidden text-[12.5px] text-on-primary/70 lg:block">
           Em qualquer página, aperte{' '}
           <kbd className="rounded-[4px] border border-on-primary/25 px-1.5 py-px font-sans text-[11.5px] text-on-primary">

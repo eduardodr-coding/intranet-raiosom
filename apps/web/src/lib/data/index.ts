@@ -17,7 +17,6 @@ import {
   type MessageDTO,
   normalizarBusca,
   type PessoaDTO,
-  ramalCasaBusca,
   type PostCategoria,
   type PostDTO,
   type PublicConfigDTO,
@@ -34,6 +33,13 @@ import { cache } from 'react';
 import { isDemo } from '../demo';
 import { getSession } from '../session';
 import { DemoSource } from './demo-source';
+import {
+  especialidadesDe,
+  filtrarConvenios,
+  filtrarMedicos,
+  filtrarRamais,
+  montarBusca,
+} from './filtros';
 import { RealSource } from './real-source';
 
 /*
@@ -59,8 +65,7 @@ const fonte = cache((): DemoSource | RealSource =>
   isDemo() ? new DemoSource() : new RealSource(),
 );
 
-const contem = (texto: string | null | undefined, termo: string) =>
-  !!texto && normalizarBusca(texto).includes(termo);
+const VAZIO = { posts: [], convenios: [], medicos: [], ramais: [], links: [] };
 
 export async function getPublicConfig(): Promise<PublicConfigDTO> {
   return {
@@ -113,14 +118,7 @@ export async function getRamais(
   opts: { destaque?: boolean; unidade?: Unidade; q?: string } = {},
 ): Promise<RamalDTO[]> {
   await exigirSessao();
-  const lista = ((await fonte().ramais()) ?? []).filter(
-    (r) =>
-      (!opts.destaque || r.destaque) &&
-      (!opts.unidade || r.unidade === opts.unidade) &&
-      ramalCasaBusca(r, opts.q ?? ''),
-  );
-  // "Ramais mais usados" da home seguem a ordem numérica (Figma); a página usa a ordem cadastrada.
-  return opts.destaque ? lista.sort((a, b) => a.numero.localeCompare(b.numero)) : lista;
+  return filtrarRamais((await fonte().ramais()) ?? [], opts);
 }
 
 export async function getEventos(): Promise<EventoDTO[]> {
@@ -132,25 +130,14 @@ export async function getConvenios(
   opts: { status?: ConvenioStatus; q?: string } = {},
 ): Promise<ConvenioDTO[]> {
   await exigirSessao();
-  const termo = normalizarBusca(opts.q ?? '');
-  return ((await fonte().convenios()) ?? []).filter(
-    (c) =>
-      (!opts.status || c.status === opts.status) &&
-      (!termo || contem(c.nome, termo) || contem(c.examesCobertos, termo)),
-  );
+  return filtrarConvenios((await fonte().convenios()) ?? [], opts);
 }
 
 export async function getMedicos(
   opts: { especialidade?: string; q?: string } = {},
 ): Promise<MedicoDTO[]> {
   await exigirSessao();
-  const termo = normalizarBusca(opts.q ?? '');
-  const esp = opts.especialidade ? normalizarBusca(opts.especialidade) : '';
-  return ((await fonte().medicos()) ?? []).filter(
-    (m) =>
-      (!esp || normalizarBusca(m.especialidade).startsWith(esp)) &&
-      (!termo || contem(m.nome, termo) || contem(m.especialidade, termo)),
-  );
+  return filtrarMedicos((await fonte().medicos()) ?? [], opts);
 }
 
 /** Painel: todos os médicos, inclusive os ocultos da página Corpo Clínico. */
@@ -164,8 +151,7 @@ export async function getMedicosAdmin(): Promise<MedicoAdminDTO[]> {
 /** Filtros de especialidade exibidos como chips (derivados do cadastro). */
 export async function getEspecialidades(): Promise<string[]> {
   await exigirSessao();
-  const nomes = ((await fonte().medicos()) ?? []).map((m) => m.especialidade.split(' ')[0]!);
-  return [...new Set(nomes)].sort((a, b) => a.localeCompare(b));
+  return especialidadesDe((await fonte().medicos()) ?? []);
 }
 
 export async function getSetores(): Promise<SetorDTO[]> {
@@ -242,26 +228,13 @@ export async function getConversa(
 /** Busca global. Não inclui usuários: a lista de pessoas só aparece no chat. */
 export async function buscar(q: string, viewerUsername: string | null): Promise<SearchResultsDTO> {
   await exigirSessao();
-  const termo = normalizarBusca(q);
-  if (termo.length < 2) {
-    return { termo: q, posts: [], convenios: [], medicos: [], ramais: [], sistemas: [] };
-  }
+  if (normalizarBusca(q).length < 2) return montarBusca(q, VAZIO);
   const [posts, convenios, medicos, ramais, links] = await Promise.all([
     getFeed({ viewerUsername }),
-    getConvenios({ q }),
-    getMedicos({ q }),
-    getRamais({ q }),
+    getConvenios(),
+    getMedicos(),
+    getRamais(),
     getExternalLinks(),
   ]);
-  return {
-    termo: q,
-    posts: posts.filter((p) => contem(p.conteudo, termo) || contem(p.autor.nome, termo)),
-    convenios,
-    medicos,
-    ramais,
-    sistemas: links.filter(
-      (l) =>
-        l.url && [l.titulo, l.tituloCurto, l.resumo, l.descricao].some((t) => contem(t, termo)),
-    ),
-  };
+  return montarBusca(q, { posts, convenios, medicos, ramais, links });
 }

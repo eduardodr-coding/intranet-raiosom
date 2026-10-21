@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import Form from 'next/form';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { FocoNoErro } from './foco-no-erro';
@@ -101,7 +102,7 @@ export function SearchForm({
 }) {
   const campoId = id ?? `busca-${name}${action.replace(/\W+/g, '-')}`;
   return (
-    <form role="search" action={action} className={cn('relative', className)}>
+    <Form role="search" action={action} className={cn('relative', className)}>
       {Object.entries(hidden ?? {}).map(([k, v]) =>
         v ? <input key={k} type="hidden" name={k} value={v} /> : null,
       )}
@@ -122,7 +123,7 @@ export function SearchForm({
         autoComplete="off"
         className={cn(inputClasses, 'h-11 py-0 pl-10 shadow-card', inputClassName)}
       />
-    </form>
+    </Form>
   );
 }
 

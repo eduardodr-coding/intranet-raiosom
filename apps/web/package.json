@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "empacotar": "node scripts/empacotar-estatico.mjs"
   },
   "dependencies": {
     "@intranet/db": "workspace:*",

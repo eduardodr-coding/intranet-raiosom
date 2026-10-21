@@ -58,3 +58,7 @@ apps/web/.impeccable/review/
 
 # Senhas temporárias geradas na importação de usuários: NUNCA no git
 credenciais-*.csv
+
+# Pacote para a hospedagem PHP (gerado por pnpm --filter @intranet/web empacotar)
+apps/web/hospedagem/
+apps/web/php/api/_lib/compartilhado.json
