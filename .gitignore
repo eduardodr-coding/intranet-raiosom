@@ -43,3 +43,12 @@ imagens/
 .demo-data/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+
+# Cliente Prisma gerado para o front
+packages/db/src/generated/
+packages/db/dist/
+
+# Imagens enviadas pela intranet (fotos, logos, banners) e builds de teste
+storage/
+.teste-storage/
+.next-teste/

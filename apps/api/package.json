@@ -18,6 +18,7 @@
     "seed:ramais": "tsx prisma/seed-ramais.ts"
   },
   "dependencies": {
+    "@intranet/db": "workspace:*",
     "@intranet/shared": "workspace:*",
     "@nestjs/common": "^12.1.1",
     "@nestjs/core": "^12.1.1",
