@@ -38,6 +38,8 @@ export interface MuralHomeProps {
   base?: string;
   /** Faixa acima do layout (aviso da pré-visualização). */
   aviso?: ReactNode;
+  /** Mural ligado (publicar, filtrar, listar). Desligado, mostra só um aviso de "em breve". */
+  mural?: boolean;
 }
 
 /**
@@ -59,6 +61,7 @@ export function MuralHome({
   maxTtlMonths,
   base = '/',
   aviso,
+  mural = true,
 }: MuralHomeProps) {
   const podePublicar = can(user?.role, 'post:create');
   const podeEditar = can(user?.role, 'post:update:any');
@@ -124,12 +127,20 @@ export function MuralHome({
             >
               Mural
             </h2>
-            <FeedFilters ativa={categoria} base={base} />
+            {mural ? <FeedFilters ativa={categoria} base={base} /> : null}
           </div>
 
-          {user && podePublicar ? <ComposerCard user={user} maxTtlMonths={maxTtlMonths} /> : null}
+          {mural && user && podePublicar ? (
+            <ComposerCard user={user} maxTtlMonths={maxTtlMonths} />
+          ) : null}
 
-          {posts.length === 0 ? (
+          {!mural ? (
+            <EmptyState
+              icone={<Megaphone size={20} aria-hidden />}
+              titulo="O mural chega em breve"
+              descricao="Comunicados, contratações e avisos da clínica vão aparecer aqui. Por enquanto, use os ramais, os convênios e os sistemas pelo menu."
+            />
+          ) : posts.length === 0 ? (
             <EmptyState
               icone={
                 categoria ? (

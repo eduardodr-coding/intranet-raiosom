@@ -16,7 +16,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, TextField } from '@/components/ui/field';
-import { toast } from '@/components/ui/toast';
+import { excluirSobreaviso, salvarSobreaviso } from '@/lib/actions/admin';
+import { useEnviar } from './usar-acao';
 import {
   AcoesLinha,
   AdminHeader,
@@ -52,6 +53,7 @@ export function SobreavisoAdmin({
   const [edicao, setEdicao] = useState<Edicao | null>(abrirNovo ? { novo: true } : null);
   const [excluir, setExcluir] = useState<SobreavisoDTO | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
+  const enviar = useEnviar();
   const [agora] = useState(() => new Date().toISOString());
 
   const termo = normalizarBusca(busca);
@@ -60,7 +62,7 @@ export function SobreavisoAdmin({
   );
   const atual = edicao && !edicao.novo ? edicao.s : null;
 
-  function salvar(form: FormData) {
+  async function salvar(form: FormData) {
     const r = sobreavisoSchema.safeParse({
       userId: form.get('userId'),
       rotulo: form.get('rotulo'),
@@ -79,9 +81,17 @@ export function SobreavisoAdmin({
       });
       return;
     }
+    // O formulário usa o horário de Brasília; o servidor recebe o instante exato.
+    form.set('inicio', deDataHoraLocal(form.get('inicio')));
+    form.set('fim', deDataHoraLocal(form.get('fim')));
+    const res = await enviar(salvarSobreaviso(atual?.id ?? null, form));
+    if (res.erros) {
+      setErros(res.erros);
+      return;
+    }
+    if (res.erro) return;
     setErros({});
     setEdicao(null);
-    toast('Período de sobreaviso validado. A gravação (com auditoria) entra na Fase 3.');
   }
 
   return (
@@ -252,9 +262,9 @@ export function SobreavisoAdmin({
       <ConfirmDialog
         open={excluir !== null}
         onClose={() => setExcluir(null)}
-        onConfirm={() =>
-          toast(`Exclusão do período de ${excluir?.nome} validada. A gravação entra na Fase 3.`)
-        }
+        onConfirm={async () => {
+          if (excluir) await enviar(excluirSobreaviso(excluir.id));
+        }}
         titulo="Excluir este período?"
         descricao={
           excluir

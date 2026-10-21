@@ -3,11 +3,13 @@
 import { can, endOfDayInTz, LIMITS, makeCreatePostSchema } from '@intranet/shared';
 import { getPublicConfig } from '../data';
 import { tipoPelaAssinatura } from '../demo-avatar';
+import { muralAtivo } from '../flags';
 import { getSession } from '../session';
 import type { FormState } from './auth';
 
 export async function criarPublicacao(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await getSession();
+  if (!muralAtivo()) return { erro: 'O mural ainda não está no ar.' };
   // A API repete esta checagem (@Can('post:create')); aqui é só para responder rápido.
   if (!user || !can(user.role, 'post:create')) {
     return { erro: 'Seu perfil não permite publicar.' };

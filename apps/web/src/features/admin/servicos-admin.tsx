@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, TextField } from '@/components/ui/field';
 import { MenuAcoes } from '@/components/ui/menu';
-import { toast } from '@/components/ui/toast';
+import { salvarServico } from '@/lib/actions/admin';
+import { useEnviar } from './usar-acao';
 import { AdminHeader, AvisoDemo, errosDe, Tabela, TabelaVazia, Td, Th } from './admin-ui';
 
 /**
@@ -21,13 +22,14 @@ export function ServicosAdmin({ links }: { links: ExternalLinkDTO[] }) {
   const [edicao, setEdicao] = useState<ExternalLinkDTO | null>(null);
   const [limpar, setLimpar] = useState<ExternalLinkDTO | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
+  const enviar = useEnviar();
 
   const termo = normalizarBusca(busca);
   const lista = links.filter(
     (l) => !termo || normalizarBusca(`${l.titulo} ${l.url}`).includes(termo),
   );
 
-  function salvar(form: FormData) {
+  async function salvar(form: FormData) {
     if (!edicao) return;
     const r = externalLinkSchema.safeParse({
       chave: edicao.chave,
@@ -42,9 +44,14 @@ export function ServicosAdmin({ links }: { links: ExternalLinkDTO[] }) {
       setErros(errosDe(r.error.issues));
       return;
     }
+    const res = await enviar(salvarServico(edicao.chave, form));
+    if (res.erros) {
+      setErros(res.erros);
+      return;
+    }
+    if (res.erro) return;
     setErros({});
     setEdicao(null);
-    toast(`${r.data.titulo} validado. A gravação (com auditoria) entra na Fase 3.`);
   }
 
   return (
@@ -202,7 +209,14 @@ export function ServicosAdmin({ links }: { links: ExternalLinkDTO[] }) {
       <ConfirmDialog
         open={limpar !== null}
         onClose={() => setLimpar(null)}
-        onConfirm={() => toast(`Endereço de ${limpar?.titulo} limpo. A gravação entra na Fase 3.`)}
+        onConfirm={async () => {
+          if (!limpar) return;
+          const form = new FormData();
+          form.set('titulo', limpar.titulo);
+          form.set('descricao', limpar.descricao ?? '');
+          form.set('url', '');
+          await enviar(salvarServico(limpar.chave, form));
+        }}
         titulo={`Limpar o endereço de ${limpar?.titulo ?? ''}?`}
         confirmar="Limpar"
         descricao="O atalho continua aparecendo, mas desativado, até alguém cadastrar um novo endereço."

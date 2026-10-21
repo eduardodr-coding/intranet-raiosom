@@ -16,7 +16,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, TextField } from '@/components/ui/field';
-import { toast } from '@/components/ui/toast';
+import { excluirBanner, salvarBanner } from '@/lib/actions/admin';
+import { anexarImagem, useEnviar } from './usar-acao';
 import {
   AcoesLinha,
   AdminHeader,
@@ -46,6 +47,7 @@ export function BannersAdmin({
   const [edicao, setEdicao] = useState<Edicao | null>(abrirNovo ? { novo: true } : null);
   const [excluir, setExcluir] = useState<BannerAdminDTO | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
+  const enviar = useEnviar();
   const [imagem, setImagem] = useState<LogoEscolhida>({ tipo: 'manter' });
   const [agora] = useState(() => new Date());
 
@@ -63,7 +65,7 @@ export function BannersAdmin({
     setEdicao(e);
   }
 
-  function salvar(form: FormData) {
+  async function salvar(form: FormData) {
     const dia = String(form.get('expiraEm') ?? '');
     const r = makeBannerSchema().safeParse({
       titulo: form.get('titulo'),
@@ -83,10 +85,15 @@ export function BannersAdmin({
       setErros(e);
       return;
     }
+    anexarImagem(form, 'imagem', imagem);
+    const res = await enviar(salvarBanner(atual?.id ?? null, form));
+    if (res.erros) {
+      setErros(res.erros);
+      return;
+    }
+    if (res.erro) return;
     setErros({});
     setEdicao(null);
-    // Fase 4: envia os campos + a imagem (multipart); a API converte e guarda no storage.
-    toast(`"${r.data.titulo}" validado. A gravação (com auditoria) entra na Fase 4.`);
   }
 
   return (
@@ -294,9 +301,9 @@ export function BannersAdmin({
       <ConfirmDialog
         open={excluir !== null}
         onClose={() => setExcluir(null)}
-        onConfirm={() =>
-          toast(`Exclusão de "${excluir?.titulo}" validada. A gravação entra na Fase 4.`)
-        }
+        onConfirm={async () => {
+          if (excluir) await enviar(excluirBanner(excluir.id));
+        }}
         titulo={`Excluir ${excluir?.titulo ?? ''}?`}
         descricao="O banner sai da home. Para tirar só por um tempo, prefira desmarcar “No ar”."
       />

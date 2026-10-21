@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { caminhoPublico, SESSAO_COOKIE } from '@/lib/sessao-cookie';
+import { caminhoPublico, DEMO_COOKIE, SESSAO_COOKIE } from '@/lib/sessao-cookie';
 
 /**
  * Política de conteúdo por requisição, com nonce: só roda script que o próprio servidor marcou.
@@ -36,13 +36,20 @@ export function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   let resposta: NextResponse;
-  if (caminhoPublico(pathname) || request.cookies.has(SESSAO_COOKIE)) {
+  if (
+    caminhoPublico(pathname) ||
+    request.cookies.has(SESSAO_COOKIE) ||
+    request.cookies.has(DEMO_COOKIE)
+  ) {
     const cabecalhos = new Headers(request.headers);
     cabecalhos.set('x-nonce', nonce);
     cabecalhos.set('Content-Security-Policy', csp);
     resposta = NextResponse.next({ request: { headers: cabecalhos } });
   } else {
-    const login = new URL('/login', request.url);
+    // clone() mantém o basePath (/intranet) que o Next acrescenta na saída.
+    const login = request.nextUrl.clone();
+    login.pathname = '/login';
+    login.search = '';
     if (pathname !== '/') login.searchParams.set('next', pathname + search);
     resposta = NextResponse.redirect(login);
   }
@@ -52,5 +59,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Tudo, menos os arquivos estáticos do Next e da pasta public.
-  matcher: ['/((?!_next/static|_next/image|brand/|favicon.ico).*)'],
+  matcher: ['/((?!_next/|brand/|favicon.ico).*)'],
 };

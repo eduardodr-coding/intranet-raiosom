@@ -9,6 +9,7 @@ import {
   getPublicConfig,
   getSobreavisoVigente,
 } from '@/lib/data';
+import { muralAtivo } from '@/lib/flags';
 import { getSession } from '@/lib/session';
 
 export default async function Inicio({
@@ -30,6 +31,7 @@ export default async function Inicio({
 
   return (
     <MuralHome
+      mural={muralAtivo()}
       user={user}
       posts={posts}
       categoria={categoria}

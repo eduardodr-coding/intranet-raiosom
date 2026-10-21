@@ -12,6 +12,7 @@ import {
   type EventoDTO,
   type ExternalLinkDTO,
   LIMITS,
+  type MedicoAdminDTO,
   type MedicoDTO,
   type MessageDTO,
   normalizarBusca,
@@ -33,6 +34,7 @@ import { cache } from 'react';
 import { isDemo } from '../demo';
 import { getSession } from '../session';
 import { DemoSource } from './demo-source';
+import { RealSource } from './real-source';
 
 /*
  * Camada de dados do front. As páginas só conversam com estas funções.
@@ -50,7 +52,10 @@ const exigirSessao = cache(async (): Promise<void> => {
   if (!(await getSession())) redirect('/login');
 });
 
-const fonte = cache((): DemoSource | null => (isDemo() ? new DemoSource() : null));
+/** Demonstração (desenvolvimento) ou banco de dados. Os dois têm os mesmos métodos e DTOs. */
+const fonte = cache((): DemoSource | RealSource =>
+  isDemo() ? new DemoSource() : new RealSource(),
+);
 
 const contem = (texto: string | null | undefined, termo: string) =>
   !!texto && normalizarBusca(texto).includes(termo);
@@ -69,19 +74,17 @@ export async function getPublicConfig(): Promise<PublicConfigDTO> {
  * só, não a lista de ramais.
  */
 export async function getRamalTiPublico(): Promise<string | undefined> {
-  return fonte()
-    ?.ramais()
-    .find((r) => r.setor === 'Tecnologia da Informação')?.numero;
+  return (await fonte().ramais()).find((r) => r.setor === 'Tecnologia da Informação')?.numero;
 }
 
 export async function getExternalLinks(): Promise<ExternalLinkDTO[]> {
   await exigirSessao();
-  return fonte()?.externalLinks() ?? [];
+  return (await fonte().externalLinks()) ?? [];
 }
 
 export async function getBanners(): Promise<BannerDTO[]> {
   await exigirSessao();
-  return fonte()?.banners() ?? [];
+  return (await fonte().banners()) ?? [];
 }
 
 export async function getFeed(opts: {
@@ -89,18 +92,18 @@ export async function getFeed(opts: {
   viewerUsername: string | null;
 }): Promise<PostDTO[]> {
   await exigirSessao();
-  const posts = fonte()?.posts(opts.viewerUsername) ?? [];
+  const posts = (await fonte().posts(opts.viewerUsername)) ?? [];
   return opts.categoria ? posts.filter((p) => p.categoria === opts.categoria) : posts;
 }
 
 export async function getSobreavisoVigente(): Promise<SobreavisoDTO[]> {
   await exigirSessao();
-  return fonte()?.sobreavisoVigente() ?? [];
+  return (await fonte().sobreavisoVigente()) ?? [];
 }
 
 export async function getCelulares(opts: { destaque?: boolean } = {}): Promise<CelularDTO[]> {
   await exigirSessao();
-  const todos = fonte()?.celulares() ?? [];
+  const todos = (await fonte().celulares()) ?? [];
   return opts.destaque ? todos.filter((c) => c.destaque) : todos;
 }
 
@@ -108,7 +111,7 @@ export async function getRamais(
   opts: { destaque?: boolean; unidade?: Unidade; q?: string } = {},
 ): Promise<RamalDTO[]> {
   await exigirSessao();
-  const lista = (fonte()?.ramais() ?? []).filter(
+  const lista = ((await fonte().ramais()) ?? []).filter(
     (r) =>
       (!opts.destaque || r.destaque) &&
       (!opts.unidade || r.unidade === opts.unidade) &&
@@ -120,7 +123,7 @@ export async function getRamais(
 
 export async function getEventos(): Promise<EventoDTO[]> {
   await exigirSessao();
-  return (fonte()?.eventos() ?? []).slice(0, 3);
+  return ((await fonte().eventos()) ?? []).slice(0, 3);
 }
 
 export async function getConvenios(
@@ -128,7 +131,7 @@ export async function getConvenios(
 ): Promise<ConvenioDTO[]> {
   await exigirSessao();
   const termo = normalizarBusca(opts.q ?? '');
-  return (fonte()?.convenios() ?? []).filter(
+  return ((await fonte().convenios()) ?? []).filter(
     (c) =>
       (!opts.status || c.status === opts.status) &&
       (!termo || contem(c.nome, termo) || contem(c.examesCobertos, termo)),
@@ -141,28 +144,36 @@ export async function getMedicos(
   await exigirSessao();
   const termo = normalizarBusca(opts.q ?? '');
   const esp = opts.especialidade ? normalizarBusca(opts.especialidade) : '';
-  return (fonte()?.medicos() ?? []).filter(
+  return ((await fonte().medicos()) ?? []).filter(
     (m) =>
       (!esp || normalizarBusca(m.especialidade).startsWith(esp)) &&
       (!termo || contem(m.nome, termo) || contem(m.especialidade, termo)),
   );
 }
 
+/** Painel: todos os médicos, inclusive os ocultos da página Corpo Clínico. */
+export async function getMedicosAdmin(): Promise<MedicoAdminDTO[]> {
+  await exigirSessao();
+  if (isDemo())
+    return ((await new DemoSource().medicos()) as MedicoDTO[]).map((m) => ({ ...m, ativo: true }));
+  return new RealSource().medicosAdmin();
+}
+
 /** Filtros de especialidade exibidos como chips (derivados do cadastro). */
 export async function getEspecialidades(): Promise<string[]> {
   await exigirSessao();
-  const nomes = (fonte()?.medicos() ?? []).map((m) => m.especialidade.split(' ')[0]!);
+  const nomes = ((await fonte().medicos()) ?? []).map((m) => m.especialidade.split(' ')[0]!);
   return [...new Set(nomes)].sort((a, b) => a.localeCompare(b));
 }
 
 export async function getSetores(): Promise<SetorDTO[]> {
   await exigirSessao();
-  return fonte()?.setores() ?? [];
+  return (await fonte().setores()) ?? [];
 }
 
 export async function getUsuariosAdmin(): Promise<UserAdminDTO[]> {
   await exigirSessao();
-  return fonte()?.usuariosAdmin() ?? [];
+  return (await fonte().usuariosAdmin()) ?? [];
 }
 
 // ---------- Painel (Fase 3: as mesmas assinaturas passam a chamar a API) ----------
@@ -170,19 +181,19 @@ export async function getUsuariosAdmin(): Promise<UserAdminDTO[]> {
 /** Escala de sobreaviso completa, em ordem cronológica. */
 export async function getSobreavisos(): Promise<SobreavisoDTO[]> {
   await exigirSessao();
-  return fonte()?.sobreavisos() ?? [];
+  return (await fonte().sobreavisos()) ?? [];
 }
 
 /** Todos os eventos cadastrados (a home mostra só os 3 próximos). */
 export async function getEventosAdmin(): Promise<EventoDTO[]> {
   await exigirSessao();
-  return fonte()?.eventos() ?? [];
+  return (await fonte().eventos()) ?? [];
 }
 
 /** Banners do painel: inclui os expirados. */
 export async function getBannersAdmin(): Promise<BannerAdminDTO[]> {
   await exigirSessao();
-  return fonte()?.bannersAdmin() ?? [];
+  return (await fonte().bannersAdmin()) ?? [];
 }
 
 /**
@@ -191,7 +202,8 @@ export async function getBannersAdmin(): Promise<BannerAdminDTO[]> {
  */
 export async function getAuditoria(filtros: AuditQuery): Promise<AuditLogDTO[]> {
   await exigirSessao();
-  return (fonte()?.auditoriaExemplo() ?? []).filter((l) => {
+  if (!isDemo()) return new RealSource().auditoria(filtros);
+  return (new DemoSource().auditoriaExemplo() ?? []).filter((l) => {
     const dia = ymdInTz(l.createdAt);
     return (
       (!filtros.actorId || l.ator?.id === filtros.actorId) &&
@@ -205,12 +217,12 @@ export async function getAuditoria(filtros: AuditQuery): Promise<AuditLogDTO[]> 
 /** Lista de pessoas: só exposta dentro do chat (decisão: Funcionário vê usuários apenas no chat). */
 export async function getPessoasDoChat(): Promise<PessoaDTO[]> {
   await exigirSessao();
-  return fonte()?.pessoas() ?? [];
+  return (await fonte().pessoas()) ?? [];
 }
 
 export async function getConversas(username: string): Promise<ConversationSummaryDTO[]> {
   await exigirSessao();
-  return fonte()?.conversas(username) ?? [];
+  return (await fonte().conversas(username)) ?? [];
 }
 
 export async function getConversa(
@@ -222,7 +234,7 @@ export async function getConversa(
   membros: PessoaDTO[];
 } | null> {
   await exigirSessao();
-  return fonte()?.conversa(username, conversaId) ?? null;
+  return (await fonte().conversa(username, conversaId)) ?? null;
 }
 
 /** Busca global. Não inclui usuários: a lista de pessoas só aparece no chat. */

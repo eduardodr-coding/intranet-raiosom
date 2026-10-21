@@ -24,6 +24,8 @@ export function AdminHeader({
 
 /** Aviso fixo enquanto o painel roda sem API: nada é gravado. */
 export function AvisoDemo({ fase }: { fase: number }) {
+  // Só no modo demonstração: com o banco de verdade nada aqui é fictício.
+  if (process.env.NEXT_PUBLIC_INTRANET_DEMO !== '1') return null;
   return (
     <p
       className="flex items-start gap-2.5 rounded-control border border-warning/50 bg-warning-soft px-3.5 py-2.5 text-[13px] leading-5 text-warning-ink"

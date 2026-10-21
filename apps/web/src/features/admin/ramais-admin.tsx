@@ -15,7 +15,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, TextField } from '@/components/ui/field';
-import { toast } from '@/components/ui/toast';
+import { excluirRamal, salvarRamal } from '@/lib/actions/admin';
+import { useEnviar } from './usar-acao';
 import {
   AcoesLinha,
   AdminHeader,
@@ -45,12 +46,13 @@ export function RamaisAdmin({
   const [edicao, setEdicao] = useState<Edicao | null>(abrirNovo ? { novo: true } : null);
   const [excluir, setExcluir] = useState<RamalDTO | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
+  const enviar = useEnviar();
 
   const grupos = agruparRamaisPorLocal(ramais.filter((r) => ramalCasaBusca(r, busca)));
   const locais = [...new Set(ramais.map((r) => r.local).filter((l): l is string => !!l))];
   const atual = edicao && !edicao.novo ? edicao.r : null;
 
-  function salvar(form: FormData) {
+  async function salvar(form: FormData) {
     const r = ramalSchema.safeParse({
       descricao: form.get('descricao'),
       numero: form.get('numero'),
@@ -72,9 +74,14 @@ export function RamaisAdmin({
       });
       return;
     }
+    const res = await enviar(salvarRamal(atual?.id ?? null, form));
+    if (res.erros) {
+      setErros(res.erros);
+      return;
+    }
+    if (res.erro) return;
     setErros({});
     setEdicao(null);
-    toast(`Ramal ${r.data.numero} validado. A gravação (com auditoria) entra na Fase 3.`);
   }
 
   return (
@@ -270,9 +277,9 @@ export function RamaisAdmin({
       <ConfirmDialog
         open={excluir !== null}
         onClose={() => setExcluir(null)}
-        onConfirm={() =>
-          toast(`Exclusão do ramal ${excluir?.numero} validada. A gravação entra na Fase 3.`)
-        }
+        onConfirm={async () => {
+          if (excluir) await enviar(excluirRamal(excluir.id));
+        }}
         titulo={`Excluir o ramal ${excluir?.numero ?? ''}?`}
         descricao={`“${excluir?.descricao ?? ''}” some da página Ramais para todos.`}
       />

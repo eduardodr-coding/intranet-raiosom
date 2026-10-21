@@ -16,6 +16,7 @@ const TOM_ACAO: Partial<Record<AuditLogDTO['acao'], Tone>> = {
   EXCLUIR: 'danger',
   DESLIGAR: 'danger',
   FALHA_LOGIN: 'danger',
+  BLOQUEIO_LOGIN: 'danger',
   TROCAR_PERFIL: 'warning',
   RESETAR_SENHA: 'warning',
   CRIAR: 'success',

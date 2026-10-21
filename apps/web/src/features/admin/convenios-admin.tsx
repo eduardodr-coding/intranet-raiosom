@@ -12,7 +12,8 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { toast } from '@/components/ui/toast';
+import { excluirConvenio, salvarConvenio } from '@/lib/actions/admin';
+import { anexarImagem, useEnviar } from './usar-acao';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, inputClasses, TextField } from '@/components/ui/field';
 import { ConvenioLogo } from '../directory/convenio-logo';
@@ -43,13 +44,14 @@ export function ConveniosAdmin({
   const [edicao, setEdicao] = useState<Edicao | null>(abrirNovo ? { novo: true } : null);
   const [excluir, setExcluir] = useState<ConvenioDTO | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
+  const enviar = useEnviar();
   const [logo, setLogo] = useState<LogoEscolhida>({ tipo: 'manter' });
 
   const termo = normalizarBusca(busca);
   const lista = convenios.filter((c) => !termo || normalizarBusca(c.nome).includes(termo));
   const atual = edicao && !edicao.novo ? edicao.c : null;
 
-  function salvar(form: FormData) {
+  async function salvar(form: FormData) {
     const r = convenioSchema.safeParse(Object.fromEntries(form.entries()));
     if (!r.success) {
       const e: Record<string, string> = {};
@@ -57,12 +59,15 @@ export function ConveniosAdmin({
       setErros(e);
       return;
     }
+    anexarImagem(form, 'logo', logo);
+    const res = await enviar(salvarConvenio(atual?.id ?? null, form));
+    if (res.erros) {
+      setErros(res.erros);
+      return;
+    }
+    if (res.erro) return;
     setErros({});
     setEdicao(null);
-    // Fase 3: envia os campos + a logo (multipart) para a API, que guarda a imagem no storage.
-    const sobreLogo =
-      logo.tipo === 'nova' ? ' com logo nova' : logo.tipo === 'remover' ? ' sem logo' : '';
-    toast(`"${r.data.nome}"${sobreLogo} validado. A gravação (com auditoria) entra na Fase 3.`);
   }
 
   return (
@@ -227,9 +232,9 @@ export function ConveniosAdmin({
       <ConfirmDialog
         open={excluir !== null}
         onClose={() => setExcluir(null)}
-        onConfirm={() =>
-          toast(`Exclusão de "${excluir?.nome}" validada. A gravação entra na Fase 3.`)
-        }
+        onConfirm={async () => {
+          if (excluir) await enviar(excluirConvenio(excluir.id));
+        }}
         titulo={`Excluir ${excluir?.nome ?? ''}?`}
         descricao="O convênio some da página para todos. Se ele só está suspenso, prefira mudar a situação para Suspenso."
       />

@@ -24,7 +24,14 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { copiarTexto } from '@/lib/copiar';
-import { toast } from '@/components/ui/toast';
+import {
+  criarUsuario,
+  desligarUsuario,
+  editarUsuario,
+  reativarUsuario,
+  resetarSenhaUsuario,
+} from '@/lib/actions/admin';
+import { useEnviar } from './usar-acao';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, TextField } from '@/components/ui/field';
 import { type ItemMenu } from '@/components/ui/menu';
@@ -77,6 +84,7 @@ export function UsersAdmin({
   const [pedirReset, setPedirReset] = useState<UserAdminDTO | null>(null);
   const [copiouSenha, setCopiouSenha] = useState<boolean | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
+  const enviar = useEnviar();
 
   const pode = {
     criar: can(eu.role, 'user:create'),
@@ -95,16 +103,34 @@ export function UsersAdmin({
       (!situacao || u.status === situacao),
   );
 
-  function salvar(form: FormData) {
+  async function salvar(form: FormData) {
     const bruto = Object.fromEntries(form.entries());
-    const dados = { ...bruto, email: bruto.email || null, setorId: bruto.setorId || null };
+    // No modo real a senha temporária é gerada pelo servidor; aqui só a validação de formato.
+    const dados = {
+      ...bruto,
+      email: bruto.email || null,
+      setorId: bruto.setorId || null,
+      senhaTemporaria: bruto.senhaTemporaria || senhaTemporaria(),
+    };
     if (edicao?.tipo === 'novo') {
       const r = createUserSchema.safeParse(dados);
       if (!r.success) {
         setErros(errosDe(r.error.issues));
         return;
       }
-      toast(`${r.data.nome} validado. A gravação (com registro na auditoria) entra na Fase 2.`);
+      const res = await enviar(criarUsuario(form));
+      if (res.erros) {
+        setErros(res.erros);
+        return;
+      }
+      if (res.erro) return;
+      // A senha temporária só existe agora: mostra uma vez para a TI entregar à pessoa.
+      if (res.senhaTemporaria) {
+        setReset({
+          u: { nome: res.nomeUsuario ?? r.data.nome } as UserAdminDTO,
+          senha: res.senhaTemporaria,
+        });
+      }
     } else if (edicao?.tipo === 'editar') {
       const r = updateUserSchema.safeParse(dados);
       const novoPerfil = bruto.role ? changeRoleSchema.safeParse({ role: bruto.role }) : null;
@@ -114,20 +140,22 @@ export function UsersAdmin({
         setErros(e);
         return;
       }
-      const mudouPerfil = novoPerfil?.success && novoPerfil.data.role !== edicao.u.role;
-      toast(
-        mudouPerfil
-          ? `${edicao.u.nome}: dados e perfil (${ROLE_LABEL[novoPerfil.data.role]}) validados. A gravação entra na Fase 2.`
-          : `${edicao.u.nome}: dados validados. A gravação entra na Fase 2.`,
-      );
+      const res = await enviar(editarUsuario(edicao.u.id, form));
+      if (res.erros) {
+        setErros(res.erros);
+        return;
+      }
+      if (res.erro) return;
     }
     setErros({});
     setEdicao(null);
   }
 
-  function gerarSenha(u: UserAdminDTO) {
-    const senha = senhaTemporaria();
-    // A API gera e valida a senha; aqui o formato passa pela mesma política.
+  async function gerarSenha(u: UserAdminDTO) {
+    const res = await enviar(resetarSenhaUsuario(u.id));
+    if (res.erro || res.erros) return;
+    // Real: o servidor gerou a senha. Demonstração: só validou, então gera uma de mostra.
+    const senha = res.senhaTemporaria ?? senhaTemporaria();
     if (resetPasswordSchema.safeParse({ senhaTemporaria: senha }).success) setReset({ u, senha });
   }
 
@@ -402,7 +430,7 @@ export function UsersAdmin({
                       Você não pode trocar o próprio perfil. Peça a outro administrador.
                     </p>
                   ) : null}
-                  {u ? null : (
+                  {u || process.env.NEXT_PUBLIC_INTRANET_DEMO !== '1' ? null : (
                     <TextField
                       id="u-senha"
                       name="senhaTemporaria"
@@ -411,7 +439,7 @@ export function UsersAdmin({
                       readOnly
                       autoComplete="off"
                       spellCheck={false}
-                      ajuda="Gerada pelo sistema. Entregue pessoalmente, nunca por chat ou e-mail."
+                      ajuda="Só na demonstração. No sistema real a senha é gerada pelo servidor e mostrada uma vez."
                       erro={erros.senhaTemporaria}
                     />
                   )}
@@ -425,7 +453,9 @@ export function UsersAdmin({
       <ConfirmDialog
         open={pedirReset !== null}
         onClose={() => setPedirReset(null)}
-        onConfirm={() => pedirReset && gerarSenha(pedirReset)}
+        onConfirm={async () => {
+          if (pedirReset) await gerarSenha(pedirReset);
+        }}
         titulo={`Resetar a senha de ${pedirReset?.nome ?? ''}?`}
         confirmar="Gerar senha temporária"
         tom="primary"
@@ -478,9 +508,9 @@ export function UsersAdmin({
       <ConfirmDialog
         open={desligar !== null}
         onClose={() => setDesligar(null)}
-        onConfirm={() =>
-          toast(`${desligar?.nome}: desligamento validado. A gravação entra na Fase 2.`)
-        }
+        onConfirm={async () => {
+          if (desligar) await enviar(desligarUsuario(desligar.id));
+        }}
         titulo={`Desligar ${desligar?.nome ?? ''}?`}
         confirmar="Desligar"
         descricao="A pessoa é deslogada de todos os dispositivos na hora, sai de todos os grupos do chat e não consegue mais entrar. O histórico é mantido e pode ser reativado."
@@ -489,9 +519,9 @@ export function UsersAdmin({
       <ConfirmDialog
         open={reativar !== null}
         onClose={() => setReativar(null)}
-        onConfirm={() =>
-          toast(`${reativar?.nome}: reativação validada. A gravação entra na Fase 2.`)
-        }
+        onConfirm={async () => {
+          if (reativar) await enviar(reativarUsuario(reativar.id));
+        }}
         titulo={`Reativar ${reativar?.nome ?? ''}?`}
         confirmar="Reativar"
         tom="primary"

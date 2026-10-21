@@ -13,7 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, TextField } from '@/components/ui/field';
-import { toast } from '@/components/ui/toast';
+import { excluirEvento, salvarEvento } from '@/lib/actions/admin';
+import { useEnviar } from './usar-acao';
 import {
   AcoesLinha,
   AdminHeader,
@@ -35,6 +36,7 @@ export function EventosAdmin({ eventos, abrirNovo }: { eventos: EventoDTO[]; abr
   const [edicao, setEdicao] = useState<Edicao | null>(abrirNovo ? { novo: true } : null);
   const [excluir, setExcluir] = useState<EventoDTO | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
+  const enviar = useEnviar();
   const [agora] = useState(() => Date.now());
 
   const termo = normalizarBusca(busca);
@@ -43,7 +45,7 @@ export function EventosAdmin({ eventos, abrirNovo }: { eventos: EventoDTO[]; abr
   );
   const atual = edicao && !edicao.novo ? edicao.e : null;
 
-  function salvar(form: FormData) {
+  async function salvar(form: FormData) {
     const r = eventoSchema.safeParse({
       titulo: form.get('titulo'),
       local: form.get('local'),
@@ -53,9 +55,15 @@ export function EventosAdmin({ eventos, abrirNovo }: { eventos: EventoDTO[]; abr
       setErros(errosDe(r.error.issues));
       return;
     }
+    form.set('dataHora', deDataHoraLocal(form.get('dataHora')));
+    const res = await enviar(salvarEvento(atual?.id ?? null, form));
+    if (res.erros) {
+      setErros(res.erros);
+      return;
+    }
+    if (res.erro) return;
     setErros({});
     setEdicao(null);
-    toast(`"${r.data.titulo}" validado. A gravação (com auditoria) entra na Fase 3.`);
   }
 
   return (
@@ -191,9 +199,9 @@ export function EventosAdmin({ eventos, abrirNovo }: { eventos: EventoDTO[]; abr
       <ConfirmDialog
         open={excluir !== null}
         onClose={() => setExcluir(null)}
-        onConfirm={() =>
-          toast(`Exclusão de "${excluir?.titulo}" validada. A gravação entra na Fase 3.`)
-        }
+        onConfirm={async () => {
+          if (excluir) await enviar(excluirEvento(excluir.id));
+        }}
         titulo={`Excluir ${excluir?.titulo ?? ''}?`}
         descricao="O evento some da Agenda da home."
       />

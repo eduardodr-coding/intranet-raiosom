@@ -1,5 +1,5 @@
 import { MedicosAdmin } from '@/features/admin/medicos-admin';
-import { getMedicos } from '@/lib/data';
+import { getMedicosAdmin } from '@/lib/data';
 import { requirePermission } from '@/lib/session';
 
 export const metadata = { title: 'Corpo Clínico' };
@@ -11,6 +11,6 @@ export default async function AdminCorpoClinico({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requirePermission('directory:write', '/admin/corpo-clinico');
-  const [medicos, sp] = await Promise.all([getMedicos(), searchParams]);
+  const [medicos, sp] = await Promise.all([getMedicosAdmin(), searchParams]);
   return <MedicosAdmin medicos={medicos} abrirNovo={sp.novo === '1'} />;
 }

@@ -4,7 +4,7 @@ import {
   DIA_SEMANA_LABEL,
   DIAS_SEMANA,
   formatUnidades,
-  type MedicoDTO,
+  type MedicoAdminDTO,
   medicoSchema,
   normalizarBusca,
   UNIDADE_LABEL,
@@ -14,7 +14,8 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { toast } from '@/components/ui/toast';
+import { excluirMedico, salvarMedico } from '@/lib/actions/admin';
+import { anexarImagem, useEnviar } from './usar-acao';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, TextField } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
@@ -22,17 +23,24 @@ import { WeekStrip } from '../directory/week-strip';
 import { AcoesLinha, AdminHeader, AvisoDemo, Tabela, TabelaVazia, Td, Th } from './admin-ui';
 import { type LogoEscolhida, LogoField } from './logo-field';
 
-type Edicao = { novo: true } | { novo: false; m: MedicoDTO };
+type Edicao = { novo: true } | { novo: false; m: MedicoAdminDTO };
 
 const opcao =
   'inline-flex cursor-pointer items-center gap-2 rounded-control border border-border px-3 py-2 text-[13px] font-medium text-text transition-colors hover:bg-bg has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-primary-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-ink';
 
 /** Cadastro do corpo clínico (Supervisor e Admin: directory:write). Mesmo padrão de Convênios. */
-export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abrirNovo: boolean }) {
+export function MedicosAdmin({
+  medicos,
+  abrirNovo,
+}: {
+  medicos: MedicoAdminDTO[];
+  abrirNovo: boolean;
+}) {
   const [busca, setBusca] = useState('');
   const [edicao, setEdicao] = useState<Edicao | null>(abrirNovo ? { novo: true } : null);
-  const [excluir, setExcluir] = useState<MedicoDTO | null>(null);
+  const [excluir, setExcluir] = useState<MedicoAdminDTO | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
+  const enviar = useEnviar();
   const [foto, setFoto] = useState<LogoEscolhida>({ tipo: 'manter' });
   const [nomeDigitado, setNomeDigitado] = useState('');
 
@@ -49,7 +57,7 @@ export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abr
     setEdicao(e);
   }
 
-  function salvar(form: FormData) {
+  async function salvar(form: FormData) {
     const r = medicoSchema.safeParse({
       nome: form.get('nome'),
       crm: form.get('crm'),
@@ -64,12 +72,15 @@ export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abr
       setErros(e);
       return;
     }
+    anexarImagem(form, 'foto', foto);
+    const res = await enviar(salvarMedico(atual?.id ?? null, form));
+    if (res.erros) {
+      setErros(res.erros);
+      return;
+    }
+    if (res.erro) return;
     setErros({});
     setEdicao(null);
-    // Fase 3: envia os campos + a foto (multipart) para a API, que guarda a imagem no storage.
-    const sobreFoto =
-      foto.tipo === 'nova' ? ' com foto nova' : foto.tipo === 'remover' ? ' sem foto' : '';
-    toast(`"${r.data.nome}"${sobreFoto} validado. A gravação (com auditoria) entra na Fase 3.`);
   }
 
   return (
@@ -261,7 +272,7 @@ export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abr
               <input
                 type="checkbox"
                 name="ativo"
-                defaultChecked
+                defaultChecked={atual?.ativo ?? true}
                 className="size-4 accent-primary"
               />
               Aparece na página Corpo Clínico
@@ -273,9 +284,9 @@ export function MedicosAdmin({ medicos, abrirNovo }: { medicos: MedicoDTO[]; abr
       <ConfirmDialog
         open={excluir !== null}
         onClose={() => setExcluir(null)}
-        onConfirm={() =>
-          toast(`Exclusão de "${excluir?.nome}" validada. A gravação entra na Fase 3.`)
-        }
+        onConfirm={async () => {
+          if (excluir) await enviar(excluirMedico(excluir.id));
+        }}
         titulo={`Excluir ${excluir?.nome ?? ''}?`}
         descricao="O médico some da página Corpo Clínico. Se ele só está afastado, prefira desmarcar “Aparece na página”."
       />
