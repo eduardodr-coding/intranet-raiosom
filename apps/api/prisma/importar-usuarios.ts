@@ -1,6 +1,7 @@
 /**
  * Cria as contas da equipe a partir de uma planilha CSV e gera um arquivo com as senhas
- * temporárias para a TI entregar a cada pessoa.
+ * temporárias para a TI entregar a cada pessoa. (O painel Administração > Usuários > Importar
+ * planilha faz o mesmo com arquivos .xlsx; as regras são as mesmas, vêm de @intranet/shared.)
  *
  *   pnpm usuarios:importar planilha.csv --simular          (só confere, não grava nada)
  *   pnpm usuarios:importar planilha.csv                    (cria as contas)
@@ -15,7 +16,7 @@
  * uma a uma e APAGUE o arquivo em seguida. Ele está no .gitignore e nunca deve ir para o git.
  */
 import { gerarSenhaTemporaria, hashSenha } from '@intranet/db';
-import { createUserSchema, normalizarBusca } from '@intranet/shared';
+import { lerCsv, normalizarBusca, planejarImportacao } from '@intranet/shared';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { criarPrisma } from './client.js';
@@ -32,137 +33,30 @@ if (!arquivo) {
   process.exit(1);
 }
 
-const PERFIS: Record<string, 'FUNCIONARIO' | 'SUPERIOR' | 'ADMIN'> = {
-  funcionario: 'FUNCIONARIO',
-  colaborador: 'FUNCIONARIO',
-  supervisor: 'SUPERIOR',
-  superior: 'SUPERIOR',
-  admin: 'ADMIN',
-  administrador: 'ADMIN',
-};
-
-/** Divide uma linha de CSV respeitando aspas. */
-function dividir(linha: string, sep: string): string[] {
-  const campos: string[] = [];
-  let atual = '';
-  let aspas = false;
-  for (let i = 0; i < linha.length; i++) {
-    const c = linha[i]!;
-    if (c === '"') {
-      if (aspas && linha[i + 1] === '"') {
-        atual += '"';
-        i++;
-      } else aspas = !aspas;
-    } else if (c === sep && !aspas) {
-      campos.push(atual.trim());
-      atual = '';
-    } else atual += c;
-  }
-  campos.push(atual.trim());
-  return campos;
-}
-
-function ler(caminho: string): Record<string, string>[] {
-  const texto = readFileSync(caminho, 'utf8').replace(new RegExp('^' + BOM), '');
-  const linhas = texto.split(/\r?\n/).filter((l) => l.trim() !== '');
-  const cab = linhas[0] ?? '';
-  const sep = (cab.match(/;/g)?.length ?? 0) >= (cab.match(/,/g)?.length ?? 0) ? ';' : ',';
-  const nomes = dividir(cab, sep).map((c) => normalizarBusca(c).replace(/\s+/g, ''));
-  const apelido: Record<string, string> = {
-    username: 'usuario',
-    login: 'usuario',
-    role: 'perfil',
-    email: 'email',
-  };
-  return linhas.slice(1).map((l) => {
-    const valores = dividir(l, sep);
-    const reg: Record<string, string> = {};
-    nomes.forEach((n, i) => (reg[apelido[n] ?? n] = valores[i] ?? ''));
-    return reg;
-  });
-}
-
-/** "Maria da Silva Souza" -> "maria.souza" (sem acento, minúsculas). */
-function usuarioDoNome(nome: string): string {
-  const partes = normalizarBusca(nome)
-    .replace(/[^a-z0-9 ]/g, '')
-    .split(/\s+/)
-    .filter((p) => p && !['da', 'de', 'do', 'das', 'dos', 'e'].includes(p));
-  if (partes.length === 0) return '';
-  return partes.length === 1 ? partes[0]! : `${partes[0]}.${partes[partes.length - 1]}`;
-}
-
 const prisma = criarPrisma();
 try {
-  const linhas = ler(arquivo);
+  const linhas = lerCsv(readFileSync(arquivo, 'utf8'));
   const setores = await prisma.setor.findMany();
   const porNome = new Map(setores.map((s) => [normalizarBusca(s.nome), s]));
   const existentes = new Set(
     (await prisma.user.findMany({ select: { username: true } })).map((u) => u.username),
   );
-  const usados = new Set(existentes);
-
-  const criar: {
-    nome: string;
-    username: string;
-    role: 'FUNCIONARIO' | 'SUPERIOR' | 'ADMIN';
-    setor: string;
-    cargo: string;
-    email: string;
-  }[] = [];
-  const problemas: string[] = [];
-  const pulados: string[] = [];
-  const setoresNovos = new Set<string>();
-
-  linhas.forEach((l, i) => {
-    const n = i + 2; // linha na planilha (cabeçalho = 1)
-    const nome = (l.nome ?? '').trim();
-    if (!nome) return problemas.push(`linha ${n}: sem nome`);
-    let username =
-      normalizarBusca(l.usuario ?? '').replace(/[^a-z0-9._-]/g, '') || usuarioDoNome(nome);
-    if (!username) return problemas.push(`linha ${n} (${nome}): não consegui montar o usuário`);
-    if (existentes.has(username)) return pulados.push(`${username} (${nome}) já existe`);
-    const base = username;
-    for (let k = 2; usados.has(username); k++) username = `${base}${k}`;
-    usados.add(username);
-    const perfilTxt = normalizarBusca(l.perfil ?? '') || 'funcionario';
-    const role = PERFIS[perfilTxt];
-    if (!role)
-      return problemas.push(
-        `linha ${n} (${nome}): perfil "${l.perfil}" desconhecido (use funcionario, supervisor ou admin)`,
-      );
-    const setor = (l.setor ?? '').trim();
-    if (setor && !porNome.has(normalizarBusca(setor))) {
-      if (criarSetores) setoresNovos.add(setor);
-      else
-        return problemas.push(
-          `linha ${n} (${nome}): o setor "${setor}" não existe (use --criar-setores ou corrija o nome)`,
-        );
-    }
-    const email = (l.email ?? '').trim();
-    const teste = createUserSchema.safeParse({
-      nome,
-      username,
-      email: email || null,
-      role,
-      cargo: l.cargo ?? '',
-      senhaTemporaria: 'validacao-0000',
-    });
-    if (!teste.success) {
-      return problemas.push(
-        `linha ${n} (${nome}): ${teste.error.issues.map((x) => x.message).join('; ')}`,
-      );
-    }
-    criar.push({ nome, username, role, setor, cargo: (l.cargo ?? '').trim(), email });
+  const plano = planejarImportacao(linhas, {
+    usernamesExistentes: existentes,
+    setores: setores.map((s) => s.nome),
+    criarSetores,
   });
+  const { criar, setoresNovos } = plano;
 
   console.log(
-    `Planilha: ${linhas.length} linha(s) · ${criar.length} para criar · ${pulados.length} já existem · ${problemas.length} com problema`,
+    `Planilha: ${linhas.length} linha(s) · ${criar.length} para criar · ${plano.pulados.length} já existem · ${plano.problemas.length} com problema`,
   );
-  for (const p of problemas) console.log('  ✗ ' + p);
-  for (const p of pulados.slice(0, 20)) console.log('  = ' + p);
-  if (setoresNovos.size) console.log('  + setores a criar: ' + [...setoresNovos].join(', '));
-  if (problemas.length > 0) {
+  for (const p of plano.problemas) {
+    console.log(`  ✗ linha ${p.linha}${p.nome ? ` (${p.nome})` : ''}: ${p.mensagem}`);
+  }
+  for (const p of plano.pulados.slice(0, 20)) console.log(`  = ${p.username} (${p.nome}) já existe`);
+  if (setoresNovos.length) console.log('  + setores a criar: ' + setoresNovos.join(', '));
+  if (plano.problemas.length > 0) {
     console.error('\nCorrija a planilha e rode de novo. Nada foi gravado.');
     process.exit(1);
   }

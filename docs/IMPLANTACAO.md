@@ -64,6 +64,8 @@ pnpm seed:ramais
 
 ## Criando as contas da equipe
 
+**Pelo painel (mais fácil):** entre como administrador, vá em **Administração > Usuários > Importar planilha**, escolha o arquivo **.xlsx** (Excel) ou **.csv**, clique em **Conferir planilha** e, se estiver tudo certo, em **Criar contas**. O navegador baixa o arquivo com as senhas temporárias (elas não aparecem de novo). Cada pessoa é **obrigada a trocar a senha no primeiro acesso**. Limite: 2 MB e 500 linhas por vez. A alternativa por terminal está abaixo.
+
 Cada pessoa precisa de uma conta. Monte uma planilha CSV (modelo em `docs/exemplo-usuarios.csv`) com as
 colunas **nome, usuario, perfil, setor, cargo, email**. Só o nome é obrigatório: sem `usuario` ele vira
 `primeiro.ultimo` (ex.: Maria da Conceição Souza → `maria.souza`). O `perfil` é `funcionario`

@@ -18,11 +18,11 @@ import {
   USER_STATUS,
   type UserStatus,
 } from '@intranet/shared';
-import { KeyRound, Plus, UserCheck } from 'lucide-react';
+import { FileSpreadsheet, KeyRound, Plus, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { copiarTexto } from '@/lib/copiar';
 import {
   criarUsuario,
@@ -166,9 +166,14 @@ export function UsersAdmin({
         descricao="Só administradores criam, desligam e alteram perfis."
         acao={
           pode.criar ? (
-            <Button onClick={() => setEdicao({ tipo: 'novo', senha: senhaTemporaria() })}>
-              <Plus size={16} aria-hidden /> Novo usuário
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href="/admin/usuarios/importar" variant="outline">
+                <FileSpreadsheet size={16} aria-hidden /> Importar planilha
+              </ButtonLink>
+              <Button onClick={() => setEdicao({ tipo: 'novo', senha: senhaTemporaria() })}>
+                <Plus size={16} aria-hidden /> Novo usuário
+              </Button>
+            </div>
           ) : null
         }
       />

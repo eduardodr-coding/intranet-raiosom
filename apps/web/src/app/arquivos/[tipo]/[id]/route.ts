@@ -35,7 +35,8 @@ export async function GET(
   _req: Request,
   { params }: { params: Promise<{ tipo: string; id: string }> },
 ) {
-  if (!(await getSession())) return new Response(null, { status: 401 });
+  const sessao = await getSession();
+  if (!sessao || sessao.mustChangePassword) return new Response(null, { status: 401 });
   const { tipo, id } = await params;
   if (!(TIPOS_DE_ARQUIVO as readonly string[]).includes(tipo) || !UUID.test(id)) {
     return new Response(null, { status: 404 });

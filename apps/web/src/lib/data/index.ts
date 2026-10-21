@@ -49,7 +49,9 @@ import { RealSource } from './real-source';
  * vira o mesmo redirect.
  */
 const exigirSessao = cache(async (): Promise<void> => {
-  if (!(await getSession())) redirect('/login');
+  const user = await getSession();
+  if (!user) redirect('/login');
+  if (user.mustChangePassword) redirect('/trocar-senha');
 });
 
 /** Demonstração (desenvolvimento) ou banco de dados. Os dois têm os mesmos métodos e DTOs. */
