@@ -176,7 +176,7 @@ function pg_array(?string $v): array
 // HTTP
 // ---------------------------------------------------------------------------------------------
 
-function json(mixed $dados, int $status = 200): never
+function json(mixed $dados, int $status = 200)
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
@@ -185,18 +185,18 @@ function json(mixed $dados, int $status = 200): never
     exit;
 }
 
-function erro_servidor(string $log): never
+function erro_servidor(string $log)
 {
     error_log('[intranet] ' . $log);
     json(['erro' => 'Não foi possível concluir. Tente de novo; se continuar, avise a TI.'], 500);
 }
 
-function nao_autenticado(): never
+function nao_autenticado()
 {
     json(['erro' => 'Sua sessão terminou. Entre de novo.'], 401);
 }
 
-function negado(): never
+function negado()
 {
     json(['erro' => 'Seu perfil não permite esta ação.'], 403);
 }

@@ -101,7 +101,7 @@ function trocar_imagem(string $tipo, string $campo): array
 }
 
 /** Serve um arquivo (só para quem está logado). */
-function servir_arquivo(): never
+function servir_arquivo()
 {
     $s = sessao_valida();
     if (!$s || $s['user']['must_change_password']) {

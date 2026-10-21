@@ -131,6 +131,8 @@ const negarTudo = `# Nada aqui é acessível pelo navegador: só o api/index.php
 `;
 writeFileSync(join(SITE, 'api', '_lib', '.htaccess'), negarTudo);
 writeFileSync(join(DADOS, '.htaccess'), negarTudo);
+// Pasta vazia não vai no zip: este arquivo faz a pasta das fotos existir (e as protege também).
+writeFileSync(join(DADOS, 'arquivos', '.htaccess'), negarTudo);
 
 writeFileSync(
   join(SITE, '.htaccess'),

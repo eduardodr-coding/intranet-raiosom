@@ -55,7 +55,7 @@ function perfil_padrao(string $setor, string $cargo): string
     return preg_match('/(supervisor|gestor|coordenador)/', normalizar($cargo)) ? 'SUPERIOR' : 'FUNCIONARIO';
 }
 
-function acao_importar(): never
+function acao_importar()
 {
     $user = exigir('user:create');
     $linhas = corpo_json()['linhas'] ?? null;

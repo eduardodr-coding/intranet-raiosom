@@ -37,7 +37,7 @@ function c(): array
 // Convênios
 // ---------------------------------------------------------------------------------------------
 
-function salvar_convenio(): never
+function salvar_convenio()
 {
     $user = exigir('directory:write');
     $id = id_param();
@@ -91,7 +91,7 @@ function salvar_convenio(): never
     json(['ok' => "Convênio \"$nome\" salvo."]);
 }
 
-function excluir_convenio(): never
+function excluir_convenio()
 {
     $user = exigir('directory:write');
     $id = exigir_id();
@@ -106,7 +106,7 @@ function excluir_convenio(): never
 // Médicos
 // ---------------------------------------------------------------------------------------------
 
-function salvar_medico(): never
+function salvar_medico()
 {
     $user = exigir('directory:write');
     $id = id_param();
@@ -153,7 +153,7 @@ function salvar_medico(): never
     json(['ok' => "Médico \"$nome\" salvo."]);
 }
 
-function excluir_medico(): never
+function excluir_medico()
 {
     $user = exigir('directory:write');
     $id = exigir_id();
@@ -168,7 +168,7 @@ function excluir_medico(): never
 // Ramais
 // ---------------------------------------------------------------------------------------------
 
-function salvar_ramal(): never
+function salvar_ramal()
 {
     $user = exigir('directory:write');
     $id = id_param();
@@ -220,7 +220,7 @@ function salvar_ramal(): never
     json(['ok' => "Ramal $numero salvo."]);
 }
 
-function excluir_ramal(): never
+function excluir_ramal()
 {
     $user = exigir('directory:write');
     $id = exigir_id();
@@ -234,7 +234,7 @@ function excluir_ramal(): never
 // Celulares internos
 // ---------------------------------------------------------------------------------------------
 
-function salvar_celular(): never
+function salvar_celular()
 {
     $user = exigir('directory:write');
     $id = id_param();
@@ -269,7 +269,7 @@ function salvar_celular(): never
     json(['ok' => "Celular \"$descricao\" salvo."]);
 }
 
-function excluir_celular(): never
+function excluir_celular()
 {
     $user = exigir('directory:write');
     $id = exigir_id();
@@ -283,7 +283,7 @@ function excluir_celular(): never
 // Sobreaviso
 // ---------------------------------------------------------------------------------------------
 
-function salvar_sobreaviso(): never
+function salvar_sobreaviso()
 {
     $user = exigir('directory:write');
     $id = id_param();
@@ -339,7 +339,7 @@ function salvar_sobreaviso(): never
     json(['ok' => "Sobreaviso de {$pessoa['nome']} salvo."]);
 }
 
-function excluir_sobreaviso(): never
+function excluir_sobreaviso()
 {
     $user = exigir('directory:write');
     $id = exigir_id();
@@ -358,7 +358,7 @@ function excluir_sobreaviso(): never
 // Serviços (endereços dos sistemas): só Admin
 // ---------------------------------------------------------------------------------------------
 
-function salvar_servico(): never
+function salvar_servico()
 {
     $user = exigir('links:write');
     $chave = param('chave') ?? '';
@@ -385,7 +385,7 @@ function salvar_servico(): never
 // Eventos
 // ---------------------------------------------------------------------------------------------
 
-function salvar_evento(): never
+function salvar_evento()
 {
     $user = exigir('directory:write');
     $id = id_param();
@@ -414,7 +414,7 @@ function salvar_evento(): never
     json(['ok' => "Evento \"$titulo\" salvo."]);
 }
 
-function excluir_evento(): never
+function excluir_evento()
 {
     $user = exigir('directory:write');
     $id = exigir_id();
@@ -428,7 +428,7 @@ function excluir_evento(): never
 // Banners
 // ---------------------------------------------------------------------------------------------
 
-function salvar_banner(): never
+function salvar_banner()
 {
     $user = exigir('banner:write');
     $id = id_param();
@@ -497,7 +497,7 @@ function salvar_banner(): never
     json(['ok' => "Banner \"$titulo\" salvo."]);
 }
 
-function excluir_banner(): never
+function excluir_banner()
 {
     $user = exigir('banner:write');
     $id = exigir_id();
@@ -529,7 +529,7 @@ function validar_dados_usuario(Validador $v): array
     ];
 }
 
-function criar_usuario(): never
+function criar_usuario()
 {
     $user = exigir('user:create');
     $v = new Validador();
@@ -558,7 +558,7 @@ function criar_usuario(): never
     json(['ok' => "Usuário {$d['nome']} criado.", 'senhaTemporaria' => $senha, 'nomeUsuario' => $d['nome']]);
 }
 
-function editar_usuario(): never
+function editar_usuario()
 {
     $user = exigir('user:update');
     $id = exigir_id();
@@ -609,7 +609,7 @@ function editar_usuario(): never
     json(['ok' => "{$d['nome']} salvo."]);
 }
 
-function resetar_senha_usuario(): never
+function resetar_senha_usuario()
 {
     $user = exigir('user:password:reset');
     $id = exigir_id();
@@ -630,7 +630,7 @@ function resetar_senha_usuario(): never
     json(['ok' => "Senha de {$alvo['nome']} resetada.", 'senhaTemporaria' => $senha, 'nomeUsuario' => $alvo['nome']]);
 }
 
-function desligar_usuario(): never
+function desligar_usuario()
 {
     $user = exigir('user:disable');
     $id = exigir_id();
@@ -647,7 +647,7 @@ function desligar_usuario(): never
     json(['ok' => "{$alvo['nome']} desligado. As sessões dele foram encerradas."]);
 }
 
-function reativar_usuario(): never
+function reativar_usuario()
 {
     $user = exigir('user:disable');
     $id = exigir_id();

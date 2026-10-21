@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 const MSG_INVALIDO = 'Usuário ou senha inválidos.';
 
-function acao_login(): never
+function acao_login()
 {
     $username = mb_strtolower(trim((string) campo('username')));
     $senha = (string) campo('password');
@@ -36,7 +36,7 @@ function acao_login(): never
     json(['ok' => true, 'trocarSenha' => (bool) $u['must_change_password']]);
 }
 
-function acao_sair(): never
+function acao_sair()
 {
     $s = sessao_valida();
     fechar_sessao_atual();
@@ -46,7 +46,7 @@ function acao_sair(): never
     json(['ok' => true]);
 }
 
-function acao_trocar_senha(): never
+function acao_trocar_senha()
 {
     // Única ação permitida a quem ainda está com a senha temporária.
     $s = sessao_valida();
@@ -89,7 +89,7 @@ function acao_trocar_senha(): never
 }
 
 /** Foto de perfil (cada um troca a própria). */
-function acao_foto(bool $remover): never
+function acao_foto(bool $remover)
 {
     $u = exigir('profile:update:own');
     $antes = $u['avatar_key'];
