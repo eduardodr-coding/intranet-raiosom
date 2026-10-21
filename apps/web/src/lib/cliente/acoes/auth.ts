@@ -1,7 +1,21 @@
 'use client';
 
 import { caminhoInterno, changePasswordSchema, loginSchema } from '@intranet/shared';
-import { enviarAcao, irPara } from '../api';
+import { enviarAcao, ErroDaApi, irPara } from '../api';
+
+const MSG_FALHA = 'Não foi possível concluir. Tente de novo; se continuar, avise a TI.';
+
+/** Falha da API (servidor fora do ar, erro de configuração) vira aviso na tela, não tela de erro. */
+async function enviar<T extends { erro?: string }>(
+  rota: string,
+  corpo: Record<string, unknown>,
+): Promise<T> {
+  try {
+    return await enviarAcao<T>(rota, corpo);
+  } catch (e) {
+    return { erro: e instanceof ErroDaApi ? e.message : MSG_FALHA } as T;
+  }
+}
 
 /** Mesmos nomes e retornos de lib/actions/auth, para o site em páginas prontas (API em PHP). */
 export interface FormState {
@@ -28,7 +42,7 @@ export async function login(_prev: FormState, form: FormData): Promise<FormState
       usuario: String(form.get('username') ?? '').slice(0, 64),
     };
   }
-  const r = await enviarAcao<{ erro?: string; trocarSenha?: boolean }>('login', {
+  const r = await enviar<{ erro?: string; trocarSenha?: boolean }>('login', {
     username: dados.data.username,
     password: dados.data.password,
   });
@@ -55,7 +69,7 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
     confirmPassword: form.get('confirmPassword'),
   });
   if (!dados.success) return { campos: campos(dados.error.issues) };
-  const r = await enviarAcao<FormState>('trocar-senha', {
+  const r = await enviar<FormState>('trocar-senha', {
     currentPassword: dados.data.currentPassword,
     newPassword: dados.data.newPassword,
   });
