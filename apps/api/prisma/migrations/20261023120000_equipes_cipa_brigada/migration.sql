@@ -1,5 +1,5 @@
--- CIPA e Brigadistas: quem faz parte de cada equipe, com foto.
-CREATE TABLE "equipe_membros" (
+-- CIPA e Brigadistas: quem faz parte de cada equipe, com foto. (Pode rodar de novo sem efeito.)
+CREATE TABLE IF NOT EXISTS "equipe_membros" (
     "id" UUID NOT NULL,
     "equipe" VARCHAR(10) NOT NULL,
     "nome" VARCHAR(120) NOT NULL,
@@ -14,4 +14,4 @@ CREATE TABLE "equipe_membros" (
     CONSTRAINT "equipe_membros_equipe_check" CHECK ("equipe" IN ('CIPA', 'BRIGADA'))
 );
 
-CREATE INDEX "equipe_membros_equipe_nome_idx" ON "equipe_membros"("equipe", "nome");
+CREATE INDEX IF NOT EXISTS "equipe_membros_equipe_nome_idx" ON "equipe_membros"("equipe", "nome");
