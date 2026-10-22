@@ -24,6 +24,10 @@ export const ACTIONS = [
   'chat:use',
   'chat:group:create',
   'chat:group:manage',
+  // Relatório de uso do chat (quem usa, quanto e quando). Supervisor vê o próprio setor.
+  'chat:report',
+  // Ler o CONTEÚDO das conversas de uma pessoa (com motivo, registrado na auditoria): só Admin.
+  'chat:audit',
   // Conta própria
   'profile:update:own',
   // Administração
@@ -57,6 +61,7 @@ const SUPERIOR = [
   'directory:write',
   'chat:group:create',
   'chat:group:manage',
+  'chat:report',
 ] as const satisfies readonly Action[];
 
 const ADMIN = [
@@ -70,6 +75,7 @@ const ADMIN = [
   'user:password:reset',
   'user:anonymize',
   'audit:read',
+  'chat:audit',
 ] as const satisfies readonly Action[];
 
 /** Matriz role -> ações. Os perfis são cumulativos. */

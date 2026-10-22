@@ -19,3 +19,8 @@ export function useSessao(): SessionUser {
   if (!user) throw new Error('useSessao fora do layout do site');
   return user;
 }
+
+/** Como useSessao, mas devolve null fora do site de verdade (o protótipo não tem sessão aqui). */
+export function useSessaoOpcional(): SessionUser | null {
+  return useContext(Contexto);
+}

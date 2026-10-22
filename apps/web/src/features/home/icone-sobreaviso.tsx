@@ -1,5 +1,13 @@
 /** Cruz médica dentro de um anel: plantão de TI de prontidão. No traço dos ícones do lucide. */
-export function IconeSobreaviso({ size = 20, className }: { size?: number; className?: string }) {
+export function IconeSobreaviso({
+  size = 20,
+  strokeWidth = 1.8,
+  className,
+}: {
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+}) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -8,7 +16,7 @@ export function IconeSobreaviso({ size = 20, className }: { size?: number; class
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden

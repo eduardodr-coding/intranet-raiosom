@@ -13,7 +13,9 @@ import type {
   MedicoAdminDTO,
   MedicoDTO,
   PessoaDTO,
+  PostDTO,
   RamalDTO,
+  Role,
   SearchResultsDTO,
   SetorDTO,
   SobreavisoDTO,
@@ -25,6 +27,7 @@ import {
   filtrarConvenios,
   filtrarMedicos,
   filtrarRamais,
+  FONTES_VAZIAS,
   montarBusca,
 } from '../data/filtros';
 import { buscarDados } from './api';
@@ -87,16 +90,22 @@ export function getAuditoria(filtros: AuditQuery): Promise<AuditLogDTO[]> {
   });
 }
 
-export async function buscar(q: string): Promise<SearchResultsDTO> {
-  if (q.trim().length < 2) {
-    return montarBusca(q, { posts: [], convenios: [], medicos: [], ramais: [], links: [] });
-  }
-  const [convenios, lista, ramais, links] = await Promise.all([
-    buscarDados<ConvenioDTO[]>('convenios'),
-    medicos(),
-    buscarDados<RamalDTO[]>('ramais'),
-    getExternalLinks(),
-  ]);
-  // Mural ainda não está no ar: sem publicações na busca.
-  return montarBusca(q, { posts: [], convenios, medicos: lista, ramais, links });
+export async function buscar(q: string, role: Role): Promise<SearchResultsDTO> {
+  if (q.trim().length < 2) return montarBusca(q, FONTES_VAZIAS, role);
+  const [convenios, lista, ramais, links, celulares, eventos, sobreaviso, posts] =
+    await Promise.all([
+      buscarDados<ConvenioDTO[]>('convenios'),
+      medicos(),
+      buscarDados<RamalDTO[]>('ramais'),
+      getExternalLinks(),
+      getCelulares(),
+      getEventosAdmin(),
+      getSobreavisoVigente(),
+      buscarDados<PostDTO[]>('mural-busca', { q }).catch(() => [] as PostDTO[]),
+    ]);
+  return montarBusca(
+    q,
+    { posts, convenios, medicos: lista, ramais, links, celulares, eventos, sobreaviso },
+    role,
+  );
 }

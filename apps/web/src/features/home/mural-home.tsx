@@ -40,6 +40,8 @@ export interface MuralHomeProps {
   aviso?: ReactNode;
   /** Mural ligado (publicar, filtrar, listar). Desligado, mostra só um aviso de "em breve". */
   mural?: boolean;
+  /** Depois da lista (o botão "Ver mais publicações" do mural de verdade). */
+  depoisDaLista?: ReactNode;
 }
 
 /**
@@ -62,6 +64,7 @@ export function MuralHome({
   base = '/',
   aviso,
   mural = true,
+  depoisDaLista,
 }: MuralHomeProps) {
   const podePublicar = can(user?.role, 'post:create');
   const podeEditar = can(user?.role, 'post:update:any');
@@ -184,6 +187,7 @@ export function MuralHome({
               ))}
             </Timeline>
           )}
+          {depoisDaLista}
         </section>
       </div>
     </div>

@@ -277,6 +277,12 @@ export interface SearchResultsDTO {
   ramais: RamalDTO[];
   /** Sistemas externos com endereço configurado (Webmail, PACS, Portal de Treinamentos...). */
   sistemas: ExternalLinkDTO[];
+  /** Telas da intranet (Ramais e Contatos, Chat, Trocar senha...) que casam com o termo. */
+  paginas: { titulo: string; href: string; descricao: string }[];
+  celulares: CelularDTO[];
+  eventos: EventoDTO[];
+  /** Quem está de sobreaviso agora (nome, rótulo ou telefone). */
+  sobreaviso: SobreavisoDTO[];
 }
 
 export interface PublicConfigDTO {

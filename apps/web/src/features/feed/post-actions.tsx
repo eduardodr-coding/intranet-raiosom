@@ -1,13 +1,31 @@
 'use client';
 
-import { LIMITS, REACTION_LABEL, type ReactionTipo } from '@intranet/shared';
-import { Check, Heart, Link2, type LucideIcon, MessageCircle, ThumbsUp } from 'lucide-react';
+import {
+  can,
+  type CommentDTO,
+  formatRelativo,
+  LIMITS,
+  REACTION_LABEL,
+  type ReactionTipo,
+} from '@intranet/shared';
+import {
+  Check,
+  Heart,
+  Link2,
+  type LucideIcon,
+  MessageCircle,
+  ThumbsUp,
+  Trash2,
+} from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { inputClasses } from '@/components/ui/field';
+import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
+import { useMuralApi } from '@/lib/cliente/mural';
+import { useSessaoOpcional } from '@/lib/cliente/sessao';
 import { copiarLinkDoPost } from './post-link';
 
 const ICONE: Record<ReactionTipo, LucideIcon> = { CURTIR: ThumbsUp, AMEI: Heart };
@@ -33,9 +51,19 @@ function Contador({ valor, children }: { valor: number; children: ReactNode }) {
   );
 }
 
+type Contagem = Record<ReactionTipo, number>;
+
+/** Tira a reação antiga e põe a nova nas contagens (a tela responde antes do servidor). */
+function ajustar(c: Contagem, antiga: ReactionTipo | null, nova: ReactionTipo | null): Contagem {
+  const r = { ...c };
+  if (antiga) r[antiga] = Math.max(0, r[antiga] - 1);
+  if (nova) r[nova] += 1;
+  return r;
+}
+
 /**
  * Resumo social + barra de ações (Curtir, Amei, Comentar, Copiar link).
- * Hoje otimista e local; na Fase 4 chama a API e recebe as contagens em tempo real.
+ * No mural de verdade grava pela API (reações e comentários); no protótipo continua local.
  */
 export function PostActions({
   postId,
@@ -52,29 +80,93 @@ export function PostActions({
   logado: boolean;
   nomeUsuario?: string;
 }) {
-  const [minha, setMinha] = useState(minhaReacao);
+  const api = useMuralApi();
+  const eu = useSessaoOpcional();
+  const [estado, setEstado] = useState({ reacoes, minha: minhaReacao });
   const [pop, setPop] = useState<ReactionTipo | null>(null);
+  /** Número do último pedido de reação: a resposta de um pedido antigo é descartada. */
+  const pedido = useRef(0);
   const [comentando, setComentando] = useState(false);
-  const [comentarios, setComentarios] = useState<string[]>([]);
+  /** Protótipo: só o que a pessoa escreveu nesta tela. */
+  const [locais, setLocais] = useState<string[]>([]);
+  /** Mural de verdade: os comentários que vieram do servidor (null = ainda não carregados). */
+  const [lista, setLista] = useState<CommentDTO[] | null>(null);
+  const [enviandoComentario, setEnviandoComentario] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const campoId = useId();
 
-  const contagem = { ...reacoes };
-  if (minhaReacao) contagem[minhaReacao] -= 1;
-  if (minha) contagem[minha] += 1;
+  // Mural de verdade: ao abrir os comentários, busca no servidor.
+  useEffect(() => {
+    if (!api || !comentando || lista !== null) return;
+    let vivo = true;
+    api.comentarios(postId).then(
+      (c) => vivo && setLista(c),
+      () => {
+        if (vivo) toast('Não foi possível carregar os comentários.', 'erro');
+      },
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [api, comentando, lista, postId]);
+
+  const contagem = estado.reacoes;
+  const minha = estado.minha;
   const totalReacoes = contagem.CURTIR + contagem.AMEI;
-  const totalCom = totalComentarios + comentarios.length;
+  const totalCom = api && lista ? lista.length : totalComentarios + locais.length;
   const tiposComReacao = (['CURTIR', 'AMEI'] as const).filter((t) => contagem[t] > 0);
+  const podeModerar = !!eu && can(eu.role, 'comment:moderate');
 
   function reagir(tipo: ReactionTipo) {
-    setMinha((atual) => (atual === tipo ? null : tipo));
+    const anterior = estado;
+    const nova = estado.minha === tipo ? null : tipo;
+    setEstado((e) => ({ reacoes: ajustar(e.reacoes, e.minha, nova), minha: nova }));
     setPop(tipo);
+    if (!api) return;
+    const meu = ++pedido.current;
+    api.reagir(postId, nova).then(
+      (r) => {
+        if (meu === pedido.current) setEstado({ reacoes: r.reacoes, minha: r.minhaReacao });
+      },
+      () => {
+        if (meu !== pedido.current) return;
+        setEstado(anterior);
+        toast('Não foi possível registrar a reação. Tente de novo.', 'erro');
+      },
+    );
   }
 
   async function copiar() {
     if (!(await copiarLinkDoPost(postId))) return;
     setCopiado(true);
     window.setTimeout(() => setCopiado(false), 2000);
+  }
+
+  async function comentar(texto: string): Promise<boolean> {
+    if (!api) {
+      setLocais((l) => [...l, texto]);
+      return true;
+    }
+    setEnviandoComentario(true);
+    try {
+      const c = await api.comentar(postId, texto);
+      setLista((l) => [...(l ?? []), c]);
+      return true;
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Não foi possível comentar.', 'erro');
+      return false;
+    } finally {
+      setEnviandoComentario(false);
+    }
+  }
+
+  async function apagar(c: CommentDTO) {
+    try {
+      await api?.apagarComentario(c.id);
+      setLista((l) => (l ?? []).filter((x) => x.id !== c.id));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Não foi possível apagar o comentário.', 'erro');
+    }
   }
 
   const descricaoReacoes = tiposComReacao
@@ -188,9 +280,9 @@ export function PostActions({
         </button>
       </div>
 
-      {comentarios.length > 0 || comentando ? (
+      {locais.length > 0 || lista?.length || comentando ? (
         <div className="flex flex-col gap-2.5 px-4 pb-4">
-          {comentarios.map((c, i) => (
+          {locais.map((c, i) => (
             <div key={i} className="flex animate-entrar items-start gap-2">
               <Avatar nome={nomeUsuario ?? 'Você'} size={32} tone="accent" />
               <p className="min-w-0 flex-1 rounded-[10px] bg-bg px-3 py-2 text-[13.5px] leading-5 text-text">
@@ -199,17 +291,44 @@ export function PostActions({
               </p>
             </div>
           ))}
+          {api && comentando && lista === null ? (
+            <p className="text-[13px] text-muted">Carregando comentários…</p>
+          ) : null}
+          {(lista ?? []).map((c) => (
+            <div key={c.id} className="group/com flex animate-entrar items-start gap-2">
+              <Avatar nome={c.autor.nome} src={c.autor.avatarUrl} size={32} />
+              <div className="min-w-0 flex-1 rounded-[10px] bg-bg px-3 py-2 text-[13.5px] leading-5 text-text">
+                <p className="flex items-baseline gap-2">
+                  <span className="font-titulo text-[13px] font-bold">{c.autor.nome}</span>
+                  <time dateTime={c.createdAt} className="text-[11.5px] text-muted">
+                    {formatRelativo(c.createdAt)}
+                  </time>
+                  {eu && (c.autor.id === eu.id || podeModerar) ? (
+                    <button
+                      type="button"
+                      onClick={() => void apagar(c)}
+                      aria-label="Apagar comentário"
+                      title="Apagar comentário"
+                      className="ml-auto inline-flex size-6 items-center justify-center rounded-full text-muted opacity-0 group-hover/com:opacity-100 hover:bg-surface hover:text-danger-ink focus-visible:opacity-100 pointer-coarse:opacity-100"
+                    >
+                      <Trash2 size={13} aria-hidden />
+                    </button>
+                  ) : null}
+                </p>
+                <p className="break-words whitespace-pre-line">{c.conteudo}</p>
+              </div>
+            </div>
+          ))}
           {comentando ? (
             <form
               id={campoId}
               className="flex items-start gap-2"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                const dados = new FormData(e.currentTarget);
-                const texto = String(dados.get('comentario') ?? '').trim();
-                if (!texto) return;
-                setComentarios((l) => [...l, texto]);
-                e.currentTarget.reset();
+                const form = e.currentTarget;
+                const texto = String(new FormData(form).get('comentario') ?? '').trim();
+                if (!texto || enviandoComentario) return;
+                if (await comentar(texto)) form.reset();
               }}
             >
               <label htmlFor={`${campoId}-texto`} className="sr-only">
@@ -223,7 +342,12 @@ export function PostActions({
                 placeholder="Escreva um comentário"
                 className={cn(inputClasses, 'min-h-[42px] resize-y rounded-[20px] px-4 py-2.5')}
               />
-              <Button type="submit" size="sm" className="h-[42px] rounded-[20px] px-4">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={enviandoComentario}
+                className="h-[42px] rounded-[20px] px-4"
+              >
                 Enviar
               </Button>
             </form>

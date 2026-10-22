@@ -160,7 +160,7 @@ export function AppSidebar({
     return (
       <nav
         aria-label="Principal"
-        className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-3 lg:flex"
+        className="sticky top-0 z-30 hidden h-dvh w-[76px] shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-3 lg:flex"
       >
         <Link
           href="/"
@@ -204,7 +204,7 @@ export function AppSidebar({
   return (
     <nav
       aria-label="Principal"
-      className="sticky top-0 hidden h-dvh w-[256px] shrink-0 flex-col border-r border-border bg-surface lg:flex"
+      className="sticky top-0 z-30 hidden h-dvh w-[256px] shrink-0 flex-col border-r border-border bg-surface lg:flex"
     >
       <div className="flex h-[72px] shrink-0 items-center justify-center px-5">
         <Logo altura={44} />

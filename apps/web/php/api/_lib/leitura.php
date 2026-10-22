@@ -15,7 +15,10 @@ function dto_setor(array $s): array
 
 function ler_setores(): array
 {
-    return array_map('dto_setor', consultar('SELECT id, nome, sigla, unidade FROM setores ORDER BY nome'));
+    $lista = consultar('SELECT id, nome, sigla, unidade FROM setores');
+    // Ordem alfabética em português (sem depender da ordenação do banco: maiúsculas e acentos).
+    usort($lista, fn ($a, $b) => strcmp(normalizar($a['nome']), normalizar($b['nome'])));
+    return array_map('dto_setor', $lista);
 }
 
 function ler_links(): array
@@ -321,6 +324,23 @@ function rota_leitura(string $r): void
             servir_arquivo();
         case 'chat-arquivo':
             chat_servir_anexo();
+        case 'mural-feed':
+            mural_rota_feed();
+            exit;
+        case 'chat-relatorio':
+            chat_rota_relatorio();
+            exit;
+        case 'mural-busca':
+            mural_rota_busca();
+            exit;
+        case 'mural-post':
+            mural_rota_post();
+            exit;
+        case 'mural-comentarios':
+            mural_rota_comentarios();
+            exit;
+        case 'post-midia':
+            mural_servir_midia();
     }
     json(['erro' => 'Rota desconhecida.'], 404);
 }

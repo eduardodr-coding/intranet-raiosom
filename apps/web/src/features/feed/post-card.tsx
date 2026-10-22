@@ -86,7 +86,12 @@ export function PostCard({
               </span>
             </p>
           </div>
-          <PostMenu postId={post.id} podeEditar={podeEditar} podeExcluir={podeExcluir} />
+          <PostMenu
+            postId={post.id}
+            podeEditar={podeEditar}
+            podeExcluir={podeExcluir}
+            conteudo={post.conteudo}
+          />
         </header>
 
         <TextoExpansivel

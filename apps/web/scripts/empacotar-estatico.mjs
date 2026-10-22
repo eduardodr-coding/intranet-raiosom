@@ -70,6 +70,7 @@ const compartilhado = {
   diasSemana: [...shared.DIAS_SEMANA],
   linkChaves: [...shared.EXTERNAL_LINK_KEYS],
   auditAcoes: [...shared.AUDIT_ACOES],
+  postCategorias: [...shared.POST_CATEGORIAS],
   limites: { ...shared.LIMITS },
 };
 writeFileSync(

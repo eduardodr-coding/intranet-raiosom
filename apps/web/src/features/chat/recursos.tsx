@@ -13,9 +13,16 @@ export interface RecursosChat {
   respostas: boolean;
   /** Fixar conversa, silenciar e marcar como não lida (hoje só na tela). */
   ajustesDaConversa: boolean;
+  /** Avisa que a gestão acompanha o uso do chat (só onde o relatório existe). */
+  avisoDeUso: boolean;
 }
 
-const COMPLETO: RecursosChat = { reacoes: true, respostas: true, ajustesDaConversa: true };
+const COMPLETO: RecursosChat = {
+  reacoes: true,
+  respostas: true,
+  ajustesDaConversa: true,
+  avisoDeUso: false,
+};
 
 export const RecursosContext = createContext<RecursosChat>(COMPLETO);
 export const useRecursos = () => useContext(RecursosContext);
@@ -25,4 +32,5 @@ export const RECURSOS_REAIS: RecursosChat = {
   reacoes: false,
   respostas: false,
   ajustesDaConversa: false,
+  avisoDeUso: true,
 };

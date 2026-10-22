@@ -824,6 +824,12 @@ export function ConversationView({
               Mensagens e anexos com mais de {Math.round(retencaoDias / 30)} meses são apagados
               automaticamente.
             </p>
+            {recursos.avisoDeUso ? (
+              <p className="mx-auto mt-1 max-w-sm text-center text-[12px] leading-relaxed text-muted">
+                O chat é uma ferramenta de trabalho: a gestão acompanha o uso e pode consultar as
+                conversas quando necessário.
+              </p>
+            ) : null}
             {visiveis.length === 0 ? (
               <p className="mt-10 text-center text-[13.5px] text-muted">
                 {buscaAtiva

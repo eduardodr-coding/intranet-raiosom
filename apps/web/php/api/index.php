@@ -18,6 +18,8 @@ require __DIR__ . '/_lib/acoes-auth.php';
 require __DIR__ . '/_lib/acoes-admin.php';
 require __DIR__ . '/_lib/importar.php';
 require __DIR__ . '/_lib/chat.php';
+require __DIR__ . '/_lib/mural.php';
+require __DIR__ . '/_lib/relatorio-chat.php';
 
 ini_set('display_errors', '0');
 header('X-Content-Type-Options: nosniff');
@@ -38,6 +40,9 @@ if ($r === 'arquivo' && $metodo === 'GET') {
 }
 if ($r === 'chat-arquivo' && $metodo === 'GET') {
     chat_servir_anexo();
+}
+if ($r === 'post-midia' && $metodo === 'GET') {
+    mural_servir_midia();
 }
 
 // Todo o resto exige o cabeçalho X-Intranet. Um site de fora não consegue mandá-lo sem a
@@ -91,5 +96,12 @@ match ($r) {
     'chat-lido' => chat_acao_lido(),
     'chat-direta' => chat_acao_direta(),
     'chat-grupo' => chat_acao_grupo(),
+    'chat-consultar' => chat_acao_consultar(),
+    'mural-publicar' => mural_acao_publicar(),
+    'mural-editar' => mural_acao_editar(),
+    'mural-excluir' => mural_acao_excluir(),
+    'mural-reagir' => mural_acao_reagir(),
+    'mural-comentar' => mural_acao_comentar(),
+    'mural-comentario-apagar' => mural_acao_apagar_comentario(),
     default => json(['erro' => 'Ação desconhecida.'], 404),
 };

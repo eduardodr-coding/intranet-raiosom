@@ -1,8 +1,25 @@
 'use client';
 
-import { can, LIMITS } from '@intranet/shared';
+import {
+  type BannerDTO,
+  can,
+  type CelularDTO,
+  type EventoDTO,
+  type ExternalLinkDTO,
+  LIMITS,
+  type PostCategoria,
+  type PostDTO,
+  type SessionUser,
+  type SobreavisoDTO,
+} from '@intranet/shared';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { Container } from '@/components/layout/container';
+import { Button, ButtonLink } from '@/components/ui/button';
+import { toast } from '@/components/ui/toast';
+import { parseCategoria } from '@/features/feed/categoria';
+import { PostComposerForm } from '@/features/feed/post-composer-form';
+import { PostCard, Timeline } from '@/features/feed/post-card';
 import { ChangePasswordForm } from '@/features/auth/change-password-form';
 import { LoginForm } from '@/features/auth/login-form';
 import { MuralHome } from '@/features/home/mural-home';
@@ -14,10 +31,12 @@ import { parseUnidade, RamaisPagina } from '@/features/paginas/ramais';
 import { ServicosPagina } from '@/features/paginas/servicos';
 import { buscarDados, irPara, sessaoAtual } from '@/lib/cliente/api';
 import * as d from '@/lib/cliente/dados';
+import { buscarFeed, buscarPublicacao, type PaginaDoFeed } from '@/lib/cliente/mural';
 import { useSessao } from '@/lib/cliente/sessao';
 import { textoParam } from '@/lib/url';
-import { caminhoInterno, type SessionUser } from '@intranet/shared';
+import { caminhoInterno } from '@intranet/shared';
 import { ComDados } from './base';
+import { MURAL_LIGADO } from './shell';
 
 /* Telas do site (fora do painel) no modo páginas prontas: os dados vêm da API em PHP. */
 
@@ -25,6 +44,8 @@ const param = (sp: URLSearchParams, nome: string) => sp.get(nome) ?? undefined;
 
 export function InicioTela() {
   const user = useSessao();
+  const sp = useSearchParams();
+  const categoria = parseCategoria(param(sp, 'categoria'));
   return (
     <ComDados
       carregar={() =>
@@ -34,24 +55,136 @@ export function InicioTela() {
           d.getSobreavisoVigente(),
           d.getCelulares({ destaque: true }),
           d.getEventos(),
+          MURAL_LIGADO
+            ? buscarFeed(categoria)
+            : Promise.resolve<PaginaDoFeed>({ posts: [], proximo: null }),
         ])
       }
+      deps={[categoria]}
     >
-      {([banners, links, sobreaviso, celulares, eventos]) => (
-        <MuralHome
-          mural={false}
+      {([banners, links, sobreaviso, celulares, eventos, feed]) => (
+        <InicioConteudo
           user={user}
-          posts={[]}
-          categoria={undefined}
+          categoria={categoria}
+          feed={feed}
           banners={banners}
           links={links}
           sobreaviso={sobreaviso}
           celulares={celulares}
           eventos={eventos}
-          maxTtlMonths={LIMITS.POST_MAX_TTL_MONTHS}
         />
       )}
     </ComDados>
+  );
+}
+
+/** Início com o mural: a primeira página vem com a tela; "Ver mais publicações" busca as seguintes. */
+function InicioConteudo({
+  user,
+  categoria,
+  feed,
+  ...resto
+}: {
+  user: SessionUser;
+  categoria: PostCategoria | undefined;
+  feed: PaginaDoFeed;
+  banners: BannerDTO[];
+  links: ExternalLinkDTO[];
+  sobreaviso: SobreavisoDTO[];
+  celulares: CelularDTO[];
+  eventos: EventoDTO[];
+}) {
+  // As páginas seguintes ficam junto da primeira que as originou: se o mural for recarregado
+  // (publicou, excluiu, trocou o filtro), a lista volta para a primeira página.
+  const [mais, setMais] = useState<{
+    feed: PaginaDoFeed;
+    posts: PostDTO[];
+    cursor: string | null | undefined;
+  }>({ feed, posts: [], cursor: undefined });
+  if (mais.feed !== feed) setMais({ feed, posts: [], cursor: undefined });
+  const [carregando, setCarregando] = useState(false);
+  const proximo = mais.feed === feed && mais.cursor !== undefined ? mais.cursor : feed.proximo;
+  const vistos = new Set(feed.posts.map((p) => p.id));
+  const posts = [...feed.posts, ...mais.posts.filter((p) => !vistos.has(p.id))];
+
+  async function maisPublicacoes() {
+    if (!proximo || carregando) return;
+    setCarregando(true);
+    try {
+      const pagina = await buscarFeed(categoria, proximo);
+      setMais((m) => ({ feed, posts: [...m.posts, ...pagina.posts], cursor: pagina.proximo }));
+    } catch {
+      toast('Não foi possível carregar mais publicações.', 'erro');
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  return (
+    <MuralHome
+      mural={MURAL_LIGADO}
+      user={user}
+      posts={posts}
+      categoria={categoria}
+      maxTtlMonths={LIMITS.POST_MAX_TTL_MONTHS}
+      depoisDaLista={
+        proximo ? (
+          <div className="flex justify-center pt-1">
+            <Button variant="outline" onClick={() => void maisPublicacoes()} disabled={carregando}>
+              {carregando ? 'Carregando…' : 'Ver mais publicações'}
+            </Button>
+          </div>
+        ) : null
+      }
+      {...resto}
+    />
+  );
+}
+
+/** Uma publicação sozinha (o destino do "Copiar link"): /publicacoes/?id=<id>. */
+export function PublicacaoTela() {
+  const user = useSessao();
+  const id = useSearchParams().get('id') ?? '';
+  return (
+    <ComDados carregar={() => buscarPublicacao(id)} deps={[id]}>
+      {(post) => (
+        <Container className="max-w-[904px]">
+          <ButtonLink href="/#mural" variant="ghost" size="sm" className="self-start">
+            <span aria-hidden>←</span> Voltar ao mural
+          </ButtonLink>
+          <h1 className="sr-only">Publicação de {post.autor.nome}</h1>
+          <Timeline>
+            <PostCard
+              post={post}
+              logado
+              podeEditar={can(user.role, 'post:update:any')}
+              podeExcluir={can(user.role, 'post:delete:any')}
+              nomeUsuario={user.nome}
+            />
+          </Timeline>
+        </Container>
+      )}
+    </ComDados>
+  );
+}
+
+/** Criar publicação (só quem tem a permissão; o servidor confere de novo). */
+export function NovaPublicacaoTela() {
+  const user = useSessao();
+  const sp = useSearchParams();
+  const categoria = parseCategoria(param(sp, 'categoria')) ?? 'COMUNICADO';
+  const pode = can(user.role, 'post:create');
+  useEffect(() => {
+    if (!pode) irPara('/sem-permissao');
+  }, [pode]);
+  if (!pode) return null;
+  return (
+    <PostComposerForm
+      user={user}
+      categoriaInicial={categoria}
+      maxTtlMonths={LIMITS.POST_MAX_TTL_MONTHS}
+      abrirFoto={param(sp, 'foto') === '1'}
+    />
   );
 }
 
@@ -140,9 +273,10 @@ export function ServicosTela() {
 
 export function BuscaTela() {
   const sp = useSearchParams();
+  const user = useSessao();
   const q = textoParam(param(sp, 'q')) ?? '';
   return (
-    <ComDados carregar={() => d.buscar(q)} deps={[q]}>
+    <ComDados carregar={() => d.buscar(q, user.role)} deps={[q]}>
       {(r) => <BuscaPagina q={q} r={r} logado />}
     </ComDados>
   );

@@ -1,10 +1,12 @@
 import {
+  formatData,
+  formatHora,
   formatDiasAtendimento,
   formatUnidades,
   type SearchResultsDTO,
   UNIDADE_LABEL,
 } from '@intranet/shared';
-import { ArrowUpRight, Search } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronRight, Search } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Container } from '@/components/layout/container';
@@ -43,7 +45,15 @@ function Grupo({
 /** Página Busca (a mesma no modo servidor e no site em páginas prontas). */
 export function BuscaPagina({ q, r, logado }: { q: string; r: SearchResultsDTO; logado: boolean }) {
   const total =
-    r.sistemas.length + r.posts.length + r.convenios.length + r.medicos.length + r.ramais.length;
+    r.paginas.length +
+    r.sistemas.length +
+    r.posts.length +
+    r.convenios.length +
+    r.medicos.length +
+    r.ramais.length +
+    r.celulares.length +
+    r.sobreaviso.length +
+    r.eventos.length;
 
   return (
     <Container className="max-w-[920px]">
@@ -76,6 +86,69 @@ export function BuscaPagina({ q, r, logado }: { q: string; r: SearchResultsDTO; 
           <p className="-mt-1 text-[13px] font-medium text-muted tabular-nums" role="status">
             {total} {total === 1 ? 'resultado encontrado' : 'resultados encontrados'}
           </p>
+          <Grupo titulo="Páginas" total={r.paginas.length}>
+            <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-card">
+              {r.paginas.map((pg) => (
+                <li key={pg.href}>
+                  <Link
+                    href={pg.href}
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-primary-soft/40 lg:px-5"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="text-[15px] font-semibold text-text">{pg.titulo}</span>
+                      <span className="text-[13px] text-muted">{pg.descricao}</span>
+                    </span>
+                    <ChevronRight size={16} aria-hidden className="shrink-0 text-muted" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Grupo>
+          <Grupo titulo="Sobreaviso agora" total={r.sobreaviso.length}>
+            <ul className="rounded-card border border-border bg-surface px-4 py-1 shadow-card lg:px-5">
+              {r.sobreaviso.map((sv) => (
+                <li
+                  key={sv.id}
+                  className="flex items-baseline gap-2 border-b border-border/70 py-3 last:border-b-0"
+                >
+                  <span className="text-[14.5px] font-medium text-text">{sv.nome}</span>
+                  {sv.rotulo ? <span className="text-[12px] text-muted">{sv.rotulo}</span> : null}
+                  <span aria-hidden className="leader" />
+                  <CopyNumber numero={sv.telefone} className="text-[16px]" />
+                </li>
+              ))}
+            </ul>
+          </Grupo>
+          <Grupo titulo="Celulares internos" total={r.celulares.length}>
+            <ul className="rounded-card border border-border bg-surface px-4 py-1 shadow-card lg:px-5">
+              {r.celulares.map((c) => (
+                <li
+                  key={c.id}
+                  className="flex items-baseline gap-2 border-b border-border/70 py-3 last:border-b-0"
+                >
+                  <span className="text-[14.5px] font-medium text-text">{c.descricao}</span>
+                  <span aria-hidden className="leader" />
+                  <CopyNumber numero={c.numero} className="text-[16px]" />
+                </li>
+              ))}
+            </ul>
+          </Grupo>
+          <Grupo titulo="Agenda" total={r.eventos.length}>
+            <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-card">
+              {r.eventos.map((e) => (
+                <li key={e.id} className="flex items-center gap-3 px-4 py-3 lg:px-5">
+                  <CalendarDays size={18} aria-hidden className="shrink-0 text-primary-ink" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[15px] font-semibold text-text">{e.titulo}</span>
+                    <span className="text-[13px] text-muted">
+                      {formatData(e.dataHora)} às {formatHora(e.dataHora)}
+                      {e.local ? ` · ${e.local}` : ''}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Grupo>
           <Grupo titulo="Sistemas" total={r.sistemas.length}>
             <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-card">
               {r.sistemas.map((s) => {

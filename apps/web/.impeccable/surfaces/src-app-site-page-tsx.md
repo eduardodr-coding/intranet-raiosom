@@ -1,8 +1,8 @@
 ---
 version: 1
-slug: "src-app-site-page-tsx"
-primary_target: "src/app/(site)/page.tsx"
-related_targets: ["src/features/feed/post-card.tsx","src/features/feed/composer-card.tsx"]
+slug: 'src-app-site-page-tsx'
+primary_target: 'src/app/(site)/page.tsx'
+related_targets: ['src/features/feed/post-card.tsx', 'src/features/feed/composer-card.tsx']
 ---
 
 ## Scope

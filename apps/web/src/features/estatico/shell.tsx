@@ -11,6 +11,7 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { buscarDados, irPara } from '@/lib/cliente/api';
 import { ChatProvider, useChat } from '@/lib/cliente/chat';
 import { getExternalLinks } from '@/lib/cliente/dados';
+import { apiDoMural, MuralApiContext } from '@/lib/cliente/mural';
 import { SessaoProvider } from '@/lib/cliente/sessao';
 import { useDados } from '@/lib/cliente/usar-dados';
 import { Carregando } from './base';
@@ -18,6 +19,8 @@ import { Carregando } from './base';
 const MINUTOS = Number(process.env.NEXT_PUBLIC_SESSAO_OCIOSA_MIN ?? 30);
 /** O chat vem ligado; INTRANET_CHAT=0 ao empacotar o desliga. */
 export const CHAT_LIGADO = process.env.NEXT_PUBLIC_INTRANET_CHAT !== '0';
+/** O mural vem ligado; INTRANET_MURAL=0 ao empacotar o desliga. */
+export const MURAL_LIGADO = process.env.NEXT_PUBLIC_INTRANET_MURAL !== '0';
 
 /** Sessão e atalhos dos sistemas, buscados na API. Sem sessão a API leva ao login. */
 function useSessaoELinks(): { user: SessionUser; links: ExternalLinkDTO[] } | null {
@@ -80,22 +83,24 @@ export function ShellDoSite({ children }: { children: ReactNode }) {
   }
   return (
     <SessaoProvider user={dados.user}>
-      <ChatProvider>
-        <div className="lg:flex">
-          <Barras user={dados.user} links={dados.links}>
-            <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-              <SiteHeader user={dados.user} />
-              <main id="conteudo" className="flex-1">
-                {children}
-              </main>
-              <div className="pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-12">
-                <SiteFooter />
+      <MuralApiContext.Provider value={apiDoMural}>
+        <ChatProvider>
+          <div className="lg:flex">
+            <Barras user={dados.user} links={dados.links}>
+              <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+                <SiteHeader user={dados.user} />
+                <main id="conteudo" className="flex-1">
+                  {children}
+                </main>
+                <div className="pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-12">
+                  <SiteFooter />
+                </div>
               </div>
-            </div>
-            <BarraInferior />
-          </Barras>
-        </div>
-      </ChatProvider>
+              <BarraInferior />
+            </Barras>
+          </div>
+        </ChatProvider>
+      </MuralApiContext.Provider>
     </SessaoProvider>
   );
 }
@@ -121,6 +126,36 @@ export function ShellDoChat({ children }: { children: ReactNode }) {
           </Barras>
         </div>
       </ChatProvider>
+    </SessaoProvider>
+  );
+}
+
+/**
+ * Telas de edição (criar publicação): no desktop mantêm a barra lateral do app; no celular, tela
+ * cheia (o formulário traz a própria barra).
+ */
+export function ShellDoCompose({ children }: { children: ReactNode }) {
+  const dados = useSessaoELinks();
+  if (!dados) {
+    return (
+      <div className="min-h-dvh">
+        <Carregando />
+      </div>
+    );
+  }
+  return (
+    <SessaoProvider user={dados.user}>
+      <MuralApiContext.Provider value={apiDoMural}>
+        <ChatProvider>
+          <div className="lg:flex">
+            <Barras user={dados.user} links={dados.links}>
+              <main id="conteudo" className="min-w-0 flex-1 bg-surface lg:bg-bg lg:pb-16">
+                {children}
+              </main>
+            </Barras>
+          </div>
+        </ChatProvider>
+      </MuralApiContext.Provider>
     </SessaoProvider>
   );
 }

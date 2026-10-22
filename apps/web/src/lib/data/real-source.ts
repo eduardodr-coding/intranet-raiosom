@@ -37,7 +37,9 @@ export const urlArquivo = (tipo: string, id: string, versao: Date) =>
  */
 export class RealSource {
   async setores(): Promise<SetorDTO[]> {
-    const lista = await prisma().setor.findMany({ orderBy: { nome: 'asc' } });
+    const lista = (await prisma().setor.findMany()).sort((a, b) =>
+      a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }),
+    );
     return lista.map((s) => ({ id: s.id, nome: s.nome, sigla: s.sigla, unidade: s.unidade }));
   }
 

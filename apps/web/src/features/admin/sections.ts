@@ -75,6 +75,14 @@ export const SECOES_ADMIN: SecaoAdmin[] = [
     fase: 3,
   },
   {
+    slug: 'chat-relatorio',
+    label: 'Relatório do chat',
+    descricao:
+      'Quem usa o chat, quanto e quando. O administrador consulta as conversas com motivo registrado.',
+    permissao: 'chat:report',
+    fase: 5,
+  },
+  {
     slug: 'auditoria',
     label: 'Auditoria',
     descricao: 'Quem alterou o quê, quando e de onde.',

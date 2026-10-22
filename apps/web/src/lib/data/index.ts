@@ -38,6 +38,7 @@ import {
   filtrarConvenios,
   filtrarMedicos,
   filtrarRamais,
+  FONTES_VAZIAS,
   montarBusca,
 } from './filtros';
 import { RealSource } from './real-source';
@@ -65,7 +66,6 @@ const fonte = cache((): DemoSource | RealSource =>
   isDemo() ? new DemoSource() : new RealSource(),
 );
 
-const VAZIO = { posts: [], convenios: [], medicos: [], ramais: [], links: [] };
 
 export async function getPublicConfig(): Promise<PublicConfigDTO> {
   return {
@@ -228,13 +228,22 @@ export async function getConversa(
 /** Busca global. Não inclui usuários: a lista de pessoas só aparece no chat. */
 export async function buscar(q: string, viewerUsername: string | null): Promise<SearchResultsDTO> {
   await exigirSessao();
-  if (normalizarBusca(q).length < 2) return montarBusca(q, VAZIO);
-  const [posts, convenios, medicos, ramais, links] = await Promise.all([
-    getFeed({ viewerUsername }),
-    getConvenios(),
-    getMedicos(),
-    getRamais(),
-    getExternalLinks(),
-  ]);
-  return montarBusca(q, { posts, convenios, medicos, ramais, links });
+  const role = (await getSession())?.role;
+  if (normalizarBusca(q).length < 2) return montarBusca(q, FONTES_VAZIAS, role);
+  const [posts, convenios, medicos, ramais, links, celulares, eventos, sobreaviso] =
+    await Promise.all([
+      getFeed({ viewerUsername }),
+      getConvenios(),
+      getMedicos(),
+      getRamais(),
+      getExternalLinks(),
+      getCelulares(),
+      getEventosAdmin(),
+      getSobreavisoVigente(),
+    ]);
+  return montarBusca(
+    q,
+    { posts, convenios, medicos, ramais, links, celulares, eventos, sobreaviso },
+    role,
+  );
 }

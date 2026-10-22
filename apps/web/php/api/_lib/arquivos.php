@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-const TIPOS_DE_ARQUIVO = ['avatar', 'medico', 'convenio', 'banner', 'chat'];
+const TIPOS_DE_ARQUIVO = ['avatar', 'medico', 'convenio', 'banner', 'chat', 'post'];
 const LIMITE_IMAGEM = 2 * 1024 * 1024;
 
 function tipo_pela_assinatura(string $bytes): ?string
@@ -111,7 +111,7 @@ function servir_arquivo()
     $tipo = param('tipo') ?? '';
     $id = param('id') ?? '';
     // Os anexos do chat saem por chat-arquivo (que confere se a pessoa participa da conversa).
-    if ($tipo === 'chat' || !in_array($tipo, TIPOS_DE_ARQUIVO, true) || !eh_uuid($id)) {
+    if ($tipo === 'chat' || $tipo === 'post' || !in_array($tipo, TIPOS_DE_ARQUIVO, true) || !eh_uuid($id)) {
         http_response_code(404);
         exit;
     }

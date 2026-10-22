@@ -7,6 +7,7 @@ import { Container } from '@/components/layout/container';
 import { AdminNav } from '@/features/admin/admin-nav';
 import { AuditoriaAdmin } from '@/features/admin/auditoria-admin';
 import { BannersAdmin } from '@/features/admin/banners-admin';
+import { ChatRelatorioAdmin } from '@/features/admin/chat-relatorio-admin';
 import { CelularesAdmin } from '@/features/admin/celulares-admin';
 import { ConveniosAdmin } from '@/features/admin/convenios-admin';
 import { EventosAdmin } from '@/features/admin/eventos-admin';
@@ -226,6 +227,19 @@ export function ImportarTela() {
   return (
     <ComPermissao acao="user:create">
       <ImportarUsuarios demo={false} />
+    </ComPermissao>
+  );
+}
+
+export function ChatRelatorioTela() {
+  const eu = useSessao();
+  // Só o administrador filtra por setor (e só ele pode ler a lista de setores do painel).
+  const admin = can(eu.role, 'chat:audit');
+  return (
+    <ComPermissao acao="chat:report">
+      <ComDados carregar={() => (admin ? d.getSetores() : Promise.resolve([]))}>
+        {(setores) => <ChatRelatorioAdmin setores={setores} />}
+      </ComDados>
     </ComPermissao>
   );
 }

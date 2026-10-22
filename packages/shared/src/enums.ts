@@ -115,6 +115,7 @@ export const AUDIT_ACOES = [
   'SAIR',
   'TROCAR_SENHA',
   'BLOQUEIO_LOGIN',
+  'CONSULTAR',
 ] as const;
 export type AuditAcao = (typeof AUDIT_ACOES)[number];
 export const AUDIT_ACAO_LABEL: Record<AuditAcao, string> = {
@@ -130,4 +131,5 @@ export const AUDIT_ACAO_LABEL: Record<AuditAcao, string> = {
   SAIR: 'Saiu',
   TROCAR_SENHA: 'Trocou a própria senha',
   BLOQUEIO_LOGIN: 'Login bloqueado por tentativas',
+  CONSULTAR: 'Consultou conversas',
 };
