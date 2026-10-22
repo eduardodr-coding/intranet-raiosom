@@ -1,0 +1,342 @@
+'use client';
+
+import type { ConversationSummaryDTO, MessageDTO, PessoaDTO } from '@intranet/shared';
+import { usePathname } from 'next/navigation';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { prepararImagem, tipoDeImagemAceito } from '../imagem';
+import { buscarDados, enviarAcao, ErroDaApi } from './api';
+
+/*
+ * Chat no site em páginas prontas (hospedagem só com PHP): sem tempo real de verdade, o navegador
+ * pergunta por novidades de tempos em tempos. Quanto mais "perto" a pessoa está do chat, mais
+ * seguido pergunta (conversa aberta: 3 s; lista do chat: 6 s; resto da intranet: 20 s; aba
+ * escondida: 60 s), e se o servidor falhar o intervalo aumenta sozinho.
+ */
+const INTERVALO = { aberta: 3_000, lista: 6_000, fora: 20_000, oculta: 60_000 } as const;
+
+interface RespostaSync {
+  agora: string;
+  conversas: ConversationSummaryDTO[];
+  naoLidas: number;
+  mensagens?: MessageDTO[];
+  inicial?: boolean;
+  temMais?: boolean;
+  membros?: PessoaDTO[];
+  lidoAte?: string | null;
+}
+
+export interface ConversaAberta {
+  id: string;
+  mensagens: MessageDTO[];
+  membros: PessoaDTO[];
+  temMais: boolean;
+  lidoAte: string | null;
+}
+
+interface ChatContexto {
+  /** null = ainda carregando a primeira vez. */
+  conversas: ConversationSummaryDTO[] | null;
+  naoLidas: number;
+  aberta: ConversaAberta | null;
+  /** A conversa pedida não existe (ou a pessoa não participa dela). */
+  naoEncontrada: boolean;
+  /** Última tentativa falhou (sem rede ou servidor com problema). */
+  semConexao: boolean;
+  /** Diz qual conversa está aberta na tela (null = nenhuma). */
+  abrirConversa: (id: string | null) => void;
+  /** Pergunta por novidades agora (depois de enviar, por exemplo). */
+  atualizarAgora: () => void;
+  carregarMais: () => Promise<void>;
+  pessoas: () => Promise<PessoaDTO[]>;
+}
+
+const Contexto = createContext<ChatContexto | null>(null);
+
+export function useChat(): ChatContexto {
+  const c = useContext(Contexto);
+  if (!c) throw new Error('useChat fora do ChatProvider');
+  return c;
+}
+
+/** Junta mensagens novas ou alteradas às que já temos, sem repetir, em ordem. */
+function mesclar(atuais: MessageDTO[], novas: MessageDTO[]): MessageDTO[] {
+  const mapa = new Map(atuais.map((m) => [m.id, m]));
+  for (const m of novas) mapa.set(m.id, m);
+  return [...mapa.values()].sort((a, b) => Number(a.id) - Number(b.id));
+}
+
+export function ChatProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname() ?? '';
+  const [conversas, setConversas] = useState<ConversationSummaryDTO[] | null>(null);
+  const [naoLidas, setNaoLidas] = useState(0);
+  const [aberta, setAberta] = useState<ConversaAberta | null>(null);
+  const [naoEncontrada, setNaoEncontrada] = useState(false);
+  const [semConexao, setSemConexao] = useState(false);
+
+  const idAberta = useRef<string | null>(null);
+  const desde = useRef<string | null>(null);
+  const noChat = useRef(false);
+  const abertaRef = useRef<ConversaAberta | null>(null);
+  const pessoasCache = useRef<PessoaDTO[] | null>(null);
+  /** O loop de consultas mora no efeito abaixo; estes dois deixam o resto da tela acioná-lo. */
+  const rodarRef = useRef<() => Promise<void>>(async () => {});
+  const agendarRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    abertaRef.current = aberta;
+  }, [aberta]);
+  useEffect(() => {
+    noChat.current = pathname.startsWith('/chat');
+    // Entrou ou saiu do chat: ajusta o ritmo na hora.
+    agendarRef.current();
+  }, [pathname]);
+
+  // Começa a perguntar e para quando a tela é fechada.
+  useEffect(() => {
+    let timer: number | undefined;
+    let emVoo = false;
+    /** Pediram uma consulta enquanto outra estava em andamento: repete logo que ela acabar. */
+    let repetir = false;
+    let falhas = 0;
+
+    const agendar = () => {
+      window.clearTimeout(timer);
+      const base = document.hidden
+        ? INTERVALO.oculta
+        : idAberta.current
+          ? INTERVALO.aberta
+          : noChat.current
+            ? INTERVALO.lista
+            : INTERVALO.fora;
+      // Falhou? Espera mais (até 4x), para não martelar um servidor com problema.
+      timer = window.setTimeout(() => void rodar(), base * Math.min(4, 1 + falhas));
+    };
+
+    const rodar = async () => {
+      if (emVoo) {
+        repetir = true;
+        return;
+      }
+      emVoo = true;
+      const c = idAberta.current;
+      try {
+        const r = await buscarDados<RespostaSync>('chat-sync', {
+          c: c ?? undefined,
+          desde: c ? (desde.current ?? undefined) : undefined,
+        });
+        falhas = 0;
+        setSemConexao(false);
+        setConversas(r.conversas);
+        setNaoLidas(r.naoLidas);
+        // A pessoa já trocou de conversa enquanto a resposta vinha: descarta esta parte.
+        if (c && c === idAberta.current && r.mensagens) {
+          desde.current = r.agora;
+          setNaoEncontrada(false);
+          setAberta((a) =>
+            r.inicial || !a || a.id !== c
+              ? {
+                  id: c,
+                  mensagens: r.mensagens!,
+                  membros: r.membros ?? a?.membros ?? [],
+                  temMais: !!r.temMais,
+                  lidoAte: r.lidoAte ?? null,
+                }
+              : { ...a, mensagens: mesclar(a.mensagens, r.mensagens!), lidoAte: r.lidoAte ?? null },
+          );
+        }
+      } catch (e) {
+        if (e instanceof ErroDaApi && e.status === 404 && c && c === idAberta.current) {
+          setNaoEncontrada(true);
+          setAberta(null);
+        } else {
+          falhas++;
+          setSemConexao(true);
+        }
+      } finally {
+        emVoo = false;
+        if (repetir) {
+          repetir = false;
+          void rodar();
+        } else agendar();
+      }
+    };
+
+    rodarRef.current = rodar;
+    agendarRef.current = agendar;
+    void rodar();
+
+    const aoVoltar = () => {
+      if (!document.hidden) {
+        falhas = 0;
+        void rodar();
+      }
+    };
+    document.addEventListener('visibilitychange', aoVoltar);
+    window.addEventListener('online', aoVoltar);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', aoVoltar);
+      window.removeEventListener('online', aoVoltar);
+    };
+  }, []);
+
+  // Número de não lidas no título da aba, para quem está em outra aba ou janela.
+  useEffect(() => {
+    const limpo = document.title.replace(/^\(\d+\)\s*/, '');
+    document.title = naoLidas > 0 ? `(${naoLidas > 99 ? '99+' : naoLidas}) ${limpo}` : limpo;
+  }, [naoLidas, pathname]);
+
+  const abrirConversa = useCallback((id: string | null) => {
+    if (idAberta.current === id) return;
+    idAberta.current = id;
+    desde.current = null;
+    setAberta(null);
+    setNaoEncontrada(false);
+    void rodarRef.current();
+  }, []);
+
+  const atualizarAgora = useCallback(() => {
+    void rodarRef.current();
+  }, []);
+
+  const carregarMais = useCallback(async () => {
+    const id = idAberta.current;
+    if (!id) return;
+    const menor = abertaRef.current?.mensagens[0]?.id;
+    if (!menor) return;
+    const r = await buscarDados<{ mensagens: MessageDTO[]; temMais: boolean }>('chat-historico', {
+      c: id,
+      antes: menor,
+    });
+    setAberta((a) =>
+      a && a.id === id
+        ? { ...a, mensagens: mesclar(r.mensagens, a.mensagens), temMais: r.temMais }
+        : a,
+    );
+  }, []);
+
+  const pessoas = useCallback(async () => {
+    pessoasCache.current ??= await buscarDados<PessoaDTO[]>('chat-pessoas');
+    return pessoasCache.current;
+  }, []);
+
+  const valor = useMemo<ChatContexto>(
+    () => ({
+      conversas,
+      naoLidas,
+      aberta,
+      naoEncontrada,
+      semConexao,
+      abrirConversa,
+      atualizarAgora,
+      carregarMais,
+      pessoas,
+    }),
+    [
+      conversas,
+      naoLidas,
+      aberta,
+      naoEncontrada,
+      semConexao,
+      abrirConversa,
+      atualizarAgora,
+      carregarMais,
+      pessoas,
+    ],
+  );
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ações (envio, edição, exclusão, leitura, criar conversas)
+// ---------------------------------------------------------------------------------------------
+
+async function ok<T extends { erro?: string }>(p: Promise<T>): Promise<T> {
+  const r = await p;
+  if (r.erro) throw new Error(r.erro);
+  return r;
+}
+
+/** Imagens são reduzidas no navegador (e perdem os dados da câmera); o resto vai como está. */
+async function prepararAnexos(arquivos: File[]): Promise<{ blob: Blob; nome: string }[]> {
+  return Promise.all(
+    arquivos.map(async (a) => {
+      if (tipoDeImagemAceito(a.type)) {
+        try {
+          return {
+            blob: await prepararImagem(a, 'post'),
+            nome: a.name.replace(/\.\w+$/, '') + '.webp',
+          };
+        } catch {
+          // imagem que o navegador não consegue ler: segue como está e o servidor decide
+        }
+      }
+      return { blob: a, nome: a.name };
+    }),
+  );
+}
+
+export async function enviarMensagem(
+  conversaId: string,
+  clientId: string,
+  texto: string,
+  arquivos: File[],
+): Promise<MessageDTO> {
+  if (arquivos.length === 0) {
+    const r = await ok(
+      enviarAcao<{ mensagem?: MessageDTO; erro?: string }>(
+        'chat-enviar',
+        { conteudo: texto, clientId },
+        { c: conversaId },
+      ),
+    );
+    return r.mensagem!;
+  }
+  const form = new FormData();
+  form.set('conteudo', texto);
+  form.set('clientId', clientId);
+  for (const a of await prepararAnexos(arquivos)) form.append('arquivos[]', a.blob, a.nome);
+  const r = await ok(
+    enviarAcao<{ mensagem?: MessageDTO; erro?: string }>('chat-enviar', form, { c: conversaId }),
+  );
+  return r.mensagem!;
+}
+
+export async function editarMensagem(id: string, texto: string): Promise<MessageDTO> {
+  const r = await ok(
+    enviarAcao<{ mensagem?: MessageDTO; erro?: string }>('chat-editar', { id, conteudo: texto }),
+  );
+  return r.mensagem!;
+}
+
+export async function apagarMensagem(id: string): Promise<void> {
+  await ok(enviarAcao<{ erro?: string }>('chat-apagar', { id }));
+}
+
+export const marcarComoLida = (conversaId: string) =>
+  enviarAcao('chat-lido', {}, { c: conversaId }).catch(() => undefined);
+
+export async function abrirConversaDireta(userId: string): Promise<string> {
+  return (await ok(enviarAcao<{ id?: string; erro?: string }>('chat-direta', { userId }))).id!;
+}
+
+export async function criarGrupo(
+  nome: string,
+  memberIds: string[],
+  setorIds: string[],
+): Promise<string> {
+  return (
+    await ok(
+      enviarAcao<{ id?: string; erro?: string }>('chat-grupo', { nome, memberIds, setorIds }),
+    )
+  ).id!;
+}

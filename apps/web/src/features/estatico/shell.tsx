@@ -1,6 +1,6 @@
 'use client';
 
-import type { SessionUser } from '@intranet/shared';
+import type { ExternalLinkDTO, SessionUser } from '@intranet/shared';
 import { type ReactNode, useEffect } from 'react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { CommandPalette } from '@/components/layout/command-palette';
@@ -9,19 +9,18 @@ import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { buscarDados, irPara } from '@/lib/cliente/api';
+import { ChatProvider, useChat } from '@/lib/cliente/chat';
 import { getExternalLinks } from '@/lib/cliente/dados';
 import { SessaoProvider } from '@/lib/cliente/sessao';
 import { useDados } from '@/lib/cliente/usar-dados';
 import { Carregando } from './base';
 
 const MINUTOS = Number(process.env.NEXT_PUBLIC_SESSAO_OCIOSA_MIN ?? 30);
+/** O chat vem ligado; INTRANET_CHAT=0 ao empacotar o desliga. */
+export const CHAT_LIGADO = process.env.NEXT_PUBLIC_INTRANET_CHAT !== '0';
 
-/**
- * O mesmo shell do app (barra lateral, topo, abas embaixo) do layout do servidor, para o site em
- * páginas prontas: a sessão vem da API. Sem sessão a API leva ao login; com a senha temporária,
- * à troca de senha. O chat ainda não existe nesta versão.
- */
-export function ShellDoSite({ children }: { children: ReactNode }) {
+/** Sessão e atalhos dos sistemas, buscados na API. Sem sessão a API leva ao login. */
+function useSessaoELinks(): { user: SessionUser; links: ExternalLinkDTO[] } | null {
   const { dados } = useDados(
     () =>
       Promise.all([buscarDados<{ user: SessionUser }>('sessao'), getExternalLinks()]).then(
@@ -29,37 +28,99 @@ export function ShellDoSite({ children }: { children: ReactNode }) {
       ),
     [],
   );
-  const user = dados?.user;
-  const trocar = !!user?.mustChangePassword;
+  const trocar = !!dados?.user.mustChangePassword;
   useEffect(() => {
     if (trocar) irPara('/trocar-senha');
   }, [trocar]);
+  return dados && !trocar ? dados : null;
+}
 
-  if (!dados || trocar) {
+/** Peças que mostram o número de não lidas do chat (precisam estar dentro do ChatProvider). */
+function Barras({
+  user,
+  links,
+  compacta = false,
+  children,
+}: {
+  user: SessionUser;
+  links: ExternalLinkDTO[];
+  compacta?: boolean;
+  children: ReactNode;
+}) {
+  const { naoLidas } = useChat();
+  const n = CHAT_LIGADO ? naoLidas : 0;
+  return (
+    <>
+      <AppSidebar user={user} links={links} naoLidas={n} chat={CHAT_LIGADO} compacta={compacta} />
+      {children}
+      <InatividadeSessao minutos={MINUTOS} />
+      <CommandPalette links={links} logado chat={CHAT_LIGADO} />
+    </>
+  );
+}
+
+function BarraInferior() {
+  const { naoLidas } = useChat();
+  return <MobileTabBar logado chat={CHAT_LIGADO} naoLidas={CHAT_LIGADO ? naoLidas : 0} />;
+}
+
+/**
+ * O mesmo shell do app (barra lateral, topo, abas embaixo) do layout do servidor, para o site em
+ * páginas prontas: a sessão vem da API. Sem sessão a API leva ao login; com a senha temporária,
+ * à troca de senha.
+ */
+export function ShellDoSite({ children }: { children: ReactNode }) {
+  const dados = useSessaoELinks();
+  if (!dados) {
     return (
       <div className="min-h-dvh">
         <Carregando />
       </div>
     );
   }
-
   return (
     <SessaoProvider user={dados.user}>
-      <div className="lg:flex">
-        <AppSidebar user={dados.user} links={dados.links} naoLidas={0} chat={false} />
-        <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-          <SiteHeader user={dados.user} />
-          <main id="conteudo" className="flex-1">
-            {children}
-          </main>
-          <div className="pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-12">
-            <SiteFooter />
-          </div>
+      <ChatProvider>
+        <div className="lg:flex">
+          <Barras user={dados.user} links={dados.links}>
+            <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+              <SiteHeader user={dados.user} />
+              <main id="conteudo" className="flex-1">
+                {children}
+              </main>
+              <div className="pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-12">
+                <SiteFooter />
+              </div>
+            </div>
+            <BarraInferior />
+          </Barras>
         </div>
-        <MobileTabBar logado chat={false} naoLidas={0} />
-        <InatividadeSessao minutos={MINUTOS} />
-        <CommandPalette links={dados.links} logado chat={false} />
+      </ChatProvider>
+    </SessaoProvider>
+  );
+}
+
+/** Shell do chat: barra lateral compacta e a lista + conversa ocupando a tela. */
+export function ShellDoChat({ children }: { children: ReactNode }) {
+  const dados = useSessaoELinks();
+  if (!dados) {
+    return (
+      <div className="min-h-dvh">
+        <Carregando />
       </div>
+    );
+  }
+  return (
+    <SessaoProvider user={dados.user}>
+      <ChatProvider>
+        <div className="flex h-dvh overflow-hidden bg-surface">
+          <Barras user={dados.user} links={dados.links} compacta>
+            <main id="conteudo" className="flex min-w-0 flex-1">
+              {children}
+            </main>
+          </Barras>
+        </div>
+      </ChatProvider>
     </SessaoProvider>
   );
 }

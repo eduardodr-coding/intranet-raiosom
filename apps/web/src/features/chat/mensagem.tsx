@@ -24,10 +24,11 @@ import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
 import { copiarTexto } from '@/lib/copiar';
 import { Linkify } from '../feed/linkify';
+import { useRecursos } from './recursos';
 
 export interface MensagemLocal extends MessageDTO {
   /** Envio otimista (Fase 5: confirmação pelo Socket.IO). */
-  status?: 'enviando' | 'enviada';
+  status?: 'enviando' | 'enviada' | 'erro';
   /** Arquivos anexados localmente nesta sessão (ainda sem upload). */
   arquivos?: { nome: string; tamanho: number; mime: string }[];
 }
@@ -220,6 +221,7 @@ function MenuMensagem({
   acoes: AcoesMensagem;
   onFechar: () => void;
 }) {
+  const recursos = useRecursos();
   const caixa = useRef<HTMLDivElement>(null);
   useEffect(() => {
     caixa.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
@@ -250,14 +252,16 @@ function MenuMensagem({
       onKeyDown={teclas}
       className="absolute top-full right-0 z-30 mt-1 w-48 animate-modal rounded-card border border-border bg-raised p-1.5 shadow-raised"
     >
-      <button
-        type="button"
-        role="menuitem"
-        className={item}
-        onClick={fazer(() => acoes.responder(m))}
-      >
-        <Reply size={16} aria-hidden className="text-muted" /> Responder
-      </button>
+      {recursos.respostas ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={item}
+          onClick={fazer(() => acoes.responder(m))}
+        >
+          <Reply size={16} aria-hidden className="text-muted" /> Responder
+        </button>
+      ) : null}
       {m.conteudo ? (
         <button
           type="button"
@@ -306,6 +310,7 @@ export function Mensagem({
   destaque,
   userId,
   acoes,
+  onReenviar,
 }: {
   m: MensagemLocal;
   minha: boolean;
@@ -317,13 +322,18 @@ export function Mensagem({
   destaque?: boolean;
   userId: string;
   acoes: AcoesMensagem;
+  /** Tenta enviar de novo uma mensagem que não foi. */
+  onReenviar?: () => void;
 }) {
+  const recursos = useRecursos();
   const [menu, setMenu] = useState(false);
   const segurar = useRef<number | null>(null);
   const id = useId();
   const pode = podeAlterar(m, userId);
   const apagada = !!m.deletedAt;
   const hora = formatHora(m.createdAt);
+  // Sem reações nem respostas, só há menu se houver texto para copiar ou algo a editar/excluir.
+  const temMenu = recursos.respostas || !!m.conteudo || pode;
 
   useEffect(
     () => () => {
@@ -345,47 +355,52 @@ export function Mensagem({
     },
   };
 
-  const barra = apagada ? null : (
-    <div
-      role="toolbar"
-      aria-label="Ações da mensagem"
-      className={cn(
-        // Logo acima do balão, encostando 6px na borda: nunca cobre o texto.
-        'absolute bottom-[calc(100%-6px)] z-20 flex items-center gap-0.5 rounded-full border border-border bg-raised px-1 py-0.5 shadow-raised transition-opacity duration-[120ms]',
-        minha ? 'left-0 -translate-x-2' : 'right-0 translate-x-2',
-        menu
-          ? 'opacity-100'
-          : 'pointer-events-none opacity-0 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100',
-      )}
-    >
-      {REACOES_CHAT.map((emoji) => (
-        <button
-          key={emoji}
-          type="button"
-          aria-label={`Reagir com ${emoji}`}
-          onClick={() => acoes.reagir(m, emoji)}
-          className="inline-flex size-7 items-center justify-center rounded-full text-[15px] transition-transform hover:scale-125 hover:bg-bg"
-        >
-          {emoji}
-        </button>
-      ))}
-      <span className="relative">
-        <button
-          type="button"
-          aria-label="Mais opções da mensagem"
-          aria-haspopup="menu"
-          aria-expanded={menu}
-          onClick={() => setMenu((v) => !v)}
-          className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-bg hover:text-text"
-        >
-          <Ellipsis size={16} aria-hidden />
-        </button>
-        {menu ? (
-          <MenuMensagem m={m} pode={pode} acoes={acoes} onFechar={() => setMenu(false)} />
+  const barra =
+    apagada || (!recursos.reacoes && !temMenu) ? null : (
+      <div
+        role="toolbar"
+        aria-label="Ações da mensagem"
+        className={cn(
+          // Logo acima do balão, encostando 6px na borda: nunca cobre o texto.
+          'absolute bottom-[calc(100%-6px)] z-20 flex items-center gap-0.5 rounded-full border border-border bg-raised px-1 py-0.5 shadow-raised transition-opacity duration-[120ms]',
+          minha ? 'left-0 -translate-x-2' : 'right-0 translate-x-2',
+          menu
+            ? 'opacity-100'
+            : 'pointer-events-none opacity-0 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100',
+        )}
+      >
+        {recursos.reacoes
+          ? REACOES_CHAT.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                aria-label={`Reagir com ${emoji}`}
+                onClick={() => acoes.reagir(m, emoji)}
+                className="inline-flex size-7 items-center justify-center rounded-full text-[15px] transition-transform hover:scale-125 hover:bg-bg"
+              >
+                {emoji}
+              </button>
+            ))
+          : null}
+        {temMenu ? (
+          <span className="relative">
+            <button
+              type="button"
+              aria-label="Mais opções da mensagem"
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              onClick={() => setMenu((v) => !v)}
+              className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-bg hover:text-text"
+            >
+              <Ellipsis size={16} aria-hidden />
+            </button>
+            {menu ? (
+              <MenuMensagem m={m} pode={pode} acoes={acoes} onFechar={() => setMenu(false)} />
+            ) : null}
+          </span>
         ) : null}
-      </span>
-    </div>
-  );
+      </div>
+    );
 
   const balao = (
     <div
@@ -466,7 +481,16 @@ export function Mensagem({
             minha={minha}
             onReagir={(emoji) => acoes.reagir(m, emoji)}
           />
-          {fimDoGrupo && status ? (
+          {m.status === 'erro' ? (
+            <button
+              type="button"
+              onClick={onReenviar}
+              className="px-0.5 text-[12px] font-semibold text-danger-ink underline underline-offset-2"
+            >
+              Não enviada. Tentar de novo
+            </button>
+          ) : null}
+          {fimDoGrupo && status && m.status !== 'erro' ? (
             <p className="px-0.5 text-[11.5px] text-muted" aria-live="polite">
               {status}
             </p>

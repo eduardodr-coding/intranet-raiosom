@@ -52,6 +52,27 @@ produção, **antes** de subir o pacote novo.
 Gere o pacote de novo e substitua **só** `public_html/intranet/`. A pasta `intranet-dados/`
 (config e fotos) não muda.
 
+## Chat
+
+Conversas diretas e grupos, com imagens, PDF, Word e Excel, mensagens não lidas, "Visto", editar e
+apagar a própria mensagem. Aparece no menu lateral como **Chat**.
+
+- **Como funciona:** sem servidor de tempo real, o navegador pergunta por novidades a cada poucos
+  segundos (3 s na conversa aberta, 6 s na lista, 20 s no resto da intranet, 60 s com a aba
+  escondida). Uma mensagem leva até uns 3 segundos para aparecer para a outra pessoa.
+- **Quem cria grupo:** supervisores e administradores. Qualquer pessoa conversa com qualquer pessoa.
+- **Privacidade:** só os participantes veem a conversa e baixam os anexos (quem não participa recebe
+  "não encontrada"). Os arquivos ficam em `intranet-dados/arquivos/chat`, fora do site.
+- **Guarda:** mensagens e anexos com mais de 180 dias são apagados sozinhos. Para mudar, ponha
+  `'chat_retencao_dias' => 90,` no `config.php`. O prazo para editar ou apagar a própria mensagem é
+  de 60 minutos (`'chat_edicao_min' => 30,`).
+- **Limites:** 4000 caracteres por mensagem, até 10 arquivos de 25 MB, 30 mensagens por minuto por pessoa.
+- **Desligar:** gere o pacote com `INTRANET_CHAT=0 pnpm --filter @intranet/web empacotar`.
+- **Ainda não tem:** reações com emoji, responder citando, fixar/silenciar conversa, "digitando…" e
+  "online agora" (precisam de tempo real ou de novas tabelas). Os botões ficam escondidos para não
+  prometer o que não existe.
+- **Não coloque dado de paciente no chat.** As mensagens ficam no banco da clínica por 180 dias.
+
 ## Segurança desta versão
 
 - Senhas com argon2id (as mesmas da versão Node); sessão por token aleatório guardado só como hash;

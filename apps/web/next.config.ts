@@ -108,6 +108,8 @@ const configEstatico: NextConfig = {
     NEXT_PUBLIC_BASE_PATH: basePath,
     NEXT_PUBLIC_INTRANET_DEMO: '',
     NEXT_PUBLIC_INTRANET_ESTATICO: '1',
+    // O chat vem ligado; INTRANET_CHAT=0 ao empacotar o desliga.
+    NEXT_PUBLIC_INTRANET_CHAT: process.env.INTRANET_CHAT === '0' ? '0' : '1',
     NEXT_PUBLIC_SESSAO_OCIOSA_MIN: process.env.SESSION_IDLE_MINUTES ?? '30',
   },
   turbopack: {

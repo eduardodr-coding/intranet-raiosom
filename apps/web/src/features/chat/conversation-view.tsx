@@ -5,6 +5,7 @@ import {
   type ConversationSummaryDTO,
   formatSeparadorDia,
   indicePrimeiraNaoLida,
+  type MessageDTO,
   normalizarBusca,
   type PessoaDTO,
   posicoesDasMensagens,
@@ -53,6 +54,7 @@ import {
   tamanhoArquivo,
 } from './mensagem';
 import { AvatarGrupo, AvatarPresenca, PresencaDot } from './presenca';
+import { useRecursos } from './recursos';
 
 const ABAS = ['Chat', 'Arquivos'] as const;
 type Aba = (typeof ABAS)[number];
@@ -102,29 +104,34 @@ function AcoesDoToque({
   onEditar: () => void;
   onExcluir: () => void;
 }) {
+  const recursos = useRecursos();
   const e = (fn: () => void) => () => {
     fn();
     onFechar();
   };
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex justify-between gap-1">
-        {REACOES_CHAT.map((emoji) => (
-          <button
-            key={emoji}
-            type="button"
-            aria-label={`Reagir com ${emoji}`}
-            onClick={e(() => onReagir(emoji))}
-            className="inline-flex size-12 items-center justify-center rounded-full bg-bg text-[22px] active:scale-110"
-          >
-            {emoji}
-          </button>
-        ))}
-      </div>
+      {recursos.reacoes ? (
+        <div className="flex justify-between gap-1">
+          {REACOES_CHAT.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              aria-label={`Reagir com ${emoji}`}
+              onClick={e(() => onReagir(emoji))}
+              className="inline-flex size-12 items-center justify-center rounded-full bg-bg text-[22px] active:scale-110"
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="flex flex-col">
-        <button type="button" onClick={e(onResponder)} className={linhaToque}>
-          <Reply size={18} aria-hidden className="text-muted" /> Responder
-        </button>
+        {recursos.respostas ? (
+          <button type="button" onClick={e(onResponder)} className={linhaToque}>
+            <Reply size={18} aria-hidden className="text-muted" /> Responder
+          </button>
+        ) : null}
         {temTexto ? (
           <button type="button" onClick={e(onCopiar)} className={linhaToque}>
             <Copy size={18} aria-hidden className="text-muted" /> Copiar texto
@@ -178,6 +185,23 @@ function Digitando({ nomes }: { nomes: string[] }) {
 }
 
 /**
+ * Ligação da conversa com o servidor (chat de verdade). Sem ela a conversa funciona só na tela
+ * (modo demonstração).
+ */
+export interface ApiConversa {
+  enviar: (texto: string, arquivos: File[], clientId: string) => Promise<MessageDTO>;
+  editar: (id: string, texto: string) => Promise<MessageDTO>;
+  apagar: (id: string) => Promise<void>;
+  /** Avisa o servidor que a pessoa leu a conversa. */
+  lido: () => void;
+  /** Pede novidades agora. */
+  atualizar: () => void;
+}
+
+/** Posição de uma mensagem na ordem da conversa: as do servidor pelo número, as pendentes no fim. */
+const ordem = (m: MensagemLocal) => (/^d+$/.test(m.id) ? Number(m.id) : Number.POSITIVE_INFINITY);
+
+/**
  * Conversa no layout do Teams: cabeçalho (status, abas Chat/Arquivos, participantes, buscar,
  * "…"), mensagens agrupadas com reações e respostas, caixa de escrever. Sem chamadas de voz
  * ou vídeo. Hoje o envio é local e otimista; na Fase 5 entram Socket.IO (fila com clientId,
@@ -192,6 +216,10 @@ export function ConversationView({
   digitando = [],
   base = '/chat',
   simularChegada,
+  api,
+  remotas,
+  lidoAte = null,
+  historico,
 }: {
   user: SessionUser;
   conversa: ConversationSummaryDTO;
@@ -203,6 +231,14 @@ export function ConversationView({
   base?: string;
   /** Só na pré-visualização: uma mensagem chega depois de alguns segundos. */
   simularChegada?: MensagemLocal;
+  /** Chat de verdade: envio, edição e exclusão gravados no servidor. */
+  api?: ApiConversa;
+  /** Mensagens que o servidor tem (atualizam a conversa a cada consulta). */
+  remotas?: MessageDTO[];
+  /** Até quando os outros participantes já tinham lido ("Visto"). */
+  lidoAte?: string | null;
+  /** Mensagens mais antigas que ainda não foram carregadas. */
+  historico?: { temMais: boolean; carregar: () => Promise<void> };
 }) {
   const [mensagens, setMensagens] = useState<MensagemLocal[]>(mensagensIniciais);
   const [aba, setAba] = useState<Aba>('Chat');
@@ -224,6 +260,17 @@ export function ConversationView({
   const perto = useRef(true);
   const timers = useRef<number[]>([]);
   const [naoLidasIniciais] = useState(conversa.naoLidas);
+  const recursos = useRecursos();
+  const mensagensRef = useRef(mensagens);
+  // Antes dos outros efeitos: eles leem a lista atual por aqui.
+  useLayoutEffect(() => {
+    mensagensRef.current = mensagens;
+  }, [mensagens]);
+  /** Arquivos das mensagens que falharam, para reenviar. */
+  const pendentes = useRef(new Map<string, File[]>());
+  const alturaAntes = useRef<{ altura: number; topo: number } | null>(null);
+  const ultimaLida = useRef<number>(0);
+  const [carregandoMais, setCarregandoMais] = useState(false);
 
   const outro = conversa.tipo === 'DIRECT' ? membros.find((p) => p.id !== user.id) : undefined;
   const linhaStatus =
@@ -260,6 +307,99 @@ export function ConversationView({
     else setNovasAbaixo((n) => n + 1);
   }
 
+  // Chat de verdade: junta o que o servidor trouxe (mensagens novas, editadas, apagadas).
+  useEffect(() => {
+    if (!remotas) return;
+    const atual = mensagensRef.current;
+    const infinito = Number.POSITIVE_INFINITY;
+    let maiorId = 0;
+    let menorId = infinito;
+    for (const m of atual) {
+      const n = ordem(m);
+      if (n === infinito) continue;
+      maiorId = Math.max(maiorId, n);
+      menorId = Math.min(menorId, n);
+    }
+    let novasDeOutros = 0;
+    let novasMinhas = 0;
+    let antigas = 0;
+    let mudou = false;
+    const resultado = [...atual];
+    for (const r of remotas) {
+      const i = resultado.findIndex(
+        (m) => m.id === r.id || (!!m.clientId && m.clientId === r.clientId),
+      );
+      if (i >= 0) {
+        if (resultado[i] !== r && JSON.stringify(resultado[i]) !== JSON.stringify(r)) {
+          resultado[i] = r;
+          mudou = true;
+        }
+        continue;
+      }
+      resultado.push(r);
+      mudou = true;
+      if (Number(r.id) < menorId) antigas++;
+      else if (Number(r.id) > maiorId) {
+        if (r.autor.id === user.id) novasMinhas++;
+        else novasDeOutros++;
+      }
+    }
+    if (!mudou) return;
+    resultado.sort((a, b) => ordem(a) - ordem(b) || a.createdAt.localeCompare(b.createdAt));
+    setMensagens(resultado);
+    if (antigas > 0) return; // "carregar anteriores": a posição da rolagem é restaurada abaixo
+    if (novasDeOutros + novasMinhas > 0) {
+      if (perto.current || novasMinhas > 0) {
+        requestAnimationFrame(() => lista.current?.scrollTo({ top: lista.current.scrollHeight }));
+      } else setNovasAbaixo((n) => n + novasDeOutros);
+    }
+  }, [remotas, user.id]);
+
+  // Depois de carregar mensagens antigas, mantém na tela o que a pessoa estava lendo.
+  useLayoutEffect(() => {
+    const a = alturaAntes.current;
+    const el = lista.current;
+    if (!a || !el) return;
+    el.scrollTop = a.topo + (el.scrollHeight - a.altura);
+    alturaAntes.current = null;
+  }, [mensagens]);
+
+  // Avisa o servidor que a conversa foi lida (só com a aba à vista).
+  useEffect(() => {
+    if (!api) return;
+    const avisar = () => {
+      if (document.visibilityState !== 'visible') return;
+      let ultima = 0;
+      for (const m of mensagensRef.current) {
+        if (m.autor.id !== user.id && !m.deletedAt && ordem(m) !== Number.POSITIVE_INFINITY) {
+          ultima = Math.max(ultima, ordem(m));
+        }
+      }
+      if (ultima > ultimaLida.current) {
+        ultimaLida.current = ultima;
+        api.lido();
+      }
+    };
+    avisar();
+    document.addEventListener('visibilitychange', avisar);
+    return () => document.removeEventListener('visibilitychange', avisar);
+  }, [api, user.id, remotas, mensagens]);
+
+  async function carregarAnteriores() {
+    if (!historico || carregandoMais) return;
+    setCarregandoMais(true);
+    const el = lista.current;
+    if (el) alturaAntes.current = { altura: el.scrollHeight, topo: el.scrollTop };
+    try {
+      await historico.carregar();
+    } catch {
+      alturaAntes.current = null;
+      setAviso('Não foi possível carregar as mensagens anteriores.');
+    } finally {
+      setCarregandoMais(false);
+    }
+  }
+
   useEffect(() => {
     if (!simularChegada) return;
     const t = window.setTimeout(
@@ -283,7 +423,60 @@ export function ConversationView({
     setNovasAbaixo(0);
   }
 
+  /** Chat de verdade: a mensagem aparece na hora e é confirmada (ou marcada como não enviada). */
+  async function enviarPeloServidor(clientId: string, texto: string, arquivos: File[]) {
+    if (!api) return;
+    setMensagens((l) => l.map((m) => (m.clientId === clientId ? { ...m, status: 'enviando' } : m)));
+    try {
+      const m = await api.enviar(texto, arquivos, clientId);
+      pendentes.current.delete(clientId);
+      setMensagens((l) => {
+        // O servidor pode já ter devolvido esta mesma mensagem na consulta de novidades.
+        const sem = l.filter((x) => x.id !== m.id || x.clientId === clientId);
+        return sem.map((x) => (x.clientId === clientId ? m : x));
+      });
+      api.atualizar();
+    } catch (e) {
+      pendentes.current.set(clientId, arquivos);
+      setMensagens((l) => l.map((x) => (x.clientId === clientId ? { ...x, status: 'erro' } : x)));
+      setAviso(e instanceof Error ? e.message : 'Não foi possível enviar a mensagem.');
+    }
+  }
+
+  async function editarPeloServidor(m: MensagemLocal, texto: string) {
+    if (!api) return;
+    try {
+      const nova = await api.editar(m.id, texto);
+      setMensagens((l) => l.map((x) => (x.id === m.id ? nova : x)));
+      api.atualizar();
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : 'Não foi possível editar a mensagem.');
+    }
+  }
+
+  async function apagarPeloServidor(m: MensagemLocal) {
+    if (!api) return;
+    try {
+      await api.apagar(m.id);
+      setMensagens((l) =>
+        l.map((x) =>
+          x.id === m.id
+            ? { ...x, deletedAt: new Date().toISOString(), conteudo: null, anexos: [] }
+            : x,
+        ),
+      );
+      api.atualizar();
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : 'Não foi possível apagar a mensagem.');
+    }
+  }
+
   function enviar({ texto, arquivos }: EnvioMensagem) {
+    if (editando && api) {
+      void editarPeloServidor(editando, texto);
+      setEditando(null);
+      return;
+    }
     if (editando) {
       setMensagens((l) =>
         l.map((m) =>
@@ -312,6 +505,10 @@ export function ConversationView({
     setRespondendo(null);
     perto.current = true;
     chegou(nova);
+    if (api) {
+      void enviarPeloServidor(clientId, texto, arquivos);
+      return;
+    }
     timers.current.push(
       window.setTimeout(
         () =>
@@ -369,8 +566,10 @@ export function ConversationView({
   const posicoes = posicoesDasMensagens(visiveis);
   const iNaoLida = buscaAtiva ? -1 : indicePrimeiraNaoLida(visiveis, naoLidasIniciais, user.id);
   const iMinhaUltima = visiveis.findLastIndex((m) => m.autor.id === user.id && !m.deletedAt);
+  const lida = (m: MensagemLocal) =>
+    m.entrega === 'LIDA' || (!!lidoAte && new Date(m.createdAt) <= new Date(lidoAte));
   const statusMinha = (m: MensagemLocal) =>
-    m.status === 'enviando' ? 'Enviando…' : m.entrega === 'LIDA' ? '✓✓ Visto' : '✓ Enviada';
+    m.status === 'enviando' ? 'Enviando…' : lida(m) ? '✓✓ Visto' : '✓ Enviada';
 
   const anexosDaConversa = mensagens.flatMap((m) =>
     m.deletedAt
@@ -500,46 +699,48 @@ export function ConversationView({
             >
               <Search size={18} aria-hidden />
             </button>
-            <span className="relative">
-              <button
-                type="button"
-                aria-label="Mais opções da conversa"
-                aria-haspopup="menu"
-                aria-expanded={menuTopo}
-                onClick={() => setMenuTopo((v) => !v)}
-                className={iconeBtn}
-              >
-                <Ellipsis size={18} aria-hidden />
-              </button>
-              {menuTopo ? (
-                <div
-                  role="menu"
-                  aria-label="Opções da conversa"
-                  onKeyDown={(e) => e.key === 'Escape' && setMenuTopo(false)}
-                  className="absolute top-full right-0 z-30 mt-1 w-56 animate-modal rounded-card border border-border bg-raised p-1.5 shadow-raised"
+            {recursos.ajustesDaConversa ? (
+              <span className="relative">
+                <button
+                  type="button"
+                  aria-label="Mais opções da conversa"
+                  aria-haspopup="menu"
+                  aria-expanded={menuTopo}
+                  onClick={() => setMenuTopo((v) => !v)}
+                  className={iconeBtn}
                 >
-                  {[
-                    { label: 'Fixar conversa', Icone: Pin },
-                    { label: 'Silenciar', Icone: BellOff },
-                  ].map(({ label, Icone }) => (
-                    <button
-                      key={label}
-                      type="button"
-                      role="menuitem"
-                      autoFocus={label === 'Fixar conversa'}
-                      onClick={() => {
-                        setMenuTopo(false);
-                        // TODO(Fase 5): gravar fixada/silenciada na API.
-                        setAviso(`${label}: grava a partir da Fase 5`);
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[13.5px] font-medium text-text outline-none hover:bg-bg focus-visible:bg-bg"
-                    >
-                      <Icone size={16} aria-hidden className="text-muted" /> {label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </span>
+                  <Ellipsis size={18} aria-hidden />
+                </button>
+                {menuTopo ? (
+                  <div
+                    role="menu"
+                    aria-label="Opções da conversa"
+                    onKeyDown={(e) => e.key === 'Escape' && setMenuTopo(false)}
+                    className="absolute top-full right-0 z-30 mt-1 w-56 animate-modal rounded-card border border-border bg-raised p-1.5 shadow-raised"
+                  >
+                    {[
+                      { label: 'Fixar conversa', Icone: Pin },
+                      { label: 'Silenciar', Icone: BellOff },
+                    ].map(({ label, Icone }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        role="menuitem"
+                        autoFocus={label === 'Fixar conversa'}
+                        onClick={() => {
+                          setMenuTopo(false);
+                          // TODO(Fase 5): gravar fixada/silenciada na API.
+                          setAviso(`${label}: grava a partir da Fase 5`);
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[13.5px] font-medium text-text outline-none hover:bg-bg focus-visible:bg-bg"
+                      >
+                        <Icone size={16} aria-hidden className="text-muted" /> {label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </span>
+            ) : null}
           </div>
         </div>
         {/* Celular: abas abaixo do cabeçalho. */}
@@ -607,6 +808,18 @@ export function ConversationView({
             onScroll={aoRolar}
             className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4 lg:px-8"
           >
+            {historico?.temMais ? (
+              <div className="mt-2 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => void carregarAnteriores()}
+                  disabled={carregandoMais}
+                  className="rounded-full border border-border bg-surface px-4 py-1.5 text-[12.5px] font-semibold text-primary-ink shadow-card hover:bg-bg disabled:opacity-60"
+                >
+                  {carregandoMais ? 'Carregando…' : 'Carregar mensagens anteriores'}
+                </button>
+              </div>
+            ) : null}
             <p className="mx-auto mt-2 max-w-sm text-center text-[12px] leading-relaxed text-muted">
               Mensagens e anexos com mais de {Math.round(retencaoDias / 30)} meses são apagados
               automaticamente.
@@ -661,6 +874,13 @@ export function ConversationView({
                       destaque={buscaAtiva}
                       userId={user.id}
                       acoes={acoes}
+                      onReenviar={() =>
+                        void enviarPeloServidor(
+                          m.clientId ?? m.id,
+                          m.conteudo ?? '',
+                          pendentes.current.get(m.clientId ?? m.id) ?? [],
+                        )
+                      }
                     />
                   </Fragment>
                 );
@@ -855,13 +1075,15 @@ export function ConversationView({
         onClose={() => setExcluir(null)}
         onConfirm={() =>
           excluir &&
-          setMensagens((l) =>
-            l.map((m) =>
-              m.id === excluir.id
-                ? { ...m, deletedAt: new Date().toISOString(), conteudo: null }
-                : m,
-            ),
-          )
+          (api
+            ? apagarPeloServidor(excluir)
+            : setMensagens((l) =>
+                l.map((m) =>
+                  m.id === excluir.id
+                    ? { ...m, deletedAt: new Date().toISOString(), conteudo: null }
+                    : m,
+                ),
+              ))
         }
         titulo="Excluir mensagem?"
         descricao="Ela some para todos na conversa."

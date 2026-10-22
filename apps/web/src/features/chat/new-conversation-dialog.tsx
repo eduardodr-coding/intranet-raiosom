@@ -7,17 +7,26 @@ import {
   type SessionUser,
   type SetorDTO,
 } from '@intranet/shared';
+import { LoaderCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { inputClasses } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
 
+/** Ligação com o servidor (chat de verdade). Sem ela o diálogo é só a demonstração. */
+export interface ApiNovaConversa {
+  /** Pessoas com quem se pode conversar. */
+  pessoas: () => Promise<PessoaDTO[]>;
+  /** Abre (ou cria) a conversa direta e devolve o endereço dela. */
+  abrirDireta: (userId: string) => Promise<string>;
+  criarGrupo: (nome: string, memberIds: string[], setorIds: string[]) => Promise<string>;
+}
+
 /**
- * Nova conversa direta (todos) ou novo grupo (só Superior/Admin, checado de novo na API).
- * A criação de fato chega com a API do chat na Fase 5.
+ * Nova conversa direta (todos) ou novo grupo (só Superior/Admin, checado de novo no servidor).
  */
 export function NewConversationDialog({
   open,
@@ -27,6 +36,7 @@ export function NewConversationDialog({
   pessoas,
   setores,
   podeCriarGrupo,
+  api,
 }: {
   open: boolean;
   onClose: () => void;
@@ -35,20 +45,53 @@ export function NewConversationDialog({
   pessoas: PessoaDTO[];
   setores: SetorDTO[];
   podeCriarGrupo: boolean;
+  api?: ApiNovaConversa | undefined;
 }) {
   const router = useRouter();
+  const [lista, setLista] = useState<PessoaDTO[]>(pessoas);
+  const [nomeGrupo, setNomeGrupo] = useState('');
+  const [setoresEscolhidos, setSetoresEscolhidos] = useState<Set<string>>(new Set());
+  const [ocupado, setOcupado] = useState(false);
+
   const [aba, setAba] = useState<'direta' | 'grupo'>('direta');
   const [busca, setBusca] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
+
+  // Chat de verdade: a lista de pessoas vem do servidor quando o diálogo abre.
+  useEffect(() => {
+    if (!open || !api) return;
+    let vivo = true;
+    api.pessoas().then(
+      (p) => vivo && setLista(p),
+      () => vivo && setAviso('Não foi possível carregar as pessoas. Tente de novo.'),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [open, api]);
   const [membros, setMembros] = useState<Set<string>>(new Set());
   const termo = normalizarBusca(busca);
-  const candidatos = pessoas.filter(
+  const candidatos = (api ? lista : pessoas).filter(
     (p) =>
       p.id !== user.id &&
       (!termo || normalizarBusca(`${p.nome} ${p.setor ?? ''} ${p.cargo ?? ''}`).includes(termo)),
   );
 
-  function abrirDireta(p: PessoaDTO) {
+  async function abrirDireta(p: PessoaDTO) {
+    if (api) {
+      if (ocupado) return;
+      setOcupado(true);
+      try {
+        const id = await api.abrirDireta(p.id);
+        onClose();
+        router.push(`/chat/?c=${id}`);
+      } catch (e) {
+        setAviso(e instanceof Error ? e.message : 'Não foi possível abrir a conversa.');
+      } finally {
+        setOcupado(false);
+      }
+      return;
+    }
     const existente = conversas.find((c) => c.tipo === 'DIRECT' && c.nome === p.nome);
     if (existente) {
       onClose();
@@ -56,6 +99,33 @@ export function NewConversationDialog({
     } else {
       setAviso(`A conversa com ${p.nome} será criada quando a API do chat estiver ativa (Fase 5).`);
     }
+  }
+
+  async function criarGrupo() {
+    if (!api || ocupado) return;
+    if (nomeGrupo.trim().length < 2) {
+      setAviso('Dê um nome ao grupo.');
+      return;
+    }
+    setOcupado(true);
+    try {
+      const id = await api.criarGrupo(nomeGrupo.trim(), [...membros], [...setoresEscolhidos]);
+      onClose();
+      router.push(`/chat/?c=${id}`);
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : 'Não foi possível criar o grupo.');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  function alternarSetor(id: string) {
+    setSetoresEscolhidos((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
   }
 
   function alternar(id: string) {
@@ -83,12 +153,14 @@ export function NewConversationDialog({
       rodape={
         aba === 'grupo' ? (
           <Button
+            disabled={ocupado}
             onClick={() =>
-              setAviso(
-                'A criação de grupos entra com a API do chat (Fase 5). A validação do perfil já está pronta.',
-              )
+              api
+                ? void criarGrupo()
+                : setAviso('A criação de grupos só funciona no chat de verdade.')
             }
           >
+            {ocupado ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : null}
             Criar grupo
           </Button>
         ) : undefined
@@ -119,7 +191,13 @@ export function NewConversationDialog({
           <>
             <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text">
               Nome do grupo
-              <input className={inputClasses} placeholder="Ex.: Recepção Gravataí" maxLength={80} />
+              <input
+                className={inputClasses}
+                placeholder="Ex.: Recepção Gravataí"
+                maxLength={80}
+                value={nomeGrupo}
+                onChange={(e) => setNomeGrupo(e.target.value)}
+              />
             </label>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1.5 text-[13px] font-medium text-text">
@@ -131,7 +209,13 @@ export function NewConversationDialog({
                     key={s.id}
                     className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[12px] text-text"
                   >
-                    <input type="checkbox" className="accent-primary" /> {s.nome}
+                    <input
+                      type="checkbox"
+                      className="accent-primary"
+                      checked={setoresEscolhidos.has(s.id)}
+                      onChange={() => alternarSetor(s.id)}
+                    />{' '}
+                    {s.nome}
                   </label>
                 ))}
               </div>

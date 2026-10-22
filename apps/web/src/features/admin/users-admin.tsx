@@ -381,6 +381,10 @@ export function UsersAdmin({
                       name="username"
                       label="Usuário (login)"
                       ajuda="Ex.: nome.sobrenome"
+                      spellCheck={false}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      autoComplete="off"
                       erro={erros.username}
                     />
                   )}

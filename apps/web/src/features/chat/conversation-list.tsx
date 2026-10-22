@@ -26,7 +26,8 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { inputClasses } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
-import { NewConversationDialog } from './new-conversation-dialog';
+import { type ApiNovaConversa, NewConversationDialog } from './new-conversation-dialog';
+import { useRecursos } from './recursos';
 import { AvatarGrupo, AvatarPresenca } from './presenca';
 
 type Filtro = 'todas' | 'naoLidas' | 'grupos' | 'pessoas';
@@ -161,23 +162,24 @@ function Item({
   c,
   ajuste,
   ativa,
-  base,
+  href,
   userId,
   onAjustar,
 }: {
   c: ConversationSummaryDTO;
   ajuste: Ajuste;
   ativa: boolean;
-  base: string;
+  href: string;
   userId: string;
   onAjustar: (a: Partial<Ajuste>) => void;
 }) {
+  const recursos = useRecursos();
   const naoLida = ajuste.naoLidas > 0;
   const status = c.tipo === 'DIRECT' && c.presenca ? `, ${PRESENCA_LABEL[c.presenca]}` : '';
   return (
     <li className="group/item relative">
       <Link
-        href={`${base}/${c.id}`}
+        href={href}
         aria-current={ativa ? 'page' : undefined}
         aria-label={`${c.nome}${status}${naoLida ? `, ${ajuste.naoLidas} não lidas` : ''}${ajuste.silenciada ? ', silenciada' : ''}`}
         className={cn(
@@ -237,7 +239,9 @@ function Item({
           </span>
         </span>
       </Link>
-      <MenuItem conversa={c} ajuste={ajuste} onAjustar={onAjustar} />
+      {recursos.ajustesDaConversa ? (
+        <MenuItem conversa={c} ajuste={ajuste} onAjustar={onAjustar} />
+      ) : null}
     </li>
   );
 }
@@ -288,6 +292,8 @@ export function ConversationList({
   setores,
   podeCriarGrupo,
   base = '/chat',
+  hrefConversa,
+  api,
   className,
 }: {
   user: SessionUser;
@@ -298,8 +304,13 @@ export function ConversationList({
   podeCriarGrupo: boolean;
   /** Prefixo dos links das conversas (a pré-visualização usa /preview/chat). */
   base?: string;
+  /** Endereço de cada conversa (o chat de verdade usa /chat/?c=<id>). */
+  hrefConversa?: (id: string) => string;
+  /** Chat de verdade: cria conversas e grupos no servidor. */
+  api?: ApiNovaConversa;
   className?: string;
 }) {
+  const recursos = useRecursos();
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [nova, setNova] = useState(false);
@@ -312,7 +323,9 @@ export function ConversationList({
     ),
   );
   const ajusteDe = (c: ConversationSummaryDTO) =>
-    ajustes[c.id] ?? { fixada: !!c.fixada, silenciada: !!c.silenciada, naoLidas: c.naoLidas };
+    recursos.ajustesDaConversa
+      ? (ajustes[c.id] ?? { fixada: !!c.fixada, silenciada: !!c.silenciada, naoLidas: c.naoLidas })
+      : { fixada: false, silenciada: false, naoLidas: c.naoLidas };
 
   const termo = normalizarBusca(busca);
   const visiveis = conversas.filter((c) => {
@@ -333,7 +346,7 @@ export function ConversationList({
       c={c}
       ajuste={ajusteDe(c)}
       ativa={c.id === ativaId}
-      base={base}
+      href={hrefConversa ? hrefConversa(c.id) : `${base}/${c.id}`}
       userId={user.id}
       onAjustar={ajustar(c.id)}
     />
@@ -436,6 +449,7 @@ export function ConversationList({
         pessoas={pessoas}
         setores={setores}
         podeCriarGrupo={podeCriarGrupo}
+        api={api}
       />
     </section>
   );
