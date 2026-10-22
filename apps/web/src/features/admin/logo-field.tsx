@@ -6,6 +6,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { IMAGEM_ORIGINAL_MAX_BYTES, prepararImagem, tipoDeImagemAceito } from '@/lib/imagem';
 import { ConvenioLogo } from '../directory/convenio-logo';
+import { EnquadrarFoto } from '../perfil/enquadrar-foto';
 
 type Variante = 'logo' | 'foto' | 'banner';
 
@@ -31,6 +32,13 @@ export function LogoField({
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(atual);
   const [erro, setErro] = useState<string | null>(null);
+  const [paraEnquadrar, setParaEnquadrar] = useState<File | null>(null);
+
+  function usar(blob: Blob) {
+    setErro(null);
+    setPreview(URL.createObjectURL(blob));
+    onChange({ tipo: 'nova', blob });
+  }
 
   // Libera a URL temporária da pré-visualização ao trocar de imagem ou fechar o formulário.
   useEffect(
@@ -52,11 +60,14 @@ export function LogoField({
       setErro('Imagem muito grande (máximo 10 MB).');
       return;
     }
-    try {
-      const blob = await prepararImagem(arquivo, variante);
+    // Foto de pessoa: a janela de enquadramento (aproximar, afastar, posicionar).
+    if (variante === 'foto') {
       setErro(null);
-      setPreview(URL.createObjectURL(blob));
-      onChange({ tipo: 'nova', blob });
+      setParaEnquadrar(arquivo);
+      return;
+    }
+    try {
+      usar(await prepararImagem(arquivo, variante));
     } catch {
       setErro('Não foi possível ler essa imagem. Tente outra.');
     }
@@ -101,6 +112,21 @@ export function LogoField({
           ) : null}
         </div>
       </div>
+      {variante === 'foto' ? (
+        <EnquadrarFoto
+          arquivo={paraEnquadrar}
+          titulo="Ajustar a foto"
+          onCancelar={() => setParaEnquadrar(null)}
+          onConfirmar={(blob) => {
+            usar(blob);
+            setParaEnquadrar(null);
+          }}
+          onErro={(m) => {
+            setErro(m);
+            setParaEnquadrar(null);
+          }}
+        />
+      ) : null}
       <input
         ref={input}
         type="file"

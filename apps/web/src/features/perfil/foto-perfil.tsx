@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { type ChangeEvent, useRef, useState, useTransition } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { enviarFoto, removerFoto } from '@/lib/actions/perfil';
-import { prepararImagem, tipoDeImagemAceito } from '@/lib/imagem';
+import { IMAGEM_ORIGINAL_MAX_BYTES, tipoDeImagemAceito } from '@/lib/imagem';
+import { EnquadrarFoto } from './enquadrar-foto';
 
 /** Foto do perfil com botões para trocar e remover. */
 export function FotoPerfil({ nome, avatarUrl }: { nome: string; avatarUrl: string | null }) {
@@ -13,6 +14,7 @@ export function FotoPerfil({ nome, avatarUrl }: { nome: string; avatarUrl: strin
   const input = useRef<HTMLInputElement>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  const [escolhida, setEscolhida] = useState<File | null>(null);
 
   function aoEscolher(e: ChangeEvent<HTMLInputElement>) {
     const arquivo = e.target.files?.[0];
@@ -22,18 +24,26 @@ export function FotoPerfil({ nome, avatarUrl }: { nome: string; avatarUrl: strin
       setErro('Escolha uma imagem JPG, PNG ou WebP.');
       return;
     }
+    if (arquivo.size > IMAGEM_ORIGINAL_MAX_BYTES) {
+      setErro('Imagem muito grande (máximo 10 MB).');
+      return;
+    }
     setErro(null);
-    iniciar(async () => {
-      try {
-        const form = new FormData();
-        form.set('foto', await prepararImagem(arquivo, 'foto'), 'foto.webp');
-        const r = await enviarFoto(form);
-        if (r.erro) setErro(r.erro);
-        else router.refresh();
-      } catch {
-        setErro('Não foi possível ler essa imagem. Tente outra.');
-      }
-    });
+    // Abre a janela para a pessoa enquadrar (aproximar, afastar, posicionar) antes de enviar.
+    setEscolhida(arquivo);
+  }
+
+  async function enviarEnquadrada(foto: Blob) {
+    const form = new FormData();
+    form.set('foto', foto, 'foto.webp');
+    try {
+      const r = await enviarFoto(form);
+      if (r.erro) setErro(r.erro);
+      else router.refresh();
+    } catch {
+      setErro('Não foi possível enviar a foto. Tente de novo.');
+    }
+    setEscolhida(null);
   }
 
   function aoRemover() {
@@ -88,6 +98,15 @@ export function FotoPerfil({ nome, avatarUrl }: { nome: string; avatarUrl: strin
           Remover foto
         </button>
       ) : null}
+      <EnquadrarFoto
+        arquivo={escolhida}
+        onCancelar={() => setEscolhida(null)}
+        onConfirmar={enviarEnquadrada}
+        onErro={(m) => {
+          setErro(m);
+          setEscolhida(null);
+        }}
+      />
       {erro ? (
         <p role="alert" className="max-w-[160px] text-center text-[12px] text-danger-ink">
           {erro}

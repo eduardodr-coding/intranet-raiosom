@@ -121,6 +121,7 @@ await ir(page, '/perfil/');
 await page
   .locator('input[type=file]')
   .setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: png(600, 400, [200, 40, 40]) });
+await page.getByRole('button', { name: 'Usar esta foto' }).click();
 await page.waitForSelector('main img[src*="tipo=avatar"]', { timeout: 15000 }).catch(() => {});
 const av = page.locator('main img[src*="tipo=avatar"]').first();
 const srcAvatar = (await av.count()) ? await av.getAttribute('src') : null;

@@ -82,6 +82,7 @@ const larguraNatural = (img) => img.evaluate((i) => i.naturalWidth).catch(() => 
     mimeType: 'image/png',
     buffer: png(600, 400, [200, 40, 40]),
   });
+  await page.getByRole('button', { name: 'Usar esta foto' }).click();
   await page.waitForSelector('img[src*="/arquivos/avatar/"]', { timeout: 15000 }).catch(() => {});
   const av = page.locator('img[src*="/arquivos/avatar/"]').first();
   const srcPerfil = (await av.count()) > 0 ? await av.getAttribute('src') : null;
@@ -162,6 +163,7 @@ const larguraNatural = (img) => img.evaluate((i) => i.naturalWidth).catch(() => 
   await form
     .locator('input[type=file]')
     .setInputFiles({ name: 'm.png', mimeType: 'image/png', buffer: png(900, 700, [30, 130, 80]) });
+  await page.getByRole('button', { name: 'Usar esta foto' }).click();
   await page.waitForTimeout(1200);
   await form.getByRole('button', { name: 'Salvar' }).click();
   await page.waitForTimeout(3000);
