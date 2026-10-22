@@ -71,6 +71,7 @@ const compartilhado = {
   linkChaves: [...shared.EXTERNAL_LINK_KEYS],
   auditAcoes: [...shared.AUDIT_ACOES],
   postCategorias: [...shared.POST_CATEGORIAS],
+  setoresOficiais: [...shared.SETORES_OFICIAIS],
   limites: { ...shared.LIMITS },
 };
 writeFileSync(

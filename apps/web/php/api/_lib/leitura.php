@@ -15,7 +15,11 @@ function dto_setor(array $s): array
 
 function ler_setores(): array
 {
-    $lista = consultar('SELECT id, nome, sigla, unidade FROM setores');
+    $oficiais = c()['setoresOficiais'];
+    $lista = array_values(array_filter(
+        consultar('SELECT id, nome, sigla, unidade FROM setores'),
+        fn ($s) => in_array($s['nome'], $oficiais, true),
+    ));
     // Ordem alfabética em português (sem depender da ordenação do banco: maiúsculas e acentos).
     usort($lista, fn ($a, $b) => strcmp(normalizar($a['nome']), normalizar($b['nome'])));
     return array_map('dto_setor', $lista);

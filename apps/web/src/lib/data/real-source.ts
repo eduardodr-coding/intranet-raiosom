@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@intranet/db';
 import {
+  SETORES_OFICIAIS,
   type AuditAcao,
   type AuditLogDTO,
   type AuditQuery,
@@ -37,9 +38,9 @@ export const urlArquivo = (tipo: string, id: string, versao: Date) =>
  */
 export class RealSource {
   async setores(): Promise<SetorDTO[]> {
-    const lista = (await prisma().setor.findMany()).sort((a, b) =>
-      a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }),
-    );
+    const lista = (await prisma().setor.findMany())
+      .filter((s) => (SETORES_OFICIAIS as readonly string[]).includes(s.nome))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
     return lista.map((s) => ({ id: s.id, nome: s.nome, sigla: s.sigla, unidade: s.unidade }));
   }
 

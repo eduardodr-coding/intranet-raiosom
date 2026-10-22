@@ -43,3 +43,25 @@ export const CHAT_ATTACHMENT_MIME = [
   'image/heic',
 ] as const;
 export type ChatAttachmentMime = (typeof CHAT_ATTACHMENT_MIME)[number];
+
+/**
+ * Setores oficiais da clínica (a mesma lista do portal de chamados), em ordem alfabética.
+ * Só estes aparecem para escolher; setores antigos que ainda estejam ligados a ramais continuam
+ * no banco só para o ramal mostrar o nome de sempre.
+ */
+export const SETORES_OFICIAIS = [
+  'Agendamento',
+  'Compras',
+  'Digitação',
+  'Diretoria',
+  'Enfermagem',
+  'Entrega de Exames',
+  'Faturamento',
+  'Jurídico',
+  'Qualidade',
+  'Radiologia',
+  'Recepção',
+  'RH',
+  'Segurança do Trabalho',
+  'Tecnologia da Informação',
+] as const;

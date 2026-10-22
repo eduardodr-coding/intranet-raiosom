@@ -33,7 +33,7 @@ SELECT gen_random_uuid(), v.nome, v.publico, v.sigla
   ) AS v(nome, publico, sigla)
  WHERE NOT EXISTS (SELECT 1 FROM "setores" s WHERE s."nome" = v.nome);
 
--- 3) Setores que saíram da lista: pessoas, ramais e publicações vão para o mais próximo.
+-- 3) Setores que saíram da lista: pessoas e publicações vão para o mais próximo (ramais não são alterados).
 DROP TABLE IF EXISTS "_setores_mapa";
 CREATE TEMP TABLE "_setores_mapa" ("antigo" text, "novo" text);
 INSERT INTO "_setores_mapa" VALUES
@@ -54,13 +54,6 @@ UPDATE "users" u
   JOIN "setores" n ON n."nome" = m."novo"
  WHERE u."setor_id" = a."id";
 
-UPDATE "ramais" r
-   SET "setor_id" = n."id"
-  FROM "setores" a
-  JOIN "_setores_mapa" m ON m."antigo" = a."nome"
-  JOIN "setores" n ON n."nome" = m."novo"
- WHERE r."setor_id" = a."id";
-
 UPDATE "posts" p
    SET "setor_autor_id" = n."id"
   FROM "setores" a
@@ -68,6 +61,10 @@ UPDATE "posts" p
   JOIN "setores" n ON n."nome" = m."novo"
  WHERE p."setor_autor_id" = a."id";
 
-DELETE FROM "setores" WHERE "nome" IN (SELECT "antigo" FROM "_setores_mapa");
+-- Ramais NÃO são alterados: o setor antigo que algum ramal ainda usa fica no banco (escondido da
+-- lista de escolha) só para o ramal continuar mostrando o nome de sempre.
+DELETE FROM "setores" s
+ WHERE s."nome" IN (SELECT "antigo" FROM "_setores_mapa")
+   AND NOT EXISTS (SELECT 1 FROM "ramais" r WHERE r."setor_id" = s."id");
 
 DROP TABLE "_setores_mapa";
