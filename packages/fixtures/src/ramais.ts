@@ -83,19 +83,23 @@ CACHOEIRINHA;Cachoeirinha;210;Recepção 2º andar
 
 /**
  * Associação ao setor só quando é óbvia e o setor já existe (nomes de SETORES_BASE em
- * apps/api/prisma/seed.ts). Sem correspondência fica null: Compras, Digitação, Qualidade,
- * Telefonia, Portaria, Caixa, Interpretação, salas de médicos etc. não têm setor cadastrado.
+ * apps/api/prisma/seed.ts). Sem correspondência fica null: Telefonia, Portaria, Caixa, Interpretação, salas de médicos etc. não têm setor cadastrado.
  */
 const REGRAS_SETOR: ReadonlyArray<readonly [RegExp, string]> = [
   [/^Recep/, 'Recepção'],
   [/^(Posto Enfermagem|Enf\.)/, 'Enfermagem'],
-  [/^(Comando RM|Sala RM)/, 'Ressonância Magnética'],
-  [/^Tomografia/, 'Tomografia'],
+  [/^(Comando RM|Sala RM)/, 'Radiologia'],
+  [/^Tomografia/, 'Radiologia'],
   [/^Suporte TI/, 'Tecnologia da Informação'],
-  [/^(RX \/|Sala de RX)/, 'Raio-X'],
+  [/^(RX \/|Sala de RX)/, 'Radiologia'],
   [/^(Agendamento|Superv\. Agend\.)/, 'Agendamento'],
   [/^Faturamento/, 'Faturamento'],
-  [/^RH /, 'Recursos Humanos'],
+  [/^RH /, 'RH'],
+  [/^Compras/, 'Compras'],
+  [/^Digita/, 'Digitação'],
+  [/^Qualidade/, 'Qualidade'],
+  [/^Entrega/, 'Entrega de Exames'],
+  [/^Jur[ií]dico/, 'Jurídico'],
 ];
 
 /** "Ramais mais usados" da home (Gravataí). Ajustável depois pelo painel. */

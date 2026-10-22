@@ -126,7 +126,7 @@ await campo.setInputFiles({
   mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   buffer: xlsx([
     ['Nome', 'Perfil', 'Setor'],
-    [nomeA, 'Chefe', 'Recursos Humanos'],
+    [nomeA, 'Chefe', 'RH'],
   ]),
 });
 await page.getByRole('button', { name: 'Conferir planilha' }).click();
@@ -146,7 +146,7 @@ await campo.setInputFiles({
   mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   buffer: xlsx([
     ['Nome', 'Usuário', 'Perfil', 'Setor', 'Cargo'],
-    [nomeA, userA, 'Supervisor', 'Recursos Humanos', 'Coordenação'],
+    [nomeA, userA, 'Supervisor', 'RH', 'Coordenação'],
     [nomeB, userB, '', '', ''],
   ]),
 });

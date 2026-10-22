@@ -38,7 +38,7 @@ describe('planilha de ramais (dados reais da TI)', () => {
       'Tecnologia da Informação',
       'Tecnologia da Informação',
     ]);
-    expect(RAMAIS_REAIS.find((r) => r.numero === '109')?.setor).toBeNull(); // Compras
+    expect(RAMAIS_REAIS.find((r) => r.numero === '109')?.setor).toBe('Compras');
   });
 
   it('marca os 7 "Ramais mais usados" pedidos', () => {
@@ -85,7 +85,8 @@ describe('seed:ramais', () => {
     const r = await seedRamais(prisma);
     expect(r).toMatchObject({ planilha: 71, criados: 71, atualizados: 0, setoresAusentes: [] });
     expect(ramais.size).toBe(71);
-    expect(ramais.get('GRAVATAI:131')).toMatchObject({ setorId: 'setor-0', local: '3º andar' });
+    const ti = SETORES_BASE.findIndex((x) => x.nome === 'Tecnologia da Informação');
+    expect(ramais.get('GRAVATAI:131')).toMatchObject({ setorId: `setor-${ti}`, local: '3º andar' });
   });
 
   it('rodar duas vezes não duplica nem muda nada', async () => {

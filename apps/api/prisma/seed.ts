@@ -11,24 +11,25 @@ import { hashPassword } from '../src/auth/password.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { criarPrisma } from './client.js';
 
+/**
+ * Setores oficiais da clínica (a mesma lista do portal de chamados), em ordem alfabética. Mudou a
+ * lista? Crie também uma migração que ajuste o banco (ver 20261022120000_setores_oficiais).
+ */
 export const SETORES_BASE: { nome: string; nomePublico?: string; sigla?: string }[] = [
-  { nome: 'Tecnologia da Informação', nomePublico: 'Equipe de TI', sigla: 'TI' },
-  { nome: 'Recursos Humanos', sigla: 'RH' },
-  { nome: 'Recepção' },
   { nome: 'Agendamento', nomePublico: 'Supervisão de Agendamento' },
-  { nome: 'Faturamento' },
-  { nome: 'Financeiro' },
-  { nome: 'Enfermagem' },
-  { nome: 'Radiologia' },
-  { nome: 'Tomografia' },
-  { nome: 'Ressonância Magnética' },
-  { nome: 'Ultrassonografia' },
-  { nome: 'Raio-X' },
-  { nome: 'Mamografia' },
-  { nome: 'Laudos' },
-  { nome: 'Coordenação' },
-  { nome: 'Supervisão Técnica' },
+  { nome: 'Compras' },
+  { nome: 'Digitação' },
   { nome: 'Diretoria' },
+  { nome: 'Enfermagem' },
+  { nome: 'Entrega de Exames' },
+  { nome: 'Faturamento' },
+  { nome: 'Jurídico' },
+  { nome: 'Qualidade' },
+  { nome: 'Radiologia' },
+  { nome: 'Recepção' },
+  { nome: 'RH', sigla: 'RH' },
+  { nome: 'Segurança do Trabalho' },
+  { nome: 'Tecnologia da Informação', nomePublico: 'Equipe de TI', sigla: 'TI' },
 ];
 
 export const LINKS_BASE: Record<

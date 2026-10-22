@@ -164,6 +164,22 @@ export interface ContextoDeImportacao {
   criarSetores: boolean;
 }
 
+/**
+ * Nomes de setor que aparecem nas planilhas do RH e o setor oficial a que correspondem (chave sem
+ * acento, espaço ou pontuação). Só vale quando o setor oficial existe no sistema.
+ */
+export const EQUIVALENCIAS_DE_SETOR: Readonly<Record<string, string>> = {
+  recursoshumanos: 'RH',
+  ti: 'Tecnologia da Informação',
+  suporteti: 'Tecnologia da Informação',
+  sesmt: 'Segurança do Trabalho',
+  fechamentoeentregadeexames: 'Entrega de Exames',
+  entregadeexames: 'Entrega de Exames',
+  postodeenfermagem: 'Enfermagem',
+  postoenfermagem: 'Enfermagem',
+  atendimento: 'Recepção',
+};
+
 /** Máximo de linhas por importação (uma planilha enorme provavelmente está errada). */
 export const IMPORTACAO_MAX_LINHAS = 500;
 
@@ -212,7 +228,10 @@ export function planejarImportacao(
     }
 
     let setor = setorOriginal;
-    const existente = conhecidos.get(chave(setor));
+    const equivalente = EQUIVALENCIAS_DE_SETOR[chave(setor)];
+    const existente =
+      conhecidos.get(chave(setor)) ??
+      (equivalente ? conhecidos.get(chave(equivalente)) : undefined);
     if (existente) setor = existente;
     else if (setor) {
       setor = paraTitulo(setor);

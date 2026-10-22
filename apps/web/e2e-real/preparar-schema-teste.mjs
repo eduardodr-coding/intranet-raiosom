@@ -13,8 +13,8 @@ const ti = await db.setor.upsert({
   update: {},
 });
 const rh = await db.setor.upsert({
-  where: { nome: 'Recursos Humanos' },
-  create: { nome: 'Recursos Humanos', sigla: 'RH' },
+  where: { nome: 'RH' },
+  create: { nome: 'RH', sigla: 'RH' },
   update: {},
 });
 for (const [username, nome, role, setorId] of [

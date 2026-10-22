@@ -3,7 +3,7 @@ import { linhasDeMatriz, lerCsv, planejarImportacao, usuarioDoNome } from './imp
 
 const ctx = (extra: Partial<Parameters<typeof planejarImportacao>[1]> = {}) => ({
   usernamesExistentes: new Set<string>(),
-  setores: ['Recursos Humanos', 'Tecnologia da Informação'],
+  setores: ['RH', 'Tecnologia da Informação'],
   criarSetores: false,
   ...extra,
 });
@@ -20,13 +20,13 @@ describe('usuarioDoNome', () => {
 describe('lerCsv', () => {
   it('aceita ; ou , e BOM, e acha as colunas por apelido', () => {
     const csv =
-      '﻿Nome;Usuário;Perfil;Setor;Cargo;E-mail\r\nAna Lima;ana.l;Supervisor;Recursos Humanos;RH;a@x.com\r\n';
+      '﻿Nome;Usuário;Perfil;Setor;Cargo;E-mail\r\nAna Lima;ana.l;Supervisor;RH;RH;a@x.com\r\n';
     expect(lerCsv(csv)).toEqual([
       {
         nome: 'Ana Lima',
         usuario: 'ana.l',
         perfil: 'Supervisor',
-        setor: 'Recursos Humanos',
+        setor: 'RH',
         cargo: 'RH',
         email: 'a@x.com',
       },
