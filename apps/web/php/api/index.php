@@ -98,7 +98,6 @@ match ($r) {
     'chat-lido' => chat_acao_lido(),
     'chat-direta' => chat_acao_direta(),
     'chat-grupo' => chat_acao_grupo(),
-    'chat-consultar' => chat_acao_consultar(),
     'mural-publicar' => mural_acao_publicar(),
     'mural-editar' => mural_acao_editar(),
     'mural-excluir' => mural_acao_excluir(),

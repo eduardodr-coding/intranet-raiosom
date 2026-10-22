@@ -105,20 +105,14 @@ node apps/web/e2e-real/hospedagem-php.mjs   # 47 verificações no navegador
 
 ## Relatório de uso do chat (Administração → Relatório do chat)
 
-Para a gestão acompanhar como a equipe usa o chat.
+Para a gestão acompanhar **só a quantidade de uso** do chat (LGPD: o conteúdo das conversas nunca é
+lido nem exibido por nenhuma tela ou rota).
 
-- **Supervisor** (`chat:report`): vê números das pessoas do **próprio setor** — mensagens, conversas,
-  dias com uso, última mensagem — e baixa a planilha (.csv). Não lê o texto das conversas.
-- **Administrador** (`chat:report` + `chat:audit`): vê todos os setores (ou filtra por um) e pode
-  abrir as conversas de uma pessoa. Isso exige **motivo** (10 a 300 caracteres) e cada consulta fica
-  na **Auditoria** ("Consultou conversas": quem, de quem, período e motivo), registrada *antes* de o
-  conteúdo ser entregue.
-- Mensagens apagadas pela pessoa não têm texto; aparecem só como "Mensagem apagada".
-- O chat mostra um aviso fixo de que a gestão acompanha o uso. Avise a equipe antes de ligar
-  (LGPD: finalidade e transparência).
-- Para dar leitura de conteúdo também aos supervisores, inclua `'chat:audit'` para `SUPERIOR` em
-  `packages/shared/src/permissions.ts` e reempacote.
-- Rotas: `GET ?r=chat-relatorio` e `POST ?r=chat-consultar` (`_lib/relatorio-chat.php`).
+- **Supervisor** (`chat:report`): vê, para as pessoas do **próprio setor**, mensagens, conversas, dias
+  com uso e última mensagem, e baixa a planilha (.csv).
+- **Administrador**: o mesmo, para todos os setores, com filtro por setor.
+- O chat mostra um aviso fixo de que a gestão acompanha a quantidade de uso, sem ler as conversas.
+- Rota: `GET ?r=chat-relatorio` (`_lib/relatorio-chat.php`).
 
 ## CIPA, Brigadistas, Corpo Clínico e Convênios (blocos com foto)
 

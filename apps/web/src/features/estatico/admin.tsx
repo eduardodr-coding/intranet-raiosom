@@ -246,7 +246,7 @@ export function ImportarTela() {
 export function ChatRelatorioTela() {
   const eu = useSessao();
   // Só o administrador filtra por setor (e só ele pode ler a lista de setores do painel).
-  const admin = can(eu.role, 'chat:audit');
+  const admin = eu.role === 'ADMIN';
   return (
     <ComPermissao acao="chat:report">
       <ComDados carregar={() => (admin ? d.getSetores() : Promise.resolve([]))}>

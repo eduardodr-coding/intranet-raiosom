@@ -93,7 +93,7 @@ const rAdm = (await admin.get('chat-relatorio')).corpo;
 const linhaRec1 = rAdm.pessoas.find((p) => p.id === ids['Rec Um']);
 ok(
   'o administrador vê o relatório de todos',
-  rAdm.escopo.tipo === 'todos' && rAdm.pessoas.length >= 4 && rAdm.podeConsultar === true,
+  rAdm.escopo.tipo === 'todos' && rAdm.pessoas.length >= 4 && rAdm.podeFiltrarSetor === true,
 );
 ok(
   'os números do Rec Um batem: 4 mensagens, 2 conversas, 4 diretas, 1 dia',
@@ -140,16 +140,7 @@ ok(
     (p) => p.id === ids['Fat Um'],
   ),
 );
-ok(
-  '...e não pode ler conteúdo (403)',
-  (
-    await sup.post('chat-consultar', {
-      userId: ids['Rec Um'],
-      motivo: 'quero ver as conversas dele',
-    })
-  ).status === 403,
-);
-ok('...e o relatório dele não oferece a consulta', rSup.podeConsultar === false);
+ok('...e não filtra por setor (campo falso)', rSup.podeFiltrarSetor === false);
 
 // --- período
 ok(
@@ -163,64 +154,24 @@ ok(
 const antigo = (await admin.get('chat-relatorio', { de: '2020-01-01', ate: '2020-01-31' })).corpo;
 ok('período sem mensagens zera os números', antigo.resumo.mensagens === 0);
 
-// --- consultar o conteúdo
-ok(
-  'consulta sem motivo é recusada',
-  (await admin.post('chat-consultar', { userId: ids['Rec Um'], motivo: 'curto' })).corpo.erro,
-);
-const antesAud = (await admin.get('auditoria', { acao: 'CONSULTAR' })).corpo.length;
-const lida = (
-  await admin.post('chat-consultar', {
+// --- LGPD: não existe nenhum jeito de ler o conteúdo das conversas
+for (const [quem, pessoa] of [
+  ['administrador', admin],
+  ['supervisor', sup],
+]) {
+  const r = await pessoa.post('chat-consultar', {
     userId: ids['Rec Um'],
     motivo: 'Apuração de uso indevido do chat no atendimento',
-  })
-).corpo;
+  });
+  ok(
+    `a rota de ler conversas não existe mais (${quem})`,
+    r.status === 404 || r.status === 400,
+    String(r.status),
+  );
+}
 ok(
-  'o administrador lê as conversas da pessoa (as duas)',
-  lida.conversas?.length === 2,
-  JSON.stringify(lida.erro ?? ''),
-);
-const conv12 = lida.conversas.find(
-  (c) => c.participantes.length === 2 && c.mensagens.some((m) => m.texto?.includes('secreta')),
-);
-ok(
-  '...com as mensagens dos dois lados, em ordem, e quem escreveu',
-  conv12?.mensagens.length === 4 &&
-    conv12.mensagens[0].autor === `Rec Um ${sufixo}` &&
-    conv12.mensagens.at(-1).autor === `Rec Dois ${sufixo}`,
-);
-const depoisAud = (await admin.get('auditoria', { acao: 'CONSULTAR' })).corpo;
-ok(
-  'a consulta fica registrada na auditoria',
-  depoisAud.length === antesAud + 1 && depoisAud[0].alvo === `Rec Um ${sufixo}`,
-  JSON.stringify(depoisAud[0]),
-);
-ok(
-  'consultar pessoa que não existe dá 404',
-  (
-    await admin.post('chat-consultar', {
-      userId: randomUUID(),
-      motivo: 'motivo bem explicado aqui',
-    })
-  ).status === 404,
-);
-
-// --- mensagem apagada some
-const msgs = (await rec1.get('chat-sync', { c: c12 })).corpo.mensagens;
-await rec1.post('chat-apagar', { id: msgs[0].id });
-const lida2 = (
-  await admin.post('chat-consultar', {
-    userId: ids['Rec Um'],
-    motivo: 'Conferir mensagem apagada depois',
-  })
-).corpo;
-const c2 = lida2.conversas.find(
-  (c) =>
-    c.mensagens.length >= 4 && c.participantes.length === 2 && c.mensagens.some((m) => m.apagada),
-);
-ok(
-  'mensagem apagada aparece só como "apagada", sem o texto',
-  !!c2 && !JSON.stringify(lida2).includes('secreta 0'),
+  'o relatório do administrador não traz texto de mensagem em nenhum lugar',
+  !JSON.stringify((await admin.get('chat-relatorio')).corpo).includes('secreta'),
 );
 
 console.log(falhas === 0 ? '\nTudo certo.' : `\n${falhas} verificação(ões) falharam.`);

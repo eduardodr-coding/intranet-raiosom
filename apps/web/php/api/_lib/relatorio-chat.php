@@ -4,14 +4,11 @@
  *
  *  - chat-relatorio (GET): quem usa o chat, quanto e quando (números por pessoa, sem o texto das
  *    mensagens). Supervisor vê só as pessoas do próprio setor; administrador vê todas e filtra por setor.
- *  - chat-consultar (POST): lê o CONTEÚDO das conversas de uma pessoa num período. Só administrador,
- *    com motivo obrigatório; toda consulta fica registrada na auditoria (quem, de quem, período e
- *    motivo). Mensagens que a pessoa apagou não existem mais e por isso não aparecem.
+ * Só números: o conteúdo das conversas nunca é lido nem exibido.
  */
 declare(strict_types=1);
 
 const RELATORIO_MAX_DIAS = 366;
-const CONSULTA_MAX_MENSAGENS = 3000;
 
 /** Período em dias de Brasília (AAAA-MM-DD): devolve [início UTC, fim UTC (exclusivo), de, ate]. */
 function relatorio_periodo(): array
@@ -135,75 +132,7 @@ function chat_rota_relatorio(): void
         ],
         'pessoas' => $pessoas,
         'porDia' => array_map(fn ($d) => ['dia' => $d['dia'], 'mensagens' => (int) $d['n']], $porDia),
-        'podeConsultar' => pode($eu['role'], 'chat:audit'),
+        // Só o administrador vê todos os setores e filtra por um.
+        'podeFiltrarSetor' => $eu['role'] === 'ADMIN',
     ]);
-}
-
-/** Lê as conversas de uma pessoa no período. Registra a consulta na auditoria ANTES de entregar. */
-function chat_acao_consultar(): void
-{
-    $eu = exigir('chat:audit');
-    $alvoId = campo('userId');
-    $alvo = eh_uuid($alvoId) ? uma('SELECT id, nome FROM users WHERE id = ?', [$alvoId]) : null;
-    if (!$alvo) {
-        json(['erro' => 'Pessoa não encontrada.'], 404);
-    }
-    $motivo = trim((string) campo('motivo'));
-    if (mb_strlen($motivo) < 10) {
-        json(['erro' => 'Informe o motivo da consulta (pelo menos 10 caracteres).']);
-    }
-    if (mb_strlen($motivo) > 300) {
-        json(['erro' => 'O motivo pode ter no máximo 300 caracteres.']);
-    }
-    [$ini, $fim, $de, $ate] = relatorio_periodo();
-
-    $msgs = consultar(
-        'SELECT m.id, m.conversation_id, m.created_at, m.conteudo, m.deleted_at, u.nome AS autor,
-                (SELECT string_agg(a.nome_original, E\'\\n\' ORDER BY a.created_at) FROM message_attachments a WHERE a.message_id = m.id) AS anexos
-           FROM messages m JOIN users u ON u.id = m.author_id
-          WHERE m.created_at >= ?::timestamptz AND m.created_at < ?::timestamptz
-            AND m.conversation_id IN (SELECT conversation_id FROM conversation_members WHERE user_id = ?)
-          ORDER BY m.conversation_id, m.id
-          LIMIT ' . (CONSULTA_MAX_MENSAGENS + 1),
-        [pg_data($ini), pg_data($fim), $alvo['id']],
-    );
-    $cortou = count($msgs) > CONSULTA_MAX_MENSAGENS;
-    $msgs = array_slice($msgs, 0, CONSULTA_MAX_MENSAGENS);
-
-    $porConversa = [];
-    foreach ($msgs as $m) {
-        $porConversa[$m['conversation_id']][] = $m;
-    }
-    $conversas = [];
-    foreach ($porConversa as $cid => $lista) {
-        $c = uma('SELECT tipo, nome FROM conversations WHERE id = ?', [$cid]);
-        $participantes = array_column(consultar(
-            'SELECT u.nome FROM conversation_members cm JOIN users u ON u.id = cm.user_id WHERE cm.conversation_id = ? ORDER BY u.nome LIMIT 50',
-            [$cid],
-        ), 'nome');
-        $conversas[] = [
-            'id' => $cid,
-            'tipo' => $c['tipo'],
-            'nome' => $c['tipo'] === 'GROUP' ? $c['nome'] : implode(' e ', array_slice($participantes, 0, 2)),
-            'participantes' => $participantes,
-            'mensagens' => array_map(fn ($m) => [
-                'autor' => $m['autor'],
-                'quando' => iso($m['created_at']),
-                'texto' => $m['deleted_at'] ? null : $m['conteudo'],
-                'apagada' => $m['deleted_at'] !== null,
-                'anexos' => $m['anexos'] ? explode("\n", (string) $m['anexos']) : [],
-            ], $lista),
-        ];
-    }
-    usort($conversas, fn ($a, $b) => strcmp($b['mensagens'][count($b['mensagens']) - 1]['quando'], $a['mensagens'][count($a['mensagens']) - 1]['quando']));
-
-    // Fica registrado quem leu as conversas de quem, de que período e por quê.
-    auditar($eu['id'], 'CONSULTAR', 'Conversas do chat', $alvo['id'], null, [
-        'nome' => $alvo['nome'],
-        'periodo' => "$de a $ate",
-        'motivo' => $motivo,
-        'conversas' => count($conversas),
-        'mensagens' => count($msgs),
-    ]);
-    json(['pessoa' => $alvo['nome'], 'periodo' => ['de' => $de, 'ate' => $ate], 'conversas' => $conversas, 'cortou' => $cortou, 'limite' => CONSULTA_MAX_MENSAGENS]);
 }

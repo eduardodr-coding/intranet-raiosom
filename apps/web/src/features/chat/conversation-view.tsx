@@ -827,8 +827,7 @@ export function ConversationView({
             </p>
             {recursos.avisoDeUso ? (
               <p className="mx-auto mt-1 max-w-sm text-center text-[12px] leading-relaxed text-muted">
-                O chat é uma ferramenta de trabalho: a gestão acompanha o uso e pode consultar as
-                conversas quando necessário.
+                O chat é uma ferramenta de trabalho: a gestão acompanha só a quantidade de uso (quem usa e quanto), sem ler as conversas.
               </p>
             ) : null}
             {visiveis.length === 0 ? (

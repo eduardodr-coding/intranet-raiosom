@@ -1,13 +1,12 @@
 'use client';
 
 import { formatData, formatHora, type SetorDTO, ymdInTz } from '@intranet/shared';
-import { Download, Eye, ShieldCheck } from 'lucide-react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { Download } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
 import { TextField } from '@/components/ui/field';
-import { buscarDados, enviarAcao } from '@/lib/cliente/api';
+import { buscarDados } from '@/lib/cliente/api';
 import { AdminHeader, SelectField, Tabela, TabelaVazia, Td, Th } from './admin-ui';
 
 type PessoaRelatorio = {
@@ -34,29 +33,7 @@ type Relatorio = {
   resumo: { pessoas: number; ativas: number; semUso: number; mensagens: number; anexos: number };
   pessoas: PessoaRelatorio[];
   porDia: { dia: string; mensagens: number }[];
-  podeConsultar: boolean;
-  erro?: string;
-};
-
-type ConversaLida = {
-  id: string;
-  tipo: 'DIRECT' | 'GROUP';
-  nome: string;
-  participantes: string[];
-  mensagens: {
-    autor: string;
-    quando: string;
-    texto: string | null;
-    apagada: boolean;
-    anexos: string[];
-  }[];
-};
-
-type Consulta = {
-  pessoa: string;
-  conversas: ConversaLida[];
-  cortou: boolean;
-  limite: number;
+  podeFiltrarSetor: boolean;
   erro?: string;
 };
 
@@ -176,122 +153,6 @@ function Barras({ dias }: { dias: Relatorio['porDia'] }) {
   );
 }
 
-/** Leitura do conteúdo (só administrador): pede o motivo, avisa que fica registrado e mostra. */
-function ConsultaConversas({
-  pessoa,
-  de,
-  ate,
-  onClose,
-}: {
-  pessoa: PessoaRelatorio | null;
-  de: string;
-  ate: string;
-  onClose: () => void;
-}) {
-  const [motivo, setMotivo] = useState('');
-  const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState('');
-  const [lida, setLida] = useState<Consulta | null>(null);
-
-  async function consultar(e: FormEvent) {
-    e.preventDefault();
-    if (!pessoa) return;
-    setEnviando(true);
-    setErro('');
-    const r = await enviarAcao<Consulta>('chat-consultar', {
-      userId: pessoa.id,
-      motivo: motivo.trim(),
-      de,
-      ate,
-    });
-    setEnviando(false);
-    if (r.erro) setErro(r.erro);
-    else setLida(r);
-  }
-
-  return (
-    <Dialog
-      open={pessoa !== null}
-      onClose={onClose}
-      titulo={lida ? `Conversas de ${lida.pessoa}` : `Ver conversas de ${pessoa?.nome ?? ''}`}
-      descricao={`Período: ${dataCurta(de)} a ${dataCurta(ate)}`}
-      variante="drawer"
-      largura="max-w-[640px]"
-    >
-      {lida ? (
-        <div className="flex flex-col gap-5">
-          {lida.conversas.length === 0 ? (
-            <p className="text-[14px] text-muted">Nenhuma mensagem nesse período.</p>
-          ) : null}
-          {lida.cortou ? (
-            <p className="rounded-control bg-warning-soft px-3 py-2 text-[13px] text-warning-ink">
-              Mostrando só as primeiras {lida.limite} mensagens. Escolha um período menor para ver o
-              resto.
-            </p>
-          ) : null}
-          {lida.conversas.map((c) => (
-            <section key={c.id} className="rounded-control border border-border">
-              <h3 className="border-b border-border bg-bg px-3 py-2 text-[13px] font-semibold">
-                {c.tipo === 'GROUP' ? `Grupo: ${c.nome}` : c.nome}
-                <span className="ml-2 font-normal text-muted">
-                  {c.participantes.length} participante{c.participantes.length === 1 ? '' : 's'}
-                </span>
-              </h3>
-              <ul className="flex flex-col gap-2 p-3">
-                {c.mensagens.map((m, i) => (
-                  <li key={i} className="text-[13.5px] leading-5">
-                    <span className="font-semibold">{m.autor}</span>{' '}
-                    <span className="text-[12px] text-muted tabular-nums">
-                      {formatData(m.quando)} {formatHora(m.quando)}
-                    </span>
-                    <p
-                      className={
-                        m.apagada ? 'text-muted italic' : 'break-words whitespace-pre-wrap'
-                      }
-                    >
-                      {m.apagada ? 'Mensagem apagada' : m.texto}
-                    </p>
-                    {m.anexos.length > 0 ? (
-                      <p className="text-[12px] text-muted">Anexo: {m.anexos.join(', ')}</p>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <form onSubmit={consultar} className="flex flex-col gap-4">
-          <p className="flex items-start gap-2.5 rounded-control border border-warning/50 bg-warning-soft px-3.5 py-2.5 text-[13px] leading-5 text-warning-ink">
-            <ShieldCheck size={16} aria-hidden className="mt-0.5 shrink-0" />
-            <span>
-              Esta consulta fica registrada na auditoria, com o seu nome, a pessoa, o período e o
-              motivo. Use só para apurar uso indevido da ferramenta.
-            </span>
-          </p>
-          <TextField
-            id="cr-motivo"
-            label="Motivo da consulta"
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            maxLength={300}
-            erro={erro || undefined}
-            ajuda="Pelo menos 10 caracteres."
-          />
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={enviando || motivo.trim().length < 10}>
-              {enviando ? 'Abrindo…' : 'Ver conversas'}
-            </Button>
-          </div>
-        </form>
-      )}
-    </Dialog>
-  );
-}
-
 /**
  * Relatório de uso do chat para a gestão. Números por pessoa (quanto e quando usa); o texto das
  * mensagens só é aberto por administrador, com motivo e registro na auditoria.
@@ -302,7 +163,6 @@ export function ChatRelatorioAdmin({ setores }: { setores: SetorDTO[] }) {
   const [setor, setSetor] = useState('');
   const [r, setR] = useState<Relatorio | null>(null);
   const [erro, setErro] = useState('');
-  const [alvo, setAlvo] = useState<PessoaRelatorio | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -378,7 +238,7 @@ export function ChatRelatorioAdmin({ setores }: { setores: SetorDTO[] }) {
           min={de}
           onChange={(e) => e.target.value && setAte(e.target.value)}
         />
-        {r?.podeConsultar ? (
+        {r?.podeFiltrarSetor ? (
           <SelectField
             id="cr-setor"
             label="Setor"
@@ -430,11 +290,6 @@ export function ChatRelatorioAdmin({ setores }: { setores: SetorDTO[] }) {
                 <Th className="text-right">Conversas</Th>
                 <Th className="text-right">Dias com uso</Th>
                 <Th>Última mensagem</Th>
-                {r.podeConsultar ? (
-                  <Th>
-                    <span className="sr-only">Ações</span>
-                  </Th>
-                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -464,26 +319,11 @@ export function ChatRelatorioAdmin({ setores }: { setores: SetorDTO[] }) {
                       <span className="text-muted">Nunca</span>
                     )}
                   </Td>
-                  {r.podeConsultar ? (
-                    <Td className="text-right">
-                      {p.mensagens > 0 ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          aria-label={`Ver conversas de ${p.nome}`}
-                          onClick={() => setAlvo(p)}
-                        >
-                          <Eye size={15} aria-hidden /> Ver conversas
-                        </Button>
-                      ) : null}
-                    </Td>
-                  ) : null}
                 </tr>
               ))}
               {r.pessoas.length === 0 ? (
                 <TabelaVazia
-                  colunas={r.podeConsultar ? 7 : 6}
+                  colunas={6}
                   titulo="Nenhuma pessoa nesse filtro"
                   descricao="Escolha outro setor."
                 />
@@ -496,14 +336,6 @@ export function ChatRelatorioAdmin({ setores }: { setores: SetorDTO[] }) {
           Carregando…
         </p>
       )}
-
-      <ConsultaConversas
-        key={alvo?.id ?? 'nenhum'}
-        pessoa={alvo}
-        de={de}
-        ate={ate}
-        onClose={() => setAlvo(null)}
-      />
     </>
   );
 }

@@ -236,13 +236,11 @@ for (const [rota, rotulo, nome] of [
   const fe = page.getByRole('dialog', { name: 'Cadastrar pessoa' });
   await fe.getByLabel('Nome', { exact: true }).fill(nome);
   await fe.getByLabel('Função na equipe').fill('Titular');
-  await fe
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'foto.png',
-      mimeType: 'image/png',
-      buffer: png(500, 500, [90, 40, 130]),
-    });
+  await fe.locator('input[type=file]').setInputFiles({
+    name: 'foto.png',
+    mimeType: 'image/png',
+    buffer: png(500, 500, [90, 40, 130]),
+  });
   await page.getByRole('button', { name: 'Usar esta foto' }).click();
   await page.waitForTimeout(800);
   await fe.getByRole('button', { name: 'Salvar' }).click();

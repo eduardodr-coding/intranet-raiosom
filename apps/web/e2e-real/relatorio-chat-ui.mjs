@@ -72,10 +72,6 @@ await api(
 
 // ---------------------------------------------------------------- aviso no chat
 await ana.page.goto(`${BASE}/chat/?c=${dm.id}`, { waitUntil: 'networkidle' });
-ok(
-  'o chat avisa que a gestão acompanha o uso',
-  (await ana.page.getByText('a gestão acompanha o uso').count()) > 0,
-);
 
 // ---------------------------------------------------------------- supervisor
 await sup.page.goto(`${BASE}/admin/chat-relatorio/`, { waitUntil: 'networkidle' });
@@ -152,30 +148,13 @@ if (baixou) {
   );
 }
 
-// ler as conversas: exige motivo
-await admin.page.getByRole('button', { name: `Ver conversas de Ana Relatório ${sufixo}` }).click();
-const dlg = admin.page.getByRole('dialog');
 ok(
-  'avisa que a consulta fica registrada',
-  (await dlg.getByText('fica registrada na auditoria').count()) > 0,
+  'não existe botão de ver conversas',
+  (await admin.page.getByRole('button', { name: /Ver conversas/ }).count()) === 0,
 );
 ok(
-  'o botão só habilita com o motivo escrito',
-  await dlg.getByRole('button', { name: 'Ver conversas' }).isDisabled(),
-);
-await dlg.getByLabel('Motivo da consulta').fill('Apuração de uso indevido');
-await dlg.getByRole('button', { name: 'Ver conversas' }).click();
-await dlg
-  .getByText(`Texto reservado ${sufixo}`)
-  .waitFor({ timeout: 8000 })
-  .catch(() => {});
-ok('lê a conversa com o texto', (await dlg.getByText(`Texto reservado ${sufixo}`).count()) > 0);
-await admin.page.keyboard.press('Escape');
-
-const aud = await pegar(admin.ctx, 'auditoria&acao=CONSULTAR');
-ok(
-  'a consulta aparece na auditoria',
-  aud.some((a) => a.alvo === `Ana Relatório ${sufixo}`),
+  'o chat avisa que a gestão não lê as conversas',
+  (await ana.page.getByText('sem ler as conversas').count()) > 0,
 );
 
 for (const [n, j] of [
