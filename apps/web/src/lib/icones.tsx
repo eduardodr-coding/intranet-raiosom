@@ -7,6 +7,7 @@ import {
   SquareArrowOutUpRight,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
+import { comBase } from './caminho-base';
 
 /** Mesmas props que os ícones do lucide recebem nos atalhos. */
 export type IconeLink = ComponentType<{
@@ -16,13 +17,16 @@ export type IconeLink = ComponentType<{
   'aria-hidden'?: boolean | 'true' | 'false';
 }>;
 
-/** Logo do próprio sistema (public/brand/sistemas), no lugar de um ícone genérico. */
+/**
+ * Logo do próprio sistema (public/brand/sistemas), no lugar de um ícone genérico. É um <img> comum,
+ * então leva o subcaminho (/intranet) na mão (comBase).
+ */
 function logoDoSistema(arquivo: string): IconeLink {
   function Logo({ size = 20, className }: { size?: number; className?: string }) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={`/brand/sistemas/${arquivo}`}
+        src={comBase(`/brand/sistemas/${arquivo}`)}
         alt=""
         aria-hidden
         width={size}
