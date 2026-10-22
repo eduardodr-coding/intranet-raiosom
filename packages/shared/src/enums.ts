@@ -25,13 +25,20 @@ export const UNIDADE_LABEL: Record<Unidade, string> = {
   CACHOEIRINHA: 'Cachoeirinha',
 };
 
-export const POST_CATEGORIAS = ['COMUNICADO', 'CONTRATACAO', 'AGENDA', 'EVENTO'] as const;
+export const POST_CATEGORIAS = [
+  'COMUNICADO',
+  'CONTRATACAO',
+  'AGENDA',
+  'EVENTO',
+  'RECONHECIMENTO',
+] as const;
 export type PostCategoria = (typeof POST_CATEGORIAS)[number];
 export const POST_CATEGORIA_LABEL: Record<PostCategoria, string> = {
   COMUNICADO: 'Comunicado',
   CONTRATACAO: 'Contratação',
   AGENDA: 'Agenda',
   EVENTO: 'Evento',
+  RECONHECIMENTO: 'Reconhecimento',
 };
 /** Rótulo no plural, usado nos chips de filtro do mural. */
 export const POST_CATEGORIA_FILTRO_LABEL: Record<PostCategoria, string> = {
@@ -39,6 +46,7 @@ export const POST_CATEGORIA_FILTRO_LABEL: Record<PostCategoria, string> = {
   CONTRATACAO: 'Contratações',
   AGENDA: 'Agenda',
   EVENTO: 'Eventos',
+  RECONHECIMENTO: 'Reconhecimentos',
 };
 
 export const REACTION_TIPOS = ['CURTIR', 'AMEI'] as const;

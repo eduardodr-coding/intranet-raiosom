@@ -52,6 +52,13 @@ const ATALHOS: Atalho[] = [
     categoria: 'AGENDA',
     foto: false,
   },
+  {
+    rotulo: 'Reconhecimento',
+    Icone: CATEGORIA_ICONE.RECONHECIMENTO,
+    tinta: CATEGORIA_TINTA.RECONHECIMENTO,
+    categoria: 'RECONHECIMENTO',
+    foto: true,
+  },
 ];
 
 const href = ({ categoria, foto }: Abertura) =>
@@ -97,13 +104,13 @@ export function ComposerCard({
           Comece uma publicação…
         </Link>
       </div>
-      <ul className="mt-1 grid grid-cols-4 gap-1">
+      <ul className="mt-1 grid grid-cols-3 gap-1 sm:grid-cols-5">
         {ATALHOS.map((a) => (
           <li key={a.rotulo}>
             <Link
               href={href(a)}
               onClick={(e) => abrir(e, a)}
-              className="flex h-14 flex-col items-center justify-center gap-1 rounded-control px-1 text-[12px] font-semibold text-muted transition-colors hover:bg-bg hover:text-text sm:h-11 sm:flex-row sm:gap-2 sm:text-[14px]"
+              className="flex h-14 flex-col items-center justify-center gap-1 rounded-control px-1 text-[12px] font-semibold text-muted transition-colors hover:bg-bg hover:text-text sm:h-11 sm:flex-row sm:gap-2 sm:text-[13px]"
             >
               <a.Icone size={19} aria-hidden className={cn('shrink-0', a.tinta)} />
               <span className="truncate">{a.rotulo}</span>

@@ -59,6 +59,7 @@ enum Unidade {
 enum PostCategoria {
   COMUNICADO
   CONTRATACAO
+  RECONHECIMENTO
   AGENDA
   EVENTO
 

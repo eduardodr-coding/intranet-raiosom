@@ -26,7 +26,13 @@ import { criarPublicacao } from '@/lib/actions/posts';
 import { cn } from '@/lib/cn';
 import { IMAGEM_ORIGINAL_MAX_BYTES, prepararImagem, tipoDeImagemAceito } from '@/lib/imagem';
 
-const CATEGORIAS: PostCategoria[] = ['COMUNICADO', 'CONTRATACAO', 'AGENDA', 'EVENTO'];
+const CATEGORIAS: PostCategoria[] = [
+  'COMUNICADO',
+  'CONTRATACAO',
+  'AGENDA',
+  'EVENTO',
+  'RECONHECIMENTO',
+];
 const FORM_ID = 'form-publicacao';
 
 /** Atalhos de "Visível até". Os que passam do limite configurado não aparecem. */
