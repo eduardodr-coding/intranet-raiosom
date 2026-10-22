@@ -17,6 +17,7 @@ require __DIR__ . '/_lib/leitura.php';
 require __DIR__ . '/_lib/acoes-auth.php';
 require __DIR__ . '/_lib/acoes-admin.php';
 require __DIR__ . '/_lib/importar.php';
+require __DIR__ . '/_lib/chat.php';
 
 ini_set('display_errors', '0');
 header('X-Content-Type-Options: nosniff');
@@ -34,6 +35,9 @@ $r = param('r') ?? '';
 // Imagens são pedidas pelo <img>, que não manda cabeçalhos próprios: só GET e só com sessão.
 if ($r === 'arquivo' && $metodo === 'GET') {
     servir_arquivo();
+}
+if ($r === 'chat-arquivo' && $metodo === 'GET') {
+    chat_servir_anexo();
 }
 
 // Todo o resto exige o cabeçalho X-Intranet. Um site de fora não consegue mandá-lo sem a
@@ -81,5 +85,11 @@ match ($r) {
     'usuario-desligar' => desligar_usuario(),
     'usuario-reativar' => reativar_usuario(),
     'importar' => acao_importar(),
+    'chat-enviar' => chat_acao_enviar(),
+    'chat-editar' => chat_acao_editar(),
+    'chat-apagar' => chat_acao_apagar(),
+    'chat-lido' => chat_acao_lido(),
+    'chat-direta' => chat_acao_direta(),
+    'chat-grupo' => chat_acao_grupo(),
     default => json(['erro' => 'Ação desconhecida.'], 404),
 };

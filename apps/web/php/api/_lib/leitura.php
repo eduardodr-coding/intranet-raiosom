@@ -308,8 +308,19 @@ function rota_leitura(string $r): void
         case 'auditoria':
             exigir('audit:read');
             json(ler_auditoria());
+        case 'chat-sync':
+            chat_rota_sync();
+            exit;
+        case 'chat-historico':
+            chat_rota_historico();
+            exit;
+        case 'chat-pessoas':
+            chat_rota_pessoas();
+            exit;
         case 'arquivo':
             servir_arquivo();
+        case 'chat-arquivo':
+            chat_servir_anexo();
     }
     json(['erro' => 'Rota desconhecida.'], 404);
 }
