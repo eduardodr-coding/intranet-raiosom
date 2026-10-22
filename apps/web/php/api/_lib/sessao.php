@@ -79,18 +79,19 @@ function hash_falso(): string
     return '$2y$12$h0qxvnUDTu32Eybo3hNMLu.GAoLD2KlBYTaFSP./KZakyg.WYQBfO';
 }
 
-/** Senha temporária Rs-xxxx-xxxx-xxxx, sem letras e números que se confundem. */
+/**
+ * Senha provisória: 6 números aleatórios, fáceis de ditar. Vale só até o primeiro acesso (a troca é
+ * obrigatória); o bloqueio por tentativas protege essa janela. Sem 111111, 123456, 654321...
+ */
 function gerar_senha_temporaria(): string
 {
-    $alfabeto = 'abcdefghjkmnpqrstuvwxyz23456789';
-    $bloco = function () use ($alfabeto): string {
-        $s = '';
-        for ($i = 0; $i < 4; $i++) {
-            $s .= $alfabeto[random_int(0, strlen($alfabeto) - 1)];
-        }
-        return $s;
-    };
-    return 'Rs-' . $bloco() . '-' . $bloco() . '-' . $bloco();
+    do {
+        $senha = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $fraca = preg_match('/^(\d)\1{5}$/', $senha) === 1
+            || str_contains('0123456789', $senha)
+            || str_contains('9876543210', $senha);
+    } while ($fraca);
+    return $senha;
 }
 
 // ---------------------------------------------------------------------------------------------

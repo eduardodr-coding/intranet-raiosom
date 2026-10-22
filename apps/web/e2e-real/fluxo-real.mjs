@@ -216,8 +216,8 @@ const url = (page) => page.url().replace(BASE, '');
     .catch(() => null);
   ok(
     'usuário criado: o servidor gera e mostra a senha temporária uma vez',
-    !!senhaMostrada && /^Rs-/.test(senhaMostrada.trim()),
-    senhaMostrada ? 'Rs-****' : 'sem senha',
+    !!senhaMostrada && /^\d{6}$/.test(senhaMostrada.trim()),
+    senhaMostrada ? '******' : 'sem senha',
   );
   await page.getByRole('button', { name: 'Pronto' }).click();
 
@@ -228,7 +228,7 @@ const url = (page) => page.url().replace(BASE, '');
     /Entrou/.test(corpo) && /Criou/.test(corpo),
     '',
   );
-  ok('auditoria nunca mostra senha ou hash', !/\$argon2|Rs-[a-z0-9]{4}-/.test(corpo));
+  ok('auditoria nunca mostra senha ou hash', !/\$argon2/.test(corpo));
   await ctx.close();
 }
 

@@ -243,8 +243,8 @@ const senha1 = (
     .catch(() => '')) ?? ''
 ).trim();
 ok(
-  'usuário novo recebe senha temporária gerada pelo PHP',
-  /^Rs-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/.test(senha1),
+  'usuário novo recebe senha provisória de 6 números gerada pelo PHP',
+  /^\d{6}$/.test(senha1),
   senha1,
 );
 await page
@@ -371,6 +371,14 @@ await form.getByLabel('Mostrar no card da home').check();
 await form.getByRole('button', { name: 'Salvar' }).click();
 ok('celular salvo', await salvo(`Celular "Celular PHP ${sufixo}" salvo.`));
 
+// Limpa os eventos de execuções anteriores: o início mostra só os 3 próximos.
+for (const ev of await (
+  await ctx.request.get(BASE + '/api/?r=eventos', { headers: { 'X-Intranet': '1' } })
+).json()) {
+  await ctx.request.post(BASE + '/api/?r=evento-excluir&id=' + ev.id, {
+    headers: { 'X-Intranet': '1' },
+  });
+}
 await ir(page, '/admin/eventos/?novo=1');
 form = page.getByRole('dialog', { name: 'Cadastrar evento' });
 await form.getByLabel('Título').fill(`Evento PHP ${sufixo}`);
@@ -455,7 +463,7 @@ const senha2 = (
     .textContent()
     .catch(() => '')) ?? ''
 ).trim();
-ok('reset gera outra senha temporária', /^Rs-/.test(senha2) && senha2 !== senha1, senha2);
+ok('reset gera outra senha temporária', /^\d{6}$/.test(senha2) && senha2 !== senha1, senha2);
 await page
   .getByRole('button', { name: 'Pronto' })
   .click()
@@ -472,25 +480,34 @@ await linha()
   .getByRole('button', { name: /Ações|Mais/ })
   .click();
 await page.getByRole('menuitem', { name: 'Desligar' }).click();
-await page.getByRole('button', { name: 'Desligar', exact: true }).click();
-await page.waitForTimeout(2000);
-const desligado = await sessao(USUARIO, senha2);
-ok('conta desligada não entra', url(desligado.page).startsWith('/login'), url(desligado.page));
-await desligado.ctx.close();
-await page.reload({ waitUntil: 'networkidle' });
-await linha()
-  .getByRole('button', { name: /Ações|Mais/ })
-  .click();
-await page.getByRole('menuitem', { name: 'Reativar' }).click();
-await page.getByRole('button', { name: 'Reativar', exact: true }).click();
-await page.waitForTimeout(2000);
-const volta = await sessao(USUARIO, senha2);
+await page.getByRole('button', { name: 'Desligar e apagar', exact: true }).click();
+await page
+  .getByText(/desligado e apagado/)
+  .first()
+  .waitFor({ timeout: 10000 })
+  .catch(() => {});
+await page.waitForTimeout(1500);
 ok(
-  'reativada volta a entrar (e ainda troca a senha)',
-  url(volta.page).startsWith('/trocar-senha'),
-  url(volta.page),
+  'desligar APAGA o registro: a pessoa some da lista',
+  (await page.getByRole('row', { name: new RegExp(`Pessoa PHP ${sufixo}`) }).count()) === 0,
 );
-await volta.ctx.close();
+const desligado = await sessao(USUARIO, senha2);
+ok('conta apagada não entra', url(desligado.page).startsWith('/login'), url(desligado.page));
+await desligado.ctx.close();
+// quem já entrou no sistema não some do banco (a auditoria aponta para ele): os dados pessoais são apagados
+const lista = await (
+  await ctx.request.get(BASE + '/api/?r=usuarios', { headers: { 'X-Intranet': '1' } })
+).json();
+ok(
+  'nenhum dado pessoal da conta apagada continua na lista de usuários',
+  !JSON.stringify(lista).includes(USUARIO) &&
+    !JSON.stringify(lista).includes(`Pessoa PHP ${sufixo}`),
+);
+await ir(page, '/admin/auditoria/');
+ok(
+  'a auditoria continua com o histórico (agora sem o nome da pessoa)',
+  (await page.getByText('Usuário removido').count()) > 0,
+);
 
 ok('sem erros de script/CSP na sessão do admin', page.erros.length === 0, page.erros.join(' | '));
 await ctx.close();

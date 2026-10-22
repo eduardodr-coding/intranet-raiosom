@@ -630,6 +630,41 @@ function resetar_senha_usuario()
     json(['ok' => "Senha de {$alvo['nome']} resetada.", 'senhaTemporaria' => $senha, 'nomeUsuario' => $alvo['nome']]);
 }
 
+/**
+ * Apaga a pessoa depois de desligada. Quem nunca usou o sistema (nada na auditoria) é APAGADO do
+ * banco. Quem já usou não pode sumir por inteiro (a trilha de auditoria é imutável e aponta para
+ * ele): o registro sai da lista e TODOS os dados pessoais são apagados, sobrando só o número
+ * interno que a auditoria referencia. Devolve 'apagado' ou 'anonimizado'.
+ */
+function apagar_usuario(array $alvo): string
+{
+    $id = $alvo['id'];
+    revogar_sessoes($id);
+    executar('DELETE FROM sobreaviso WHERE user_id = ?', [$id]);
+    $naAuditoria = (int) uma('SELECT count(*) AS n FROM audit_log WHERE actor_id = ?', [$id])['n'];
+    if ($naAuditoria === 0) {
+        try {
+            executar('DELETE FROM users WHERE id = ?', [$id]);
+            remover_arquivo($alvo['avatar_key']);
+            return 'apagado';
+        } catch (PDOException $e) {
+            // Tem publicações, mensagens ou outro vínculo: cai no apagamento dos dados pessoais.
+            if ($e->getCode() !== '23503') {
+                throw $e;
+            }
+        }
+    }
+    executar(
+        "UPDATE users SET nome = 'Usuário removido', username = ?, email = NULL, cargo = NULL, telefone_interno = NULL,
+                avatar_key = NULL, setor_id = NULL, password_hash = ?, must_change_password = true,
+                status = 'disabled', disabled_at = now(), anonymized_at = now(), updated_at = now()
+          WHERE id = ?",
+        ['removido-' . substr($id, 0, 8), hash_senha(bin2hex(random_bytes(16))), $id],
+    );
+    remover_arquivo($alvo['avatar_key']);
+    return 'anonimizado';
+}
+
 function desligar_usuario()
 {
     $user = exigir('user:disable');
@@ -641,10 +676,11 @@ function desligar_usuario()
     if ($alvo['role'] === 'ADMIN' && $alvo['status'] === 'active' && admins_ativos() <= 1) {
         json(['erro' => 'Este é o único administrador ativo.']);
     }
-    executar("UPDATE users SET status = 'disabled', disabled_at = now(), updated_at = now() WHERE id = ?", [$id]);
-    revogar_sessoes($id);
-    auditar($user['id'], 'DESLIGAR', 'Usuário', $id, null, ['nome' => $alvo['nome']]);
-    json(['ok' => "{$alvo['nome']} desligado. As sessões dele foram encerradas."]);
+    $resultado = apagar_usuario($alvo);
+    auditar($user['id'], 'DESLIGAR', 'Usuário', $id, null, ['nome' => $alvo['nome'], 'resultado' => $resultado]);
+    json(['ok' => $resultado === 'apagado'
+        ? "{$alvo['nome']} desligado e apagado."
+        : "{$alvo['nome']} desligado e apagado da lista. A auditoria continua guardada, sem dados pessoais."]);
 }
 
 function reativar_usuario()

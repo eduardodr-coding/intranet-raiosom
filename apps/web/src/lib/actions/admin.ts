@@ -19,6 +19,7 @@ import {
   sobreavisoSchema,
   updateUserSchema,
 } from '@intranet/shared';
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { gravarImagem, removerArquivo, type TipoDeArquivo } from '../arquivos';
 import { registrarAuditoria } from '../auditoria';
@@ -759,6 +760,51 @@ export async function resetarSenhaUsuario(id: string): Promise<Retorno> {
   return { ok: `Senha de ${alvo.nome} resetada.`, senhaTemporaria: senha, nomeUsuario: alvo.nome };
 }
 
+/**
+ * Apaga a pessoa depois de desligada. Quem nunca usou o sistema (nada na auditoria) é APAGADO do
+ * banco. Quem já usou não pode sumir por inteiro (a trilha de auditoria é imutável e aponta para
+ * ele): o registro sai da lista e TODOS os dados pessoais são apagados (nome, usuário, e-mail,
+ * cargo, telefone, foto, senha), sobrando só o número interno que a auditoria referencia.
+ */
+async function apagarUsuario(alvo: {
+  id: string;
+  avatarKey: string | null;
+}): Promise<'apagado' | 'anonimizado'> {
+  const db = prisma();
+  await db.sobreaviso.deleteMany({ where: { userId: alvo.id } });
+  const naAuditoria = await db.auditLog.count({ where: { actorId: alvo.id } });
+  if (naAuditoria === 0) {
+    try {
+      await db.user.delete({ where: { id: alvo.id } });
+      await removerArquivo(alvo.avatarKey);
+      return 'apagado';
+    } catch (e) {
+      // Tem publicações, mensagens ou outro vínculo: cai no apagamento dos dados pessoais.
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003')) throw e;
+    }
+  }
+  const agora = new Date();
+  await db.user.update({
+    where: { id: alvo.id },
+    data: {
+      nome: 'Usuário removido',
+      username: `removido-${alvo.id.slice(0, 8)}`,
+      email: null,
+      cargo: null,
+      telefoneInterno: null,
+      avatarKey: null,
+      setorId: null,
+      passwordHash: await hashSenha(randomUUID()),
+      mustChangePassword: true,
+      status: 'DISABLED',
+      disabledAt: agora,
+      anonymizedAt: agora,
+    },
+  });
+  await removerArquivo(alvo.avatarKey);
+  return 'anonimizado';
+}
+
 export async function desligarUsuario(id: string): Promise<Retorno> {
   const user = await autorizar('user:disable');
   if (ehRetorno(user)) return user;
@@ -769,20 +815,22 @@ export async function desligarUsuario(id: string): Promise<Retorno> {
   if (alvo.role === 'ADMIN' && alvo.status === 'ACTIVE' && (await ativosAdmin()) <= 1) {
     return { erro: 'Este é o único administrador ativo.' };
   }
-  await prisma().user.update({
-    where: { id },
-    data: { status: 'DISABLED', disabledAt: new Date() },
-  });
   await revogarSessoesDoUsuario(id);
+  const resultado = await apagarUsuario(alvo);
   await registrarAuditoria({
     actorId: user.id,
     acao: 'DESLIGAR',
     entidade: 'Usuário',
     entidadeId: id,
-    depois: { nome: alvo.nome },
+    depois: { nome: alvo.nome, resultado },
   });
   depois();
-  return { ok: `${alvo.nome} desligado. As sessões dele foram encerradas.` };
+  return {
+    ok:
+      resultado === 'apagado'
+        ? `${alvo.nome} desligado e apagado.`
+        : `${alvo.nome} desligado e apagado da lista. A auditoria continua guardada, sem dados pessoais.`,
+  };
 }
 
 export async function reativarUsuario(id: string): Promise<Retorno> {

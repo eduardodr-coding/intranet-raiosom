@@ -235,10 +235,7 @@ const larguraNatural = (img) => img.evaluate((i) => i.naturalWidth).catch(() => 
       .locator('p.font-mono')
       .textContent()) ?? ''
   ).trim();
-  ok(
-    'usuário novo recebe senha temporária gerada pelo servidor',
-    /^Rs-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/.test(senha1),
-  );
+  ok('usuário novo recebe senha temporária gerada pelo servidor', /^\d{6}$/.test(senha1));
   await page.getByRole('button', { name: 'Pronto' }).click();
 
   // a pessoa entra com a senha temporária e é obrigada a trocar
@@ -273,7 +270,7 @@ const larguraNatural = (img) => img.evaluate((i) => i.naturalWidth).catch(() => 
       .locator('p.font-mono')
       .textContent()) ?? ''
   ).trim();
-  ok('reset gera outra senha temporária', /^Rs-/.test(senha2) && senha2 !== senha1);
+  ok('reset gera outra senha temporária', /^\d{6}$/.test(senha2) && senha2 !== senha1);
   await page.getByRole('button', { name: 'Pronto' }).click();
   await nova.page.goto(BASE + '/ramais', { waitUntil: 'networkidle' });
   await nova.page.waitForURL(/\/login/, { timeout: 8000 }).catch(() => {});
@@ -287,35 +284,23 @@ const larguraNatural = (img) => img.evaluate((i) => i.naturalWidth).catch(() => 
   ok('a senha antiga deixa de valer', url(velha.page).startsWith('/login'));
   await velha.ctx.close();
 
-  // desligar: não consegue mais entrar
+  // desligar APAGA o registro: some da lista e não entra mais
   await page.reload({ waitUntil: 'networkidle' });
   await page
     .getByRole('row', { name: new RegExp(NOME) })
     .getByRole('button', { name: /Ações|Mais/ })
     .click();
   await page.getByRole('menuitem', { name: 'Desligar' }).click();
-  await page.getByRole('button', { name: 'Desligar', exact: true }).click();
+  await page.getByRole('button', { name: 'Desligar e apagar', exact: true }).click();
   await page.waitForTimeout(2500);
-  const bloqueado = await sessao(USUARIO, senha2);
-  ok('usuário desligado não entra nem com a senha certa', url(bloqueado.page).startsWith('/login'));
-  await bloqueado.ctx.close();
-
-  // reativar
   await page.reload({ waitUntil: 'networkidle' });
-  await page
-    .getByRole('row', { name: new RegExp(NOME) })
-    .getByRole('button', { name: /Ações|Mais/ })
-    .click();
-  await page.getByRole('menuitem', { name: 'Reativar' }).click();
-  await page.getByRole('button', { name: 'Reativar', exact: true }).click();
-  await page.waitForTimeout(2500);
-  const volta = await sessao(USUARIO, senha2);
   ok(
-    'usuário reativado volta a entrar (e ainda precisa trocar a senha)',
-    url(volta.page).startsWith('/trocar-senha'),
-    url(volta.page),
+    'desligar apaga o registro: a pessoa some da lista',
+    (await page.getByRole('row', { name: new RegExp(NOME) }).count()) === 0,
   );
-  await volta.ctx.close();
+  const bloqueado = await sessao(USUARIO, senha2);
+  ok('conta apagada não entra nem com a senha certa', url(bloqueado.page).startsWith('/login'));
+  await bloqueado.ctx.close();
 
   // proteção: o admin não mexe em si mesmo
   await page.reload({ waitUntil: 'networkidle' });

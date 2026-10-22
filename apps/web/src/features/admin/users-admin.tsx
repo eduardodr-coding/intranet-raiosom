@@ -52,10 +52,8 @@ import {
 const TOM_PERFIL = { FUNCIONARIO: 'primary', SUPERIOR: 'accent', ADMIN: 'warning' } as const;
 
 function senhaTemporaria(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(9));
-  return `Rs-${Array.from(bytes, (b) => b.toString(36).padStart(2, '0'))
-    .join('')
-    .slice(0, 12)}`;
+  // Só para mostrar no modo demonstração: o servidor real gera a senha provisória.
+  return String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0');
 }
 
 type Edicao = { tipo: 'novo'; senha: string } | { tipo: 'editar'; u: UserAdminDTO };
@@ -516,9 +514,9 @@ export function UsersAdmin({
         onConfirm={async () => {
           if (desligar) await enviar(desligarUsuario(desligar.id));
         }}
-        titulo={`Desligar ${desligar?.nome ?? ''}?`}
-        confirmar="Desligar"
-        descricao="A pessoa é deslogada de todos os dispositivos na hora, sai de todos os grupos do chat e não consegue mais entrar. O histórico é mantido e pode ser reativado."
+        titulo={`Desligar e apagar ${desligar?.nome ?? ''}?`}
+        confirmar="Desligar e apagar"
+        descricao="A pessoa é deslogada na hora e a conta é APAGADA: nome, usuário, e-mail, cargo e foto saem do sistema e isso não pode ser desfeito. Se ela precisar voltar, crie uma conta nova. A auditoria continua guardada, sem os dados pessoais."
       />
 
       <ConfirmDialog

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { ROLES, THEME_PREFS } from '../enums.js';
-import { passwordPolicy } from './auth.js';
 
 const textoOpcional = (max: number) =>
   z
@@ -17,6 +16,12 @@ export const usernameSchema = z
   .toLowerCase()
   .regex(/^[a-z0-9._-]{3,64}$/, 'Use de 3 a 64 caracteres: letras minúsculas, números, . _ ou -');
 
+/** Senha provisória: 6 números gerados pelo servidor. A pessoa a troca no primeiro acesso por uma de 10+. */
+export const senhaTemporariaSchema = z
+  .string()
+  .min(6, 'A senha provisória precisa ter pelo menos 6 caracteres')
+  .max(256, 'Senha longa demais');
+
 export const createUserSchema = z.object({
   nome: z.string().trim().min(3, 'Informe o nome completo').max(120),
   username: usernameSchema,
@@ -25,7 +30,7 @@ export const createUserSchema = z.object({
   setorId: z.uuid().nullable().optional(),
   cargo: textoOpcional(80),
   telefoneInterno: textoOpcional(30),
-  senhaTemporaria: passwordPolicy,
+  senhaTemporaria: senhaTemporariaSchema,
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
@@ -36,6 +41,6 @@ export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
 export const changeRoleSchema = z.object({ role: z.enum(ROLES) });
 
-export const resetPasswordSchema = z.object({ senhaTemporaria: passwordPolicy });
+export const resetPasswordSchema = z.object({ senhaTemporaria: senhaTemporariaSchema });
 
 export const updateThemeSchema = z.object({ themePref: z.enum(THEME_PREFS) });
