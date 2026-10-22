@@ -380,8 +380,11 @@ model Convenio {
   /// Chave da logo no storage interno (Garage); a API devolve logoUrl.
   logoKey          String?        @map("logo_key") @db.VarChar(200)
   status           ConvenioStatus @default(ATIVO)
-  examesCobertos   String         @map("exames_cobertos") @db.VarChar(300)
-  regraAutorizacao String         @map("regra_autorizacao") @db.VarChar(300)
+  /// Em desuso (a página usa só o link de autorização); ficam para não perder o histórico.
+  examesCobertos   String?        @map("exames_cobertos") @db.VarChar(300)
+  regraAutorizacao String?        @map("regra_autorizacao") @db.VarChar(300)
+  /// Endereço aonde o botão "Autorize aqui" leva (http/https).
+  linkAutorizacao  String?        @map("link_autorizacao") @db.VarChar(500)
   observacoes      String?
   updatedById      String?        @map("updated_by") @db.Uuid
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -395,6 +398,8 @@ model Convenio {
 model Medico {
   id              String      @id @default(uuid(7)) @db.Uuid
   nome            String      @db.VarChar(120)
+  /// CRM (médico) ou CRO (dentista); `crm` guarda o número no conselho.
+  conselho        String      @default("CRM") @db.VarChar(3)
   crm             String      @db.VarChar(30)
   especialidade   String      @db.VarChar(80)
   unidades        Unidade[]
@@ -406,6 +411,23 @@ model Medico {
 
   @@index([especialidade])
   @@map("medicos")
+}
+
+/// Quem faz parte da CIPA e da brigada de incêndio (equipe = 'CIPA' | 'BRIGADA', com CHECK no banco).
+model EquipeMembro {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  equipe    String   @db.VarChar(10)
+  nome      String   @db.VarChar(120)
+  /// Cargo na equipe: Presidente, Vice, Titular, Suplente, Chefe de brigada...
+  funcao    String   @db.VarChar(80)
+  setor     String?  @db.VarChar(80)
+  fotoKey   String?  @map("foto_key")
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([equipe, nome])
+  @@map("equipe_membros")
 }
 
 /// Um ramal é um posto ou uma pessoa ("Faturamento (Isadora)", "Agendamento - Guichê 8"),

@@ -55,6 +55,7 @@ import {
 } from './mensagem';
 import { AvatarGrupo, AvatarPresenca, PresencaDot } from './presenca';
 import { useRecursos } from './recursos';
+import { VisualizadorImagem } from './visualizador-imagem';
 
 const ABAS = ['Chat', 'Arquivos'] as const;
 type Aba = (typeof ABAS)[number];
@@ -1010,23 +1011,12 @@ export function ConversationView({
         onEnviar={enviar}
       />
 
-      <Dialog
-        open={imagem !== null}
+      <VisualizadorImagem
+        aberto={imagem !== null}
+        src={imagem ? (imagem.url ?? imagem.thumbUrl) : null}
+        nome={imagem?.nome ?? 'Imagem'}
         onClose={() => setImagem(null)}
-        titulo={imagem?.nome ?? 'Imagem'}
-        largura="max-w-[min(1100px,calc(100vw-32px))]"
-      >
-        {imagem?.thumbUrl ? (
-          <Image
-            src={imagem.url ?? imagem.thumbUrl}
-            alt={imagem.nome}
-            width={imagem.width ?? 1200}
-            height={imagem.height ?? 900}
-            sizes="100vw"
-            className="mx-auto h-auto max-h-[72dvh] w-auto max-w-full rounded-control object-contain"
-          />
-        ) : null}
-      </Dialog>
+      />
 
       <Dialog
         open={participantes}

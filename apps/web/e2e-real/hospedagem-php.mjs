@@ -139,8 +139,10 @@ const CONV = `Convênio PHP ${sufixo}`;
 await ir(page, '/admin/convenios/?novo=1');
 let form = page.getByRole('dialog', { name: 'Cadastrar convênio' });
 await form.getByLabel('Nome').fill(CONV);
-await form.getByLabel('Exames cobertos').fill('Raio-X, Tomografia');
-await form.getByLabel('Regra de autorização').fill('Livre');
+await form.getByLabel(/Link de autorização/).fill('javascript:alert(1)');
+await form.getByRole('button', { name: 'Salvar' }).click();
+ok('link que não é http(s) é recusado', (await form.getByText(/começando com http/).count()) > 0);
+await form.getByLabel(/Link de autorização/).fill('https://autoriza.example.com/guia?x=1');
 await form
   .locator('input[type=file]')
   .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png(800, 300, [20, 60, 160]) });
@@ -155,13 +157,13 @@ ok(
   (await page.getByText(`Convênio "${CONV}" salvo.`).count()) > 0,
 );
 await page
-  .getByRole('row', { name: new RegExp(CONV) })
+  .locator('li', { hasText: CONV })
   .first()
   .waitFor({ timeout: 8000 })
   .catch(() => {});
 ok(
   'a lista do painel atualiza sozinha depois de salvar',
-  (await page.getByRole('row', { name: new RegExp(CONV) }).count()) > 0,
+  (await page.locator('li', { hasText: CONV }).count()) > 0,
 );
 await ir(page, '/convenios/');
 const logo = page.locator('img[src*="tipo=convenio"]').first();
@@ -169,13 +171,20 @@ ok(
   'logo aparece em Convênios e carrega',
   (await logo.count()) > 0 && (await larguraNatural(logo)) > 0,
 );
+const autorizar = page
+  .locator('li', { hasText: CONV })
+  .getByRole('link', { name: /Autorize aqui/ });
+ok(
+  'o bloco do convênio tem o botão "Autorize aqui" com o link cadastrado, em outra aba',
+  (await autorizar.getAttribute('href')) === 'https://autoriza.example.com/guia?x=1' &&
+    (await autorizar.getAttribute('target')) === '_blank' &&
+    /noopener/.test((await autorizar.getAttribute('rel')) ?? ''),
+);
 
 // erro de validação vindo do formulário
 await ir(page, '/admin/convenios/?novo=1');
 form = page.getByRole('dialog', { name: 'Cadastrar convênio' });
 await form.getByLabel('Nome').fill(CONV);
-await form.getByLabel('Exames cobertos').fill('x');
-await form.getByLabel('Regra de autorização').fill('y');
 await form.getByRole('button', { name: 'Salvar' }).click();
 await page
   .getByText('Já existe um convênio com esse nome.')
@@ -205,12 +214,11 @@ ok('ramal salvo', (await page.getByText(`Ramal ${NUM} salvo.`).count()) > 0);
 
 // médico
 await ir(page, '/admin/corpo-clinico/?novo=1');
-form = page.getByRole('dialog', { name: 'Cadastrar médico' });
+form = page.getByRole('dialog', { name: 'Cadastrar profissional' });
 await form.getByLabel('Nome').fill(`Dra. PHP ${sufixo}`);
-await form.getByLabel('CRM').fill('CRM/RS 22222');
+await form.getByLabel('Número do conselho').fill('22222');
 await form.getByLabel('Especialidade').fill('Radiologia');
 await form.getByText('Gravataí').click();
-await form.getByText('Qua', { exact: true }).click();
 await form.getByRole('button', { name: 'Salvar' }).click();
 await page
   .getByText(`Médico "Dra. PHP ${sufixo}" salvo.`)
@@ -218,6 +226,44 @@ await page
   .catch(() => {});
 await ir(page, '/corpo-clinico/');
 ok('médico aparece em Corpo Clínico', (await page.getByText(`Dra. PHP ${sufixo}`).count()) > 0);
+
+// CIPA e Brigadistas
+for (const [rota, rotulo, nome] of [
+  ['cipa', 'CIPA', `Cipeira ${sufixo}`],
+  ['brigadistas', 'Brigadistas', `Brigadista ${sufixo}`],
+]) {
+  await ir(page, `/admin/${rota}/?novo=1`);
+  const fe = page.getByRole('dialog', { name: 'Cadastrar pessoa' });
+  await fe.getByLabel('Nome', { exact: true }).fill(nome);
+  await fe.getByLabel('Função na equipe').fill('Titular');
+  await fe
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'foto.png',
+      mimeType: 'image/png',
+      buffer: png(500, 500, [90, 40, 130]),
+    });
+  await page.getByRole('button', { name: 'Usar esta foto' }).click();
+  await page.waitForTimeout(800);
+  await fe.getByRole('button', { name: 'Salvar' }).click();
+  await page
+    .getByText(`"${nome}" salvo`)
+    .waitFor({ timeout: 10000 })
+    .catch(() => {});
+  await ir(page, `/${rota}/`);
+  const cartao = page.locator('li', { hasText: nome });
+  ok(
+    `${rotulo}: a pessoa aparece na página com função`,
+    (await cartao.getByText('Titular').count()) > 0,
+  );
+  const fotoEq = cartao.locator('img[src*="tipo=equipe"]').first();
+  ok(`${rotulo}: a foto carrega`, (await fotoEq.count()) > 0 && (await larguraNatural(fotoEq)) > 0);
+}
+const rEq = await ctx.request.post(ORIGEM + '/intranet/api/?r=equipe-salvar', {
+  headers: { 'X-Intranet': '1' },
+  multipart: { equipe: 'OUTRA', nome: 'Fulano de Tal', funcao: 'X1' },
+});
+ok('equipe inválida é recusada', !!(await rEq.json()).erro);
 
 // serviço
 await ir(page, '/admin/servicos/');

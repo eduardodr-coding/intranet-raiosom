@@ -4,12 +4,14 @@ import { can, type ExternalLinkDTO, type SessionUser } from '@intranet/shared';
 import {
   ArrowUpRight,
   FileCheck2,
+  Flame,
   House,
   LogIn,
   type LucideIcon,
   MessageSquare,
   Phone,
   Settings,
+  ShieldCheck,
   Stethoscope,
 } from 'lucide-react';
 import Image from 'next/image';
@@ -39,6 +41,8 @@ const CONSULTAS: ItemNav[] = [
   { href: '/ramais', label: 'Ramais e Contatos', curto: 'Ramais', Icone: Phone },
   { href: '/convenios', label: 'Convênios', curto: 'Convênios', Icone: FileCheck2 },
   { href: '/corpo-clinico', label: 'Corpo Clínico', curto: 'Médicos', Icone: Stethoscope },
+  { href: '/cipa', label: 'CIPA', curto: 'CIPA', Icone: ShieldCheck },
+  { href: '/brigadistas', label: 'Brigadistas', curto: 'Brigada', Icone: Flame },
 ];
 
 const CHAT: ItemNav = { href: '/chat', label: 'Chat', curto: 'Chat', Icone: MessageSquare };

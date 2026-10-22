@@ -66,7 +66,6 @@ const fonte = cache((): DemoSource | RealSource =>
   isDemo() ? new DemoSource() : new RealSource(),
 );
 
-
 export async function getPublicConfig(): Promise<PublicConfigDTO> {
   return {
     postMaxTtlMonths: clampPostTtlMonths(

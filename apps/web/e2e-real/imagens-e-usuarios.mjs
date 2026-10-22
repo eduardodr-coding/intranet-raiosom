@@ -135,8 +135,6 @@ const larguraNatural = (img) => img.evaluate((i) => i.naturalWidth).catch(() => 
   await page.goto(BASE + '/admin/convenios?novo=1', { waitUntil: 'networkidle' });
   let form = page.getByRole('dialog', { name: 'Cadastrar convênio' });
   await form.getByLabel('Nome').fill('Convênio Com Logo');
-  await form.getByLabel('Exames cobertos').fill('Raio-X');
-  await form.getByLabel('Regra de autorização').fill('Livre');
   await form.locator('input[type=file]').setInputFiles({
     name: 'logo.png',
     mimeType: 'image/png',
@@ -154,12 +152,11 @@ const larguraNatural = (img) => img.evaluate((i) => i.naturalWidth).catch(() => 
 
   // Médico com foto
   await page.goto(BASE + '/admin/corpo-clinico?novo=1', { waitUntil: 'networkidle' });
-  form = page.getByRole('dialog', { name: 'Cadastrar médico' });
+  form = page.getByRole('dialog', { name: 'Cadastrar profissional' });
   await form.getByLabel('Nome').fill('Dr. Com Foto');
-  await form.getByLabel('CRM').fill('CRM/RS 11111');
+  await form.getByLabel('Número do conselho').fill('11111');
   await form.getByLabel('Especialidade').fill('Cardiologia');
   await form.getByText('Gravataí').click();
-  await form.getByText('Ter', { exact: true }).click();
   await form
     .locator('input[type=file]')
     .setInputFiles({ name: 'm.png', mimeType: 'image/png', buffer: png(900, 700, [30, 130, 80]) });
@@ -177,7 +174,7 @@ const larguraNatural = (img) => img.evaluate((i) => i.naturalWidth).catch(() => 
   // Médico oculto: some da página pública mas continua no painel, com o selo
   await page.goto(BASE + '/admin/corpo-clinico', { waitUntil: 'networkidle' });
   await page
-    .getByRole('row', { name: /Dr\. Com Foto/ })
+    .locator('li', { hasText: /Dr\. Com Foto/ })
     .getByRole('button', { name: 'Editar' })
     .first()
     .click();
@@ -194,8 +191,6 @@ const larguraNatural = (img) => img.evaluate((i) => i.naturalWidth).catch(() => 
   await page.goto(BASE + '/admin/convenios?novo=1', { waitUntil: 'networkidle' });
   form = page.getByRole('dialog', { name: 'Cadastrar convênio' });
   await form.getByLabel('Nome').fill('Convênio Falso');
-  await form.getByLabel('Exames cobertos').fill('x');
-  await form.getByLabel('Regra de autorização').fill('y');
   await form.locator('input[type=file]').setInputFiles({
     name: 'virus.png',
     mimeType: 'image/png',

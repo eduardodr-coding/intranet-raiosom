@@ -11,6 +11,12 @@ final class Validador
     /** @var array<string,string> */
     public array $erros = [];
 
+    /** Erro de campo para validações feitas fora do Validador (ex.: formato de endereço). */
+    public function erroPublico(string $campo, string $msg): void
+    {
+        $this->erro($campo, $msg);
+    }
+
     private function erro(string $campo, string $msg): void
     {
         $this->erros[$campo] ??= $msg;

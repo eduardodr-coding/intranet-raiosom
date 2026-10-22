@@ -44,9 +44,10 @@ function salvar_convenio()
     $v = new Validador();
     $nome = $v->texto('nome', campo('nome'), 2, 120, 'Informe o nome do convênio');
     $status = $v->enum('status', campo('status'), c()['convenioStatus']);
-    $exames = $v->texto('examesCobertos', campo('examesCobertos'), 1, 300, 'Informe os exames cobertos');
-    $regra = $v->texto('regraAutorizacao', campo('regraAutorizacao'), 1, 300, 'Informe a regra de autorização');
-    $obs = $v->opcional('observacoes', campo('observacoes'), 1000);
+    $link = $v->opcional('linkAutorizacao', campo('linkAutorizacao'), 500);
+    if ($link !== null && !preg_match('#^https?://\S+$#i', $link)) {
+        $v->erroPublico('linkAutorizacao', 'Use um endereço completo começando com http:// ou https://');
+    }
     $v->responderSeFalhou();
 
     $antes = $id ? uma('SELECT * FROM convenios WHERE id = ?', [$id]) : null;
@@ -61,16 +62,16 @@ function salvar_convenio()
     try {
         if ($id) {
             executar(
-                'UPDATE convenios SET nome = ?, status = ?::convenio_status, exames_cobertos = ?, regra_autorizacao = ?,
-                        observacoes = ?, updated_by = ?, updated_at = now()' . ($trocaLogo ? ', logo_key = ?' : '') . ' WHERE id = ?',
-                array_merge([$nome, $status, $exames, $regra, $obs, $user['id']], $trocaLogo ? [$logo['chave']] : [], [$id]),
+                'UPDATE convenios SET nome = ?, status = ?::convenio_status, link_autorizacao = ?,
+                        updated_by = ?, updated_at = now()' . ($trocaLogo ? ', logo_key = ?' : '') . ' WHERE id = ?',
+                array_merge([$nome, $status, $link, $user['id']], $trocaLogo ? [$logo['chave']] : [], [$id]),
             );
         } else {
             $id = uuid7();
             executar(
-                'INSERT INTO convenios (id, nome, status, exames_cobertos, regra_autorizacao, observacoes, updated_by, logo_key, updated_at)
-                 VALUES (?, ?, ?::convenio_status, ?, ?, ?, ?, ?, now())',
-                [$id, $nome, $status, $exames, $regra, $obs, $user['id'], $logo['chave'] ?? null],
+                'INSERT INTO convenios (id, nome, status, link_autorizacao, updated_by, logo_key, updated_at)
+                 VALUES (?, ?, ?::convenio_status, ?, ?, ?, now())',
+                [$id, $nome, $status, $link, $user['id'], $logo['chave'] ?? null],
             );
         }
     } catch (Throwable $e) {
@@ -112,10 +113,10 @@ function salvar_medico()
     $id = id_param();
     $v = new Validador();
     $nome = $v->texto('nome', campo('nome'), 3, 120, 'Informe o nome do médico');
-    $crm = $v->texto('crm', campo('crm'), 3, 30, 'Informe o CRM');
+    $conselho = $v->enum('conselho', campo('conselho'), ['CRM', 'CRO'], 'Escolha CRM ou CRO');
+    $crm = $v->texto('crm', campo('crm'), 1, 30, 'Informe o número do conselho');
     $esp = $v->texto('especialidade', campo('especialidade'), 2, 80, 'Informe a especialidade');
     $unidades = $v->lista('unidades', campos('unidades'), c()['unidades'], 'Escolha ao menos uma unidade');
-    $dias = $v->lista('diasAtendimento', campos('diasAtendimento'), c()['diasSemana'], 'Escolha ao menos um dia');
     $ativo = marcado('ativo');
     $v->responderSeFalhou();
 
@@ -129,12 +130,11 @@ function salvar_medico()
     }
     $trocaFoto = array_key_exists('chave', $foto);
     $arrU = '{' . implode(',', $unidades) . '}';
-    $arrD = '{' . implode(',', $dias) . '}';
     if ($id) {
         executar(
-            'UPDATE medicos SET nome = ?, crm = ?, especialidade = ?, unidades = ?::unidade[], dias_atendimento = ?::dia_semana[],
+            'UPDATE medicos SET nome = ?, conselho = ?, crm = ?, especialidade = ?, unidades = ?::unidade[],
                     ativo = ?, updated_at = now()' . ($trocaFoto ? ', foto_key = ?' : '') . ' WHERE id = ?',
-            array_merge([$nome, $crm, $esp, $arrU, $arrD, $ativo ? 'true' : 'false'], $trocaFoto ? [$foto['chave']] : [], [$id]),
+            array_merge([$nome, $conselho, $crm, $esp, $arrU, $ativo ? 'true' : 'false'], $trocaFoto ? [$foto['chave']] : [], [$id]),
         );
         if ($trocaFoto) {
             remover_arquivo($antes['foto_key']);
@@ -142,9 +142,9 @@ function salvar_medico()
     } else {
         $id = uuid7();
         executar(
-            'INSERT INTO medicos (id, nome, crm, especialidade, unidades, dias_atendimento, ativo, foto_key, updated_at)
-             VALUES (?, ?, ?, ?, ?::unidade[], ?::dia_semana[], ?, ?, now())',
-            [$id, $nome, $crm, $esp, $arrU, $arrD, $ativo ? 'true' : 'false', $foto['chave'] ?? null],
+            'INSERT INTO medicos (id, nome, conselho, crm, especialidade, unidades, dias_atendimento, ativo, foto_key, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?::unidade[], \'{}\', ?, ?, now())',
+            [$id, $nome, $conselho, $crm, $esp, $arrU, $ativo ? 'true' : 'false', $foto['chave'] ?? null],
         );
     }
     auditar($user['id'], $antes ? 'EDITAR' : 'CRIAR', 'Médico', $id,
@@ -162,6 +162,69 @@ function excluir_medico()
     remover_arquivo($antes['foto_key']);
     auditar($user['id'], 'EXCLUIR', 'Médico', $id, ['nome' => $antes['nome'], 'crm' => $antes['crm']]);
     json(['ok' => "Médico \"{$antes['nome']}\" excluído."]);
+}
+
+// ---------------------------------------------------------------------------------------------
+// CIPA e Brigadistas
+// ---------------------------------------------------------------------------------------------
+
+function salvar_equipe_membro()
+{
+    $user = exigir('equipe:write');
+    $id = id_param();
+    $equipe = strtoupper((string) campo('equipe'));
+    if (!in_array($equipe, ['CIPA', 'BRIGADA'], true)) {
+        json(['erro' => 'Equipe inválida.']);
+    }
+    $rotulo = $equipe === 'CIPA' ? 'CIPA' : 'Brigadistas';
+    $v = new Validador();
+    $nome = $v->texto('nome', campo('nome'), 3, 120, 'Informe o nome');
+    $funcao = $v->texto('funcao', campo('funcao'), 2, 80, 'Informe a função na equipe');
+    $setor = $v->opcional('setor', campo('setor'), 80);
+    $ativo = marcado('ativo');
+    $v->responderSeFalhou();
+
+    $antes = $id ? uma('SELECT * FROM equipe_membros WHERE id = ? AND equipe = ?', [$id, $equipe]) : null;
+    if ($id && !$antes) {
+        json(['erro' => 'Pessoa não encontrada.']);
+    }
+    $foto = trocar_imagem('equipe', 'foto');
+    if (isset($foto['erro'])) {
+        json(['erros' => ['foto' => $foto['erro']]]);
+    }
+    $trocaFoto = array_key_exists('chave', $foto);
+    if ($id) {
+        executar(
+            'UPDATE equipe_membros SET nome = ?, funcao = ?, setor = ?, ativo = ?, updated_at = now()'
+                . ($trocaFoto ? ', foto_key = ?' : '') . ' WHERE id = ?',
+            array_merge([$nome, $funcao, $setor, $ativo ? 'true' : 'false'], $trocaFoto ? [$foto['chave']] : [], [$id]),
+        );
+        if ($trocaFoto) {
+            remover_arquivo($antes['foto_key']);
+        }
+    } else {
+        $id = uuid7();
+        executar(
+            'INSERT INTO equipe_membros (id, equipe, nome, funcao, setor, ativo, foto_key, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, now())',
+            [$id, $equipe, $nome, $funcao, $setor, $ativo ? 'true' : 'false', $foto['chave'] ?? null],
+        );
+    }
+    auditar($user['id'], $antes ? 'EDITAR' : 'CRIAR', $rotulo, $id,
+        $antes ? ['nome' => $antes['nome'], 'funcao' => $antes['funcao'], 'ativo' => (bool) $antes['ativo']] : null,
+        ['nome' => $nome, 'funcao' => $funcao, 'ativo' => $ativo]);
+    json(['ok' => "\"$nome\" salvo(a)."]);
+}
+
+function excluir_equipe_membro()
+{
+    $user = exigir('equipe:write');
+    $id = exigir_id();
+    $antes = uma('SELECT * FROM equipe_membros WHERE id = ?', [$id]) ?? json(['erro' => 'Pessoa não encontrada.']);
+    executar('DELETE FROM equipe_membros WHERE id = ?', [$id]);
+    remover_arquivo($antes['foto_key']);
+    auditar($user['id'], 'EXCLUIR', $antes['equipe'] === 'CIPA' ? 'CIPA' : 'Brigadistas', $id, ['nome' => $antes['nome'], 'funcao' => $antes['funcao']]);
+    json(['ok' => "\"{$antes['nome']}\" removido(a)."]);
 }
 
 // ---------------------------------------------------------------------------------------------

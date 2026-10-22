@@ -1,9 +1,7 @@
 'use client';
 
 import {
-  DIA_SEMANA_LABEL,
-  DIAS_SEMANA,
-  formatUnidades,
+  CONSELHOS,
   type MedicoAdminDTO,
   medicoSchema,
   normalizarBusca,
@@ -12,15 +10,14 @@ import {
 } from '@intranet/shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { excluirMedico, salvarMedico } from '@/lib/actions/admin';
 import { anexarImagem, useEnviar } from './usar-acao';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { CampoBusca, TextField } from '@/components/ui/field';
-import { cn } from '@/lib/cn';
-import { WeekStrip } from '../directory/week-strip';
-import { AcoesLinha, AdminHeader, AvisoDemo, Tabela, TabelaVazia, Td, Th } from './admin-ui';
+import { CartaoMedico } from '../directory/cartao-medico';
+import { AcoesLinha, AdminHeader, AvisoDemo, SelectField } from './admin-ui';
 import { type LogoEscolhida, LogoField } from './logo-field';
 
 type Edicao = { novo: true } | { novo: false; m: MedicoAdminDTO };
@@ -60,10 +57,10 @@ export function MedicosAdmin({
   async function salvar(form: FormData) {
     const r = medicoSchema.safeParse({
       nome: form.get('nome'),
+      conselho: form.get('conselho'),
       crm: form.get('crm'),
       especialidade: form.get('especialidade'),
       unidades: form.getAll('unidades'),
-      diasAtendimento: form.getAll('diasAtendimento'),
       ativo: form.get('ativo') === 'on',
     });
     if (!r.success) {
@@ -87,10 +84,10 @@ export function MedicosAdmin({
     <>
       <AdminHeader
         titulo="Corpo Clínico"
-        descricao="Médicos, especialidades, unidades e dias de atendimento."
+        descricao="Foto, nome, conselho (CRM ou CRO), especialidade e unidades de atendimento."
         acao={
           <Button onClick={() => abrir({ novo: true })}>
-            <Plus size={16} aria-hidden /> Cadastrar médico
+            <Plus size={16} aria-hidden /> Cadastrar profissional
           </Button>
         }
       />
@@ -98,62 +95,42 @@ export function MedicosAdmin({
 
       <CampoBusca
         id="filtro-medicos"
-        label="Buscar médico"
-        placeholder="Buscar por nome, especialidade ou CRM"
+        label="Buscar profissional"
+        placeholder="Buscar por nome, especialidade ou número"
         value={busca}
         onChange={setBusca}
         className="md:max-w-sm"
       />
 
-      <Tabela>
-        <thead>
-          <tr>
-            <Th>Médico</Th>
-            <Th>Especialidade</Th>
-            <Th>Unidades</Th>
-            <Th>Dias</Th>
-            <Th className="text-right">Ações</Th>
-          </tr>
-        </thead>
-        <tbody>
+      {lista.length === 0 ? (
+        <EmptyState
+          titulo={
+            medicos.length ? 'Nenhum profissional encontrado' : 'Nenhum profissional cadastrado'
+          }
+          descricao={
+            medicos.length
+              ? 'Confira o nome, a especialidade ou o número do conselho.'
+              : 'Use “Cadastrar profissional” para incluir o primeiro.'
+          }
+        />
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {lista.map((m) => (
-            <tr key={m.id}>
-              <Td>
-                <span className="flex items-center gap-3">
-                  <Avatar nome={m.nome} src={m.fotoUrl} size={36} />
-                  <span className="flex flex-col">
-                    <span className="font-semibold">{m.nome}</span>
-                    <span className="text-[12px] text-muted">{m.crm}</span>
-                  </span>
-                </span>
-              </Td>
-              <Td>{m.especialidade}</Td>
-              <Td className="text-muted">{formatUnidades(m.unidades)}</Td>
-              <Td>
-                <WeekStrip dias={m.diasAtendimento} className="w-48" />
-              </Td>
-              <Td className="text-right whitespace-nowrap">
+            <CartaoMedico
+              key={m.id}
+              m={m}
+              oculto={!m.ativo}
+              rodape={
                 <AcoesLinha
                   nome={m.nome}
                   onEditar={() => abrir({ novo: false, m })}
                   excluir={{ label: 'Excluir', onSelect: () => setExcluir(m) }}
                 />
-              </Td>
-            </tr>
-          ))}
-          {lista.length === 0 ? (
-            <TabelaVazia
-              colunas={5}
-              titulo={medicos.length ? 'Nenhum médico encontrado' : 'Nenhum médico cadastrado'}
-              descricao={
-                medicos.length
-                  ? 'Confira o nome, a especialidade ou o CRM.'
-                  : 'Use “Cadastrar médico” para incluir o primeiro.'
               }
             />
-          ) : null}
-        </tbody>
-      </Tabela>
+          ))}
+        </ul>
+      )}
 
       <Dialog
         protegerDescarte
@@ -163,7 +140,7 @@ export function MedicosAdmin({
           setErros({});
         }}
         variante="drawer"
-        titulo={atual ? `Editar ${atual.nome}` : 'Cadastrar médico'}
+        titulo={atual ? `Editar ${atual.nome}` : 'Cadastrar profissional'}
         rodape={
           <>
             <Button variant="outline" onClick={() => setEdicao(null)}>
@@ -192,7 +169,7 @@ export function MedicosAdmin({
               atual={atual?.fotoUrl ?? null}
               onChange={setFoto}
               rotulo="Foto (opcional)"
-              ajuda="Recortada em quadrado. Aparece no card do médico na página Corpo Clínico."
+              ajuda="Aparece grande, em quadrado, no topo do bloco. Dá para enquadrar e aproximar."
             />
             <TextField
               id="m-nome"
@@ -203,14 +180,29 @@ export function MedicosAdmin({
               onChange={(e) => setNomeDigitado(e.target.value)}
               erro={erros.nome}
             />
-            <TextField
-              id="m-crm"
-              name="crm"
-              label="CRM"
-              placeholder="CRM/RS 00000"
-              defaultValue={atual?.crm}
-              erro={erros.crm}
-            />
+            <div className="grid grid-cols-[110px_1fr] gap-3">
+              <SelectField
+                id="m-conselho"
+                name="conselho"
+                label="Conselho"
+                defaultValue={atual?.conselho ?? 'CRM'}
+                erro={erros.conselho}
+              >
+                {CONSELHOS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField
+                id="m-crm"
+                name="crm"
+                label="Número do conselho"
+                placeholder="Ex.: 18511"
+                defaultValue={atual?.crm}
+                erro={erros.crm}
+              />
+            </div>
             <TextField
               id="m-especialidade"
               name="especialidade"
@@ -243,31 +235,6 @@ export function MedicosAdmin({
               ) : null}
             </fieldset>
 
-            <fieldset className="flex flex-col gap-1.5">
-              <legend className="mb-1.5 text-[13px] font-medium text-text">
-                Dias de atendimento
-              </legend>
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-                {DIAS_SEMANA.map((d) => (
-                  <label key={d} className={cn(opcao, 'justify-center px-2')}>
-                    <input
-                      type="checkbox"
-                      name="diasAtendimento"
-                      value={d}
-                      defaultChecked={atual?.diasAtendimento.includes(d)}
-                      className="sr-only"
-                    />
-                    {DIA_SEMANA_LABEL[d].slice(0, 3)}
-                  </label>
-                ))}
-              </div>
-              {erros.diasAtendimento ? (
-                <p role="alert" className="text-[12px] text-danger-ink">
-                  {erros.diasAtendimento}
-                </p>
-              ) : null}
-            </fieldset>
-
             <label className="flex items-center gap-2 text-[13px] font-medium text-text">
               <input
                 type="checkbox"
@@ -288,7 +255,7 @@ export function MedicosAdmin({
           if (excluir) await enviar(excluirMedico(excluir.id));
         }}
         titulo={`Excluir ${excluir?.nome ?? ''}?`}
-        descricao="O médico some da página Corpo Clínico. Se ele só está afastado, prefira desmarcar “Aparece na página”."
+        descricao="O profissional some da página Corpo Clínico. Se ele só está afastado, prefira desmarcar “Aparece na página”."
       />
     </>
   );

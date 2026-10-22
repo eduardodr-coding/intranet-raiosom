@@ -137,8 +137,6 @@ const url = (page) => page.url().replace(BASE, '');
   await page.goto(BASE + '/admin/convenios?novo=1', { waitUntil: 'networkidle' });
   let form = page.getByRole('dialog', { name: 'Cadastrar convênio' });
   await form.getByLabel('Nome').fill('Convênio Real de Teste');
-  await form.getByLabel('Exames cobertos').fill('Raio-X, ultrassom');
-  await form.getByLabel('Regra de autorização').fill('Sem autorização prévia');
   await form.getByRole('button', { name: 'Salvar' }).click();
   await page.waitForTimeout(2500);
   await page.goto(BASE + '/convenios', { waitUntil: 'networkidle' });
@@ -149,8 +147,6 @@ const url = (page) => page.url().replace(BASE, '');
   await page.goto(BASE + '/admin/convenios?novo=1', { waitUntil: 'networkidle' });
   form = page.getByRole('dialog', { name: 'Cadastrar convênio' });
   await form.getByLabel('Nome').fill('Convênio Real de Teste');
-  await form.getByLabel('Exames cobertos').fill('x');
-  await form.getByLabel('Regra de autorização').fill('y');
   await form.getByRole('button', { name: 'Salvar' }).click();
   await page.waitForTimeout(2000);
   ok(
@@ -173,12 +169,11 @@ const url = (page) => page.url().replace(BASE, '');
 
   // Médico com foto
   await page.goto(BASE + '/admin/corpo-clinico?novo=1', { waitUntil: 'networkidle' });
-  form = page.getByRole('dialog', { name: 'Cadastrar médico' });
+  form = page.getByRole('dialog', { name: 'Cadastrar profissional' });
   await form.getByLabel('Nome').fill('Dra. Real de Teste');
-  await form.getByLabel('CRM').fill('CRM/RS 99999');
+  await form.getByLabel('Número do conselho').fill('99999');
   await form.getByLabel('Especialidade').fill('Radiologia');
   await form.getByText('Gravataí').click();
-  await form.getByText('Seg', { exact: true }).click();
   await form.getByRole('button', { name: 'Salvar' }).click();
   await page.waitForTimeout(2500);
   await page.goto(BASE + '/corpo-clinico', { waitUntil: 'networkidle' });

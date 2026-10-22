@@ -255,9 +255,7 @@ export class DemoSource {
       nome: c.nome,
       logoUrl: null,
       status: c.status,
-      examesCobertos: c.examesCobertos,
-      regraAutorizacao: c.regraAutorizacao,
-      observacoes: c.observacoes,
+      linkAutorizacao: c.linkAutorizacao,
       updatedAt: c.updatedAt.toISOString(),
     }));
   }
@@ -266,10 +264,10 @@ export class DemoSource {
     return this.fx.medicos.map((m) => ({
       id: fid(`medico:${m.key}`),
       nome: m.nome,
+      conselho: m.conselho,
       crm: m.crm,
       especialidade: m.especialidade,
       unidades: m.unidades,
-      diasAtendimento: m.diasAtendimento,
       fotoUrl: null,
     }));
   }

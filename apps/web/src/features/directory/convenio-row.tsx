@@ -1,10 +1,9 @@
-import {
-  CONVENIO_STATUS_LABEL,
-  type ConvenioDTO,
-  type ConvenioStatus,
-  formatData,
-} from '@intranet/shared';
+import { CONVENIO_STATUS_LABEL, type ConvenioDTO, type ConvenioStatus } from '@intranet/shared';
+import { ExternalLink } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { StatusDot, type Tone } from '@/components/ui/badge';
+import { buttonClasses } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
 import { ConvenioLogo } from './convenio-logo';
 
 export const STATUS_TOM: Record<ConvenioStatus, Tone> = {
@@ -13,56 +12,43 @@ export const STATUS_TOM: Record<ConvenioStatus, Tone> = {
   SUSPENSO: 'danger',
 };
 
-const rotulo = 'text-[12px] font-medium text-muted';
+/**
+ * Bloco de um convênio: logo grande e quadrada no topo; embaixo, nome, situação e o botão
+ * "Autorize aqui", que leva ao endereço cadastrado (abre em outra aba).
+ */
+export function CartaoConvenio({ c, rodape }: { c: ConvenioDTO; rodape?: ReactNode }) {
+  return (
+    <li className="flex flex-col gap-3 rounded-card border border-border bg-surface p-3 shadow-card">
+      <ConvenioLogo src={c.logoUrl} quadrado />
+      <div className="flex flex-col items-center gap-1.5 px-1 text-center">
+        <h2 className="text-[16px] leading-tight font-semibold text-text">{c.nome}</h2>
+        <StatusDot tone={STATUS_TOM[c.status]}>{CONVENIO_STATUS_LABEL[c.status]}</StatusDot>
+      </div>
+      {c.linkAutorizacao ? (
+        <a
+          href={c.linkAutorizacao}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(buttonClasses('primary'), 'mt-auto w-full justify-center')}
+        >
+          Autorize aqui <ExternalLink size={15} aria-hidden />
+          <span className="sr-only"> (abre em outra aba)</span>
+        </a>
+      ) : null}
+      {rodape ? (
+        <div className="flex justify-center border-t border-border pt-2">{rodape}</div>
+      ) : null}
+    </li>
+  );
+}
 
-/** Convênios em tabela no desktop e em blocos no mobile. */
+/** Convênios em blocos (a mesma grade do Corpo Clínico). */
 export function ConvenioList({ convenios }: { convenios: ConvenioDTO[] }) {
   return (
-    <div className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-      <div
-        aria-hidden
-        className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_100px] gap-6 border-b border-border bg-bg px-5 py-2.5 lg:grid"
-      >
-        <span className={rotulo}>Convênio</span>
-        <span className={rotulo}>Exames cobertos</span>
-        <span className={rotulo}>Autorização</span>
-        <span className={`${rotulo} text-right`}>Atualizado</span>
-      </div>
-      <ul className="divide-y divide-border">
-        {convenios.map((c) => (
-          <li
-            key={c.id}
-            className="grid gap-3 px-4 py-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_100px] lg:items-center lg:gap-6 lg:px-5"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <ConvenioLogo src={c.logoUrl} tamanho={44} />
-              <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="text-[15px] font-semibold text-text">{c.nome}</h2>
-                <StatusDot tone={STATUS_TOM[c.status]}>{CONVENIO_STATUS_LABEL[c.status]}</StatusDot>
-              </div>
-            </div>
-            <dl className="contents">
-              <div className="flex flex-col gap-0.5 lg:block">
-                <dt className={`${rotulo} lg:sr-only`}>Exames cobertos</dt>
-                <dd className="text-[14px] text-text">{c.examesCobertos}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5 lg:block">
-                <dt className={`${rotulo} lg:sr-only`}>Autorização</dt>
-                <dd className="text-[14px] text-text">
-                  {c.regraAutorizacao}
-                  {c.observacoes ? (
-                    <span className="mt-1 block text-[13px] text-muted">{c.observacoes}</span>
-                  ) : null}
-                </dd>
-              </div>
-            </dl>
-            <p className="text-[12px] text-muted lg:text-right">
-              <span className="lg:sr-only">Atualizado em </span>
-              <time dateTime={c.updatedAt}>{formatData(c.updatedAt)}</time>
-            </p>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {convenios.map((c) => (
+        <CartaoConvenio key={c.id} c={c} />
+      ))}
+    </ul>
   );
 }

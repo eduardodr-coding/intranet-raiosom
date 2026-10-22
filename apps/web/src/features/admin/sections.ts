@@ -32,6 +32,20 @@ export const SECOES_ADMIN: SecaoAdmin[] = [
     fase: 3,
   },
   {
+    slug: 'cipa',
+    label: 'CIPA',
+    descricao: 'Quem faz parte da CIPA, com foto e função.',
+    permissao: 'equipe:write',
+    fase: 3,
+  },
+  {
+    slug: 'brigadistas',
+    label: 'Brigadistas',
+    descricao: 'Quem faz parte da brigada de incêndio, com foto e função.',
+    permissao: 'equipe:write',
+    fase: 3,
+  },
+  {
     slug: 'ramais',
     label: 'Ramais',
     descricao: 'Ramais por setor e unidade; destaque na home.',

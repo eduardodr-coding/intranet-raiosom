@@ -44,9 +44,7 @@ export function filtrarConvenios(
 ): ConvenioDTO[] {
   const termo = normalizarBusca(opts.q ?? '');
   return lista.filter(
-    (c) =>
-      (!opts.status || c.status === opts.status) &&
-      (!termo || contem(c.nome, termo) || contem(c.examesCobertos, termo)),
+    (c) => (!opts.status || c.status === opts.status) && (!termo || contem(c.nome, termo)),
   );
 }
 

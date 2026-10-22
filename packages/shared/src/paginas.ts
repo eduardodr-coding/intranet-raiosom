@@ -41,6 +41,18 @@ export const PAGINAS_DO_SITE: PaginaBuscavel[] = [
     ],
   },
   {
+    titulo: 'CIPA',
+    href: '/cipa',
+    descricao: 'Quem faz parte da Comissão Interna de Prevenção de Acidentes.',
+    termos: ['cipa', 'comissao', 'prevencao', 'acidentes', 'seguranca', 'trabalho'],
+  },
+  {
+    titulo: 'Brigadistas',
+    href: '/brigadistas',
+    descricao: 'Quem faz parte da brigada de incêndio e emergência.',
+    termos: ['brigada', 'brigadista', 'brigadistas', 'incendio', 'emergencia', 'socorro'],
+  },
+  {
     titulo: 'Convênios',
     href: '/convenios',
     descricao: 'Exames cobertos e regras de autorização de cada convênio.',
@@ -194,6 +206,20 @@ export const PAGINAS_DO_SITE: PaginaBuscavel[] = [
     descricao: 'Agenda de eventos da home.',
     termos: ['evento', 'eventos', 'agenda', 'treinamento'],
     permissao: 'directory:write',
+  },
+  {
+    titulo: 'Administração: CIPA',
+    href: '/admin/cipa',
+    descricao: 'Cadastrar membros da CIPA e as fotos.',
+    termos: ['cipa', 'cadastrar', 'membros'],
+    permissao: 'equipe:write',
+  },
+  {
+    titulo: 'Administração: Brigadistas',
+    href: '/admin/brigadistas',
+    descricao: 'Cadastrar brigadistas e as fotos.',
+    termos: ['brigada', 'brigadistas', 'cadastrar'],
+    permissao: 'equipe:write',
   },
   {
     titulo: 'Administração: Relatório do chat',

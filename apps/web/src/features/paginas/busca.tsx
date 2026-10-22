@@ -1,7 +1,6 @@
 import {
   formatData,
   formatHora,
-  formatDiasAtendimento,
   formatUnidades,
   type SearchResultsDTO,
   UNIDADE_LABEL,
@@ -212,7 +211,7 @@ export function BuscaPagina({ q, r, logado }: { q: string; r: SearchResultsDTO; 
                     <Badge>{m.especialidade}</Badge>
                   </span>
                   <span className="text-[13px] text-muted">
-                    {formatUnidades(m.unidades)} · {formatDiasAtendimento(m.diasAtendimento)}
+                    {m.conselho} {m.crm} · {formatUnidades(m.unidades)}
                   </span>
                 </li>
               ))}

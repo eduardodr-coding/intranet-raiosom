@@ -9,6 +9,8 @@ import {
   eventoSchema,
   externalLinkSchema,
   makeBannerSchema,
+  type Equipe,
+  equipeMembroSchema,
   medicoSchema,
   ramalSchema,
   sobreavisoSchema,
@@ -59,9 +61,7 @@ export async function salvarConvenio(id: string | null, form: FormData): Promise
   const r = convenioSchema.safeParse({
     nome: form.get('nome'),
     status: form.get('status'),
-    examesCobertos: form.get('examesCobertos'),
-    regraAutorizacao: form.get('regraAutorizacao'),
-    observacoes: form.get('observacoes'),
+    linkAutorizacao: form.get('linkAutorizacao') ?? '',
   });
   return validarEEnviar(r, 'convenio-salvar', form, id_(id));
 }
@@ -72,10 +72,10 @@ export const excluirConvenio = (id: string) =>
 export async function salvarMedico(id: string | null, form: FormData): Promise<Retorno> {
   const r = medicoSchema.safeParse({
     nome: form.get('nome'),
+    conselho: form.get('conselho'),
     crm: form.get('crm'),
     especialidade: form.get('especialidade'),
     unidades: form.getAll('unidades'),
-    diasAtendimento: form.getAll('diasAtendimento'),
     ativo: form.get('ativo') === 'on',
   });
   return validarEEnviar(r, 'medico-salvar', form, id_(id));
@@ -83,6 +83,24 @@ export async function salvarMedico(id: string | null, form: FormData): Promise<R
 
 export const excluirMedico = (id: string) =>
   enviarAcao<Retorno>('medico-excluir', undefined, { id });
+
+export async function salvarEquipeMembro(
+  equipe: Equipe,
+  id: string | null,
+  form: FormData,
+): Promise<Retorno> {
+  const r = equipeMembroSchema.safeParse({
+    nome: form.get('nome'),
+    funcao: form.get('funcao'),
+    setor: form.get('setor'),
+    ativo: form.get('ativo') === 'on',
+  });
+  form.set('equipe', equipe);
+  return validarEEnviar(r, 'equipe-salvar', form, id_(id));
+}
+
+export const excluirEquipeMembro = (id: string) =>
+  enviarAcao<Retorno>('equipe-excluir', undefined, { id });
 
 export async function salvarRamal(id: string | null, form: FormData): Promise<Retorno> {
   const r = ramalSchema.safeParse({

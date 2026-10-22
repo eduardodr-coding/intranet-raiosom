@@ -24,6 +24,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
 import { copiarTexto } from '@/lib/copiar';
 import { Linkify } from '../feed/linkify';
+import { baixarArquivo } from './baixar';
 import { useRecursos } from './recursos';
 
 export interface MensagemLocal extends MessageDTO {
@@ -214,11 +215,14 @@ function MenuMensagem({
   m,
   pode,
   acoes,
+  lado,
   onFechar,
 }: {
   m: MensagemLocal;
   pode: boolean;
   acoes: AcoesMensagem;
+  /** Para que lado o menu abre: nunca para fora da lista de mensagens. */
+  lado: 'direita' | 'esquerda';
   onFechar: () => void;
 }) {
   const recursos = useRecursos();
@@ -250,7 +254,10 @@ function MenuMensagem({
       role="menu"
       aria-label="Opções da mensagem"
       onKeyDown={teclas}
-      className="absolute top-full right-0 z-30 mt-1 w-48 animate-modal rounded-card border border-border bg-raised p-1.5 shadow-raised"
+      className={cn(
+        'absolute top-full z-30 mt-1 w-48 animate-modal rounded-card border border-border bg-raised p-1.5 shadow-raised',
+        lado === 'direita' ? 'right-0' : 'left-0',
+      )}
     >
       {recursos.respostas ? (
         <button
@@ -270,6 +277,21 @@ function MenuMensagem({
           onClick={fazer(() => void copiarTexto(m.conteudo ?? ''))}
         >
           <Copy size={16} aria-hidden className="text-muted" /> Copiar texto
+        </button>
+      ) : null}
+      {m.anexos.some((a) => a.url) ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={item}
+          onClick={fazer(() => {
+            m.anexos.forEach((a, i) => {
+              if (a.url) window.setTimeout(() => baixarArquivo(a.url!, a.nome), i * 250);
+            });
+          })}
+        >
+          <Download size={16} aria-hidden className="text-muted" />{' '}
+          {m.anexos.length > 1 ? 'Baixar anexos' : 'Baixar anexo'}
         </button>
       ) : null}
       {pode ? (
@@ -333,7 +355,8 @@ export function Mensagem({
   const apagada = !!m.deletedAt;
   const hora = formatHora(m.createdAt);
   // Sem reações nem respostas, só há menu se houver texto para copiar ou algo a editar/excluir.
-  const temMenu = recursos.respostas || !!m.conteudo || pode;
+  const baixaveis = m.anexos.filter((a) => a.url);
+  const temMenu = recursos.respostas || !!m.conteudo || pode || baixaveis.length > 0;
 
   useEffect(
     () => () => {
@@ -362,8 +385,14 @@ export function Mensagem({
         aria-label="Ações da mensagem"
         className={cn(
           // Logo acima do balão, encostando 6px na borda: nunca cobre o texto.
-          'absolute bottom-[calc(100%-6px)] z-20 flex items-center gap-0.5 rounded-full border border-border bg-raised px-1 py-0.5 shadow-raised transition-opacity duration-[120ms]',
-          minha ? 'left-0 -translate-x-2' : 'right-0 translate-x-2',
+          'absolute z-20 flex items-center gap-0.5 rounded-full border border-border bg-raised px-1 py-0.5 shadow-raised transition-opacity duration-[120ms]',
+          // Só os 3 pontos: dentro do balão, no canto de cima. Com reações, a barra sobe acima dele.
+          recursos.reacoes
+            ? cn(
+                'bottom-[calc(100%-6px)]',
+                minha ? 'left-0 -translate-x-2' : 'right-0 translate-x-2',
+              )
+            : 'top-1.5 right-1.5',
           menu
             ? 'opacity-100'
             : 'pointer-events-none opacity-0 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100',
@@ -395,7 +424,13 @@ export function Mensagem({
               <Ellipsis size={16} aria-hidden />
             </button>
             {menu ? (
-              <MenuMensagem m={m} pode={pode} acoes={acoes} onFechar={() => setMenu(false)} />
+              <MenuMensagem
+                m={m}
+                pode={pode}
+                acoes={acoes}
+                lado={minha ? 'direita' : 'esquerda'}
+                onFechar={() => setMenu(false)}
+              />
             ) : null}
           </span>
         ) : null}

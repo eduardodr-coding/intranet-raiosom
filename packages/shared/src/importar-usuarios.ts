@@ -67,7 +67,7 @@ function dividir(linha: string, sep: string): string[] {
 /** Lê um CSV (separador ; ou ,, com ou sem BOM). A primeira linha é o cabeçalho. */
 export function lerCsv(texto: string): LinhaPlanilha[] {
   const linhas = texto
-    .replace(/^﻿/, '')
+    .replace(new RegExp('^' + String.fromCharCode(0xfeff)), '')
     .split(/\r?\n/)
     .filter((l) => l.trim() !== '');
   const cab = linhas[0] ?? '';

@@ -11,20 +11,18 @@ const aviso = (page: Page) => page.getByRole('status').filter({ hasText: 'valida
 test.describe('Supervisor cadastra', () => {
   test('médico: erros sem os campos obrigatórios e validado quando completo', async ({ page }) => {
     await page.goto('/corpo-clinico');
-    await page.getByRole('link', { name: 'Cadastrar médico' }).first().click();
-    const form = painel(page, 'Cadastrar médico');
+    await page.getByRole('link', { name: 'Cadastrar profissional' }).first().click();
+    const form = painel(page, 'Cadastrar profissional');
     await expect(form).toBeVisible();
 
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form.getByText('Informe o nome do médico')).toBeVisible();
     await expect(form.getByText('Escolha ao menos uma unidade')).toBeVisible();
-    await expect(form.getByText('Escolha ao menos um dia')).toBeVisible();
 
     await form.getByLabel('Nome').fill('Dra. Exemplo de Teste');
-    await form.getByLabel('CRM').fill('CRM/RS 12345');
+    await form.getByLabel('Número do conselho').fill('12345');
     await form.getByLabel('Especialidade').fill('Radiologia');
     await form.getByText('Gravataí').click();
-    await form.getByText('Seg', { exact: true }).click();
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
     await expect(aviso(page)).toContainText('"Dra. Exemplo de Teste" validado');
@@ -39,11 +37,8 @@ test.describe('Supervisor cadastra', () => {
 
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form.getByText('Informe o nome do convênio')).toBeVisible();
-    await expect(form.getByText('Informe os exames cobertos')).toBeVisible();
 
     await form.getByLabel('Nome').fill('Convênio de Teste');
-    await form.getByLabel('Exames cobertos').fill('Raio-X, ultrassom');
-    await form.getByLabel('Regra de autorização').fill('Sem autorização prévia');
     await form.getByRole('button', { name: 'Salvar' }).click();
     await expect(form).toBeHidden();
     await expect(aviso(page)).toContainText('"Convênio de Teste" validado');

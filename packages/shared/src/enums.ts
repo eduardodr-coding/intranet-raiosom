@@ -133,3 +133,7 @@ export const AUDIT_ACAO_LABEL: Record<AuditAcao, string> = {
   BLOQUEIO_LOGIN: 'Login bloqueado por tentativas',
   CONSULTAR: 'Consultou conversas',
 };
+
+/** Conselho de classe do profissional: CRM (médico) ou CRO (dentista). */
+export const CONSELHOS = ['CRM', 'CRO'] as const;
+export type Conselho = (typeof CONSELHOS)[number];

@@ -1,6 +1,6 @@
 'use client';
 
-import { auditQuerySchema, can } from '@intranet/shared';
+import { auditQuerySchema, can, type Equipe } from '@intranet/shared';
 import { useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { Container } from '@/components/layout/container';
@@ -10,6 +10,7 @@ import { BannersAdmin } from '@/features/admin/banners-admin';
 import { ChatRelatorioAdmin } from '@/features/admin/chat-relatorio-admin';
 import { CelularesAdmin } from '@/features/admin/celulares-admin';
 import { ConveniosAdmin } from '@/features/admin/convenios-admin';
+import { EquipeAdmin } from '@/features/admin/equipe-admin';
 import { EventosAdmin } from '@/features/admin/eventos-admin';
 import { ImportarUsuarios } from '@/features/admin/importar-usuarios';
 import { MedicosAdmin } from '@/features/admin/medicos-admin';
@@ -162,6 +163,17 @@ export function MedicosAdminTela() {
     <ComPermissao acao="directory:write">
       <ComDados carregar={d.getMedicosAdmin}>
         {(medicos) => <MedicosAdmin medicos={medicos} abrirNovo={novo} />}
+      </ComDados>
+    </ComPermissao>
+  );
+}
+
+export function EquipeAdminTela({ equipe }: { equipe: Equipe }) {
+  const novo = useNovo();
+  return (
+    <ComPermissao acao="equipe:write">
+      <ComDados carregar={() => d.getEquipeAdmin(equipe)} deps={[equipe]}>
+        {(membros) => <EquipeAdmin equipe={equipe} membros={membros} abrirNovo={novo} />}
       </ComDados>
     </ComPermissao>
   );

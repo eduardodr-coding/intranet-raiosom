@@ -5,6 +5,7 @@ import {
   can,
   type CelularDTO,
   type EventoDTO,
+  type Equipe,
   type ExternalLinkDTO,
   LIMITS,
   type PostCategoria,
@@ -26,6 +27,7 @@ import { MuralHome } from '@/features/home/mural-home';
 import { BuscaPagina } from '@/features/paginas/busca';
 import { ConveniosPagina, parseStatus } from '@/features/paginas/convenios';
 import { CorpoClinicoPagina } from '@/features/paginas/corpo-clinico';
+import { EquipePagina } from '@/features/paginas/equipe';
 import { PerfilPagina } from '@/features/paginas/perfil';
 import { parseUnidade, RamaisPagina } from '@/features/paginas/ramais';
 import { ServicosPagina } from '@/features/paginas/servicos';
@@ -252,6 +254,21 @@ export function CorpoClinicoTela() {
           esp={esp}
           q={q}
           podeCadastrar={can(user.role, 'directory:write')}
+        />
+      )}
+    </ComDados>
+  );
+}
+
+export function EquipeTela({ equipe }: { equipe: Equipe }) {
+  const user = useSessao();
+  return (
+    <ComDados carregar={() => d.getEquipe(equipe)} deps={[equipe]}>
+      {(membros) => (
+        <EquipePagina
+          equipe={equipe}
+          membros={membros}
+          podeCadastrar={can(user.role, 'equipe:write')}
         />
       )}
     </ComDados>

@@ -88,9 +88,7 @@ try {
     const dados = {
       nome: c.nome,
       status: c.status,
-      examesCobertos: c.examesCobertos,
-      regraAutorizacao: c.regraAutorizacao,
-      observacoes: c.observacoes,
+      linkAutorizacao: c.linkAutorizacao,
     };
     await prisma.convenio.upsert({ where: { nome: c.nome }, create: dados, update: dados });
   }
@@ -98,10 +96,10 @@ try {
     const id = fid(`medico:${m.key}`);
     const dados = {
       nome: m.nome,
+      conselho: m.conselho,
       crm: m.crm,
       especialidade: m.especialidade,
       unidades: m.unidades,
-      diasAtendimento: m.diasAtendimento,
     };
     await prisma.medico.upsert({ where: { id }, create: { id, ...dados }, update: dados });
   }

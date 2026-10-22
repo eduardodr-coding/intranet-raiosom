@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { caminhoInterno } from '../caminho.js';
 import { LIMITS } from '../constants.js';
-import { CONVENIO_STATUS, DIAS_SEMANA, EXTERNAL_LINK_KEYS, UNIDADES } from '../enums.js';
+import { CONSELHOS, CONVENIO_STATUS, EXTERNAL_LINK_KEYS, UNIDADES } from '../enums.js';
 import { addDays, endOfDayInTz } from '../format.js';
 import { prazoSchema } from './posts.js';
 
@@ -22,21 +22,36 @@ const telefone = z
 export const convenioSchema = z.object({
   nome: z.string().trim().min(2, 'Informe o nome do convênio').max(120),
   status: z.enum(CONVENIO_STATUS),
-  examesCobertos: z.string().trim().min(1, 'Informe os exames cobertos').max(300),
-  regraAutorizacao: z.string().trim().min(1, 'Informe a regra de autorização').max(300),
-  observacoes: opcional(1000),
+  /** Vazio = convênio sem link (o botão "Autorize aqui" não aparece). */
+  linkAutorizacao: z
+    .string()
+    .trim()
+    .max(500, 'Use no máximo 500 caracteres')
+    .refine(
+      (v) => v === '' || /^https?:\/\/\S+$/i.test(v),
+      'Use um endereço completo começando com http:// ou https://',
+    )
+    .default(''),
 });
 export type ConvenioInput = z.infer<typeof convenioSchema>;
 
 export const medicoSchema = z.object({
   nome: z.string().trim().min(3, 'Informe o nome do médico').max(120),
-  crm: z.string().trim().min(3, 'Informe o CRM').max(30),
+  conselho: z.enum(CONSELHOS, 'Escolha CRM ou CRO'),
+  crm: z.string().trim().min(1, 'Informe o número do conselho').max(30),
   especialidade: z.string().trim().min(2, 'Informe a especialidade').max(80),
   unidades: z.array(z.enum(UNIDADES)).min(1, 'Escolha ao menos uma unidade'),
-  diasAtendimento: z.array(z.enum(DIAS_SEMANA)).min(1, 'Escolha ao menos um dia'),
   ativo: z.boolean().default(true),
 });
 export type MedicoInput = z.infer<typeof medicoSchema>;
+
+export const equipeMembroSchema = z.object({
+  nome: z.string().trim().min(3, 'Informe o nome').max(120),
+  funcao: z.string().trim().min(2, 'Informe a função na equipe').max(80),
+  setor: opcional(80),
+  ativo: z.boolean().default(true),
+});
+export type EquipeMembroInput = z.infer<typeof equipeMembroSchema>;
 
 /** Um ramal é um posto ou uma pessoa; o setor é opcional (Portaria, Telefonia... não têm). */
 export const ramalSchema = z.object({

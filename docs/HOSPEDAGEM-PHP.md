@@ -119,3 +119,23 @@ Para a gestão acompanhar como a equipe usa o chat.
 - Para dar leitura de conteúdo também aos supervisores, inclua `'chat:audit'` para `SUPERIOR` em
   `packages/shared/src/permissions.ts` e reempacote.
 - Rotas: `GET ?r=chat-relatorio` e `POST ?r=chat-consultar` (`_lib/relatorio-chat.php`).
+
+## CIPA, Brigadistas, Corpo Clínico e Convênios (blocos com foto)
+
+- **CIPA** e **Brigadistas** (menu lateral): cada pessoa tem foto, nome, função na equipe e setor
+  (opcional). Cadastro em Administração → CIPA / Brigadistas, só para **Administrador**
+  (`equipe:write`). Tabela `equipe_membros`; foto servida por `arquivos/equipe/<id>`.
+- **Corpo Clínico**: nome, conselho (**CRM** ou **CRO**) + número, especialidade e unidades, em blocos
+  com a foto grande. Os dias de atendimento deixaram de ser usados.
+- **Convênios**: logo, nome, situação e o **link de autorização**. Com link, o bloco ganha o botão
+  "Autorize aqui", que abre o endereço em outra aba. Só aceita `http://` ou `https://`.
+- Migrações novas (`pnpm db:deploy`): `20261023120000_equipes_cipa_brigada`,
+  `20261024120000_medicos_conselho` (médicos existentes viram CRM) e
+  `20261024130000_convenios_link_autorizacao` (exames cobertos/regra de autorização ficam guardados,
+  mas deixam de aparecer).
+
+## Visualizador de anexos do chat
+
+Imagem abre em tela quase cheia (como o WhatsApp Web): zoom pelos botões, roda do mouse, duplo
+clique e pinça; arrastar move; Baixar e fechar na barra do alto. O menu "…" da mensagem (agora
+dentro do balão) tem "Baixar anexo".

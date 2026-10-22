@@ -4,11 +4,13 @@ import { type ExternalLinkDTO, normalizarBusca } from '@intranet/shared';
 import {
   ArrowUpRight,
   FileCheck2,
+  Flame,
   House,
   LayoutGrid,
   MessageSquare,
   Phone,
   Search,
+  ShieldCheck,
   Stethoscope,
   UserRound,
 } from 'lucide-react';
@@ -146,6 +148,20 @@ export function CommandPalette({
         label: 'Corpo Clínico',
         Icone: Stethoscope,
         acao: () => ir('/corpo-clinico'),
+      },
+      {
+        id: 'cipa',
+        grupo: 'Páginas',
+        label: 'CIPA',
+        Icone: ShieldCheck,
+        acao: () => ir('/cipa'),
+      },
+      {
+        id: 'brigadistas',
+        grupo: 'Páginas',
+        label: 'Brigadistas',
+        Icone: Flame,
+        acao: () => ir('/brigadistas'),
       },
       {
         id: 'servicos',

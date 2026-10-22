@@ -10,6 +10,9 @@ import type {
   ConvenioStatus,
   EventoDTO,
   ExternalLinkDTO,
+  Equipe,
+  EquipeMembroAdminDTO,
+  EquipeMembroDTO,
   MedicoAdminDTO,
   MedicoDTO,
   PessoaDTO,
@@ -46,6 +49,9 @@ export const getSobreavisos = () => buscarDados<SobreavisoDTO[]>('sobreavisos');
 export const getSetores = () => buscarDados<SetorDTO[]>('setores');
 export const getUsuariosAdmin = () => buscarDados<UserAdminDTO[]>('usuarios');
 export const getPessoas = () => buscarDados<PessoaDTO[]>('pessoas');
+export const getEquipe = (equipe: Equipe) => buscarDados<EquipeMembroDTO[]>('equipe', { equipe });
+export const getEquipeAdmin = (equipe: Equipe) =>
+  buscarDados<EquipeMembroAdminDTO[]>('equipe-admin', { equipe });
 export const getMedicosAdmin = () => buscarDados<MedicoAdminDTO[]>('medicos-admin');
 
 export async function getCelulares(opts: { destaque?: boolean } = {}): Promise<CelularDTO[]> {

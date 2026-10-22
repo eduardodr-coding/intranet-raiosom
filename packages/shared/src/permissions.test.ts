@@ -24,6 +24,7 @@ const PERFIL_MINIMO: Record<Action, Role> = {
   'chat:group:manage': 'SUPERIOR',
   'chat:report': 'SUPERIOR',
   'chat:audit': 'ADMIN',
+  'equipe:write': 'ADMIN',
   'user:read': 'ADMIN',
   'user:create': 'ADMIN',
   'user:update': 'ADMIN',

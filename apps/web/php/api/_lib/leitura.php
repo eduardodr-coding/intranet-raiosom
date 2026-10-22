@@ -131,9 +131,7 @@ function ler_convenios(): array
         'nome' => $c['nome'],
         'logoUrl' => $c['logo_key'] ? url_arquivo('convenio', $c['id'], $c['updated_at']) : null,
         'status' => $c['status'],
-        'examesCobertos' => $c['exames_cobertos'],
-        'regraAutorizacao' => $c['regra_autorizacao'],
-        'observacoes' => $c['observacoes'],
+        'linkAutorizacao' => $c['link_autorizacao'],
         'updatedAt' => iso($c['updated_at']),
     ], consultar('SELECT * FROM convenios ORDER BY nome'));
 }
@@ -141,22 +139,51 @@ function ler_convenios(): array
 function ler_medicos(bool $todos): array
 {
     $lista = consultar(
-        'SELECT id, nome, crm, especialidade, unidades::text AS unidades,
-                dias_atendimento::text AS dias, foto_key, ativo, updated_at
+        'SELECT id, nome, conselho, crm, especialidade, unidades::text AS unidades,
+                foto_key, ativo, updated_at
            FROM medicos ' . ($todos ? '' : 'WHERE ativo ') . 'ORDER BY nome',
     );
     return array_map(function ($m) use ($todos) {
         $dto = [
             'id' => $m['id'],
             'nome' => $m['nome'],
+            'conselho' => $m['conselho'],
             'crm' => $m['crm'],
             'especialidade' => $m['especialidade'],
             'unidades' => pg_array($m['unidades']),
-            'diasAtendimento' => pg_array($m['dias']),
             'fotoUrl' => $m['foto_key'] ? url_arquivo('medico', $m['id'], $m['updated_at']) : null,
         ];
         return $todos ? $dto + ['ativo' => (bool) $m['ativo']] : $dto;
     }, $lista);
+}
+
+function ler_equipe(string $equipe, bool $todos): array
+{
+    $lista = consultar(
+        'SELECT id, equipe, nome, funcao, setor, foto_key, ativo, updated_at
+           FROM equipe_membros WHERE equipe = ? ' . ($todos ? '' : 'AND ativo ') . 'ORDER BY nome',
+        [$equipe],
+    );
+    return array_map(function ($m) use ($todos) {
+        $dto = [
+            'id' => $m['id'],
+            'equipe' => $m['equipe'],
+            'nome' => $m['nome'],
+            'funcao' => $m['funcao'],
+            'setor' => $m['setor'],
+            'fotoUrl' => $m['foto_key'] ? url_arquivo('equipe', $m['id'], $m['updated_at']) : null,
+        ];
+        return $todos ? $dto + ['ativo' => (bool) $m['ativo']] : $dto;
+    }, $lista);
+}
+
+function equipe_do_pedido(): string
+{
+    $e = strtoupper((string) (param('equipe') ?? ''));
+    if (!in_array($e, ['CIPA', 'BRIGADA'], true)) {
+        json(['erro' => 'Equipe inválida.'], 400);
+    }
+    return $e;
 }
 
 function ler_usuarios(): array
@@ -299,6 +326,12 @@ function rota_leitura(string $r): void
         case 'medicos-admin':
             exigir('directory:write');
             json(ler_medicos(true));
+        case 'equipe':
+            exigir();
+            json(ler_equipe(equipe_do_pedido(), false));
+        case 'equipe-admin':
+            exigir('equipe:write');
+            json(ler_equipe(equipe_do_pedido(), true));
         case 'setores':
             exigir();
             json(ler_setores());

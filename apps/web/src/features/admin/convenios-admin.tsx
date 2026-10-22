@@ -5,29 +5,18 @@ import {
   CONVENIO_STATUS_LABEL,
   type ConvenioDTO,
   convenioSchema,
-  formatData,
   normalizarBusca,
 } from '@intranet/shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { excluirConvenio, salvarConvenio } from '@/lib/actions/admin';
 import { anexarImagem, useEnviar } from './usar-acao';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
-import { CampoBusca, inputClasses, TextField } from '@/components/ui/field';
-import { ConvenioLogo } from '../directory/convenio-logo';
-import { STATUS_TOM } from '../directory/convenio-row';
-import {
-  AcoesLinha,
-  AdminHeader,
-  AvisoDemo,
-  selectClasses,
-  Tabela,
-  TabelaVazia,
-  Td,
-  Th,
-} from './admin-ui';
+import { EmptyState } from '@/components/ui/empty-state';
+import { CampoBusca, TextField } from '@/components/ui/field';
+import { CartaoConvenio } from '../directory/convenio-row';
+import { AcoesLinha, AdminHeader, AvisoDemo, selectClasses } from './admin-ui';
 import { type LogoEscolhida, LogoField } from './logo-field';
 
 type Edicao = { novo: true } | { novo: false; c: ConvenioDTO };
@@ -97,31 +86,22 @@ export function ConveniosAdmin({
         className="md:max-w-sm"
       />
 
-      <Tabela>
-        <thead>
-          <tr>
-            <Th>Convênio</Th>
-            <Th>Situação</Th>
-            <Th>Exames cobertos</Th>
-            <Th>Atualizado</Th>
-            <Th className="text-right">Ações</Th>
-          </tr>
-        </thead>
-        <tbody>
+      {lista.length === 0 ? (
+        <EmptyState
+          titulo={convenios.length ? 'Nenhum convênio encontrado' : 'Nenhum convênio cadastrado'}
+          descricao={
+            convenios.length
+              ? 'Confira a grafia do nome.'
+              : 'Use “Cadastrar convênio” para incluir o primeiro.'
+          }
+        />
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {lista.map((c) => (
-            <tr key={c.id}>
-              <Td>
-                <span className="flex items-center gap-3">
-                  <ConvenioLogo src={c.logoUrl} tamanho={36} />
-                  <span className="font-semibold">{c.nome}</span>
-                </span>
-              </Td>
-              <Td>
-                <Badge tone={STATUS_TOM[c.status]}>{CONVENIO_STATUS_LABEL[c.status]}</Badge>
-              </Td>
-              <Td className="text-muted">{c.examesCobertos}</Td>
-              <Td className="text-muted">{formatData(c.updatedAt)}</Td>
-              <Td className="text-right whitespace-nowrap">
+            <CartaoConvenio
+              key={c.id}
+              c={c}
+              rodape={
                 <AcoesLinha
                   nome={c.nome}
                   onEditar={() => {
@@ -130,24 +110,11 @@ export function ConveniosAdmin({
                   }}
                   excluir={{ label: 'Excluir', onSelect: () => setExcluir(c) }}
                 />
-              </Td>
-            </tr>
-          ))}
-          {lista.length === 0 ? (
-            <TabelaVazia
-              colunas={5}
-              titulo={
-                convenios.length ? 'Nenhum convênio encontrado' : 'Nenhum convênio cadastrado'
-              }
-              descricao={
-                convenios.length
-                  ? 'Confira a grafia do nome.'
-                  : 'Use “Cadastrar convênio” para incluir o primeiro.'
               }
             />
-          ) : null}
-        </tbody>
-      </Tabela>
+          ))}
+        </ul>
+      )}
 
       <Dialog
         protegerDescarte
@@ -180,6 +147,17 @@ export function ConveniosAdmin({
             className="flex flex-col gap-4"
             noValidate
           >
+            <LogoField
+              atual={atual?.logoUrl ?? null}
+              onChange={setLogo}
+              rotulo="Logo"
+              ajuda="Aparece grande, em quadrado, no topo do bloco. PNG com fundo transparente fica melhor."
+            />
+            {erros.logo ? (
+              <p role="alert" className="-mt-2 text-[12px] text-danger-ink">
+                {erros.logo}
+              </p>
+            ) : null}
             <TextField
               id="c-nome"
               name="nome"
@@ -187,7 +165,6 @@ export function ConveniosAdmin({
               defaultValue={atual?.nome}
               erro={erros.nome}
             />
-            <LogoField atual={atual?.logoUrl ?? null} onChange={setLogo} />
             <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text">
               Situação
               <select
@@ -195,36 +172,25 @@ export function ConveniosAdmin({
                 defaultValue={atual?.status ?? 'ATIVO'}
                 className={selectClasses}
               >
-                {CONVENIO_STATUS.map((s) => (
-                  <option key={s} value={s}>
-                    {CONVENIO_STATUS_LABEL[s]}
+                {CONVENIO_STATUS.map((st) => (
+                  <option key={st} value={st}>
+                    {CONVENIO_STATUS_LABEL[st]}
                   </option>
                 ))}
               </select>
             </label>
             <TextField
-              id="c-exames"
-              name="examesCobertos"
-              label="Exames cobertos"
-              defaultValue={atual?.examesCobertos}
-              erro={erros.examesCobertos}
+              id="c-link"
+              name="linkAutorizacao"
+              type="url"
+              label="Link de autorização (opcional)"
+              placeholder="https://..."
+              defaultValue={atual?.linkAutorizacao ?? ''}
+              erro={erros.linkAutorizacao}
+              ajuda={
+                'Com o link preenchido, o bloco ganha o botão "Autorize aqui", que leva a esse endereço.'
+              }
             />
-            <TextField
-              id="c-autorizacao"
-              name="regraAutorizacao"
-              label="Regra de autorização"
-              defaultValue={atual?.regraAutorizacao}
-              erro={erros.regraAutorizacao}
-            />
-            <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text">
-              Observações (opcional)
-              <textarea
-                name="observacoes"
-                rows={3}
-                defaultValue={atual?.observacoes ?? ''}
-                className={inputClasses}
-              />
-            </label>
           </form>
         ) : null}
       </Dialog>

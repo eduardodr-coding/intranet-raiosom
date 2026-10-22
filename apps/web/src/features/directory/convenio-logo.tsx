@@ -5,19 +5,23 @@ import { cn } from '@/lib/cn';
 export function ConvenioLogo({
   src,
   tamanho = 40,
+  quadrado = false,
   className,
 }: {
   src: string | null;
   tamanho?: number;
+  /** Ocupa a largura toda do bloco, em quadrado (foto grande do cartão). */
+  quadrado?: boolean;
   className?: string;
 }) {
   return (
     <span
       aria-hidden
-      style={{ width: tamanho, height: tamanho }}
+      style={quadrado ? undefined : { width: tamanho, height: tamanho }}
       className={cn(
         'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-control border border-border',
-        src ? 'bg-[#fff] p-1' : 'bg-primary-soft text-primary-ink',
+        quadrado && 'aspect-square w-full',
+        src ? (quadrado ? 'bg-[#fff] p-3' : 'bg-[#fff] p-1') : 'bg-primary-soft text-primary-ink',
         className,
       )}
     >
@@ -25,7 +29,7 @@ export function ConvenioLogo({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" className="size-full object-contain" />
       ) : (
-        <FileCheck2 size={Math.round(tamanho * 0.45)} strokeWidth={1.8} />
+        <FileCheck2 size={quadrado ? 64 : Math.round(tamanho * 0.45)} strokeWidth={1.8} />
       )}
     </span>
   );

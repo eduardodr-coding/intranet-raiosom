@@ -110,9 +110,7 @@ export async function salvarConvenio(id: string | null, form: FormData): Promise
   const r = convenioSchema.safeParse({
     nome: form.get('nome'),
     status: form.get('status'),
-    examesCobertos: form.get('examesCobertos'),
-    regraAutorizacao: form.get('regraAutorizacao'),
-    observacoes: form.get('observacoes'),
+    linkAutorizacao: form.get('linkAutorizacao') ?? '',
   });
   if (!r.success) return { erros: errosDe(r.error.issues) };
   if (isDemo()) return { ok: `"${r.data.nome}" validado. No modo demonstração nada é gravado.` };
@@ -126,9 +124,7 @@ export async function salvarConvenio(id: string | null, form: FormData): Promise
     const dados = {
       nome: r.data.nome,
       status: r.data.status,
-      examesCobertos: r.data.examesCobertos,
-      regraAutorizacao: r.data.regraAutorizacao,
-      observacoes: r.data.observacoes ?? null,
+      linkAutorizacao: r.data.linkAutorizacao || null,
       updatedById: user.id,
       ...(logo.chave !== undefined ? { logoKey: logo.chave } : {}),
     };
@@ -180,10 +176,10 @@ export async function salvarMedico(id: string | null, form: FormData): Promise<R
   if (ehRetorno(user)) return user;
   const r = medicoSchema.safeParse({
     nome: form.get('nome'),
+    conselho: form.get('conselho'),
     crm: form.get('crm'),
     especialidade: form.get('especialidade'),
     unidades: form.getAll('unidades'),
-    diasAtendimento: form.getAll('diasAtendimento'),
     ativo: form.get('ativo') === 'on',
   });
   if (!r.success) return { erros: errosDe(r.error.issues) };
@@ -196,10 +192,10 @@ export async function salvarMedico(id: string | null, form: FormData): Promise<R
   if (foto.erro) return { erros: { foto: foto.erro } };
   const dados = {
     nome: r.data.nome,
+    conselho: r.data.conselho,
     crm: r.data.crm,
     especialidade: r.data.especialidade,
     unidades: r.data.unidades,
-    diasAtendimento: r.data.diasAtendimento,
     ativo: r.data.ativo,
     ...(foto.chave !== undefined ? { fotoKey: foto.chave } : {}),
   };

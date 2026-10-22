@@ -44,7 +44,7 @@ test.describe('Funcionário não vê nem acessa a administração', () => {
     await page.goto('/convenios');
     await expect(page.getByRole('link', { name: 'Cadastrar convênio' })).toHaveCount(0);
     await page.goto('/corpo-clinico');
-    await expect(page.getByRole('link', { name: 'Cadastrar médico' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Cadastrar profissional' })).toHaveCount(0);
     if (info.project.name === 'desktop') {
       await page
         .getByRole('button', { name: /Conta de|Colaborador Teste/ })

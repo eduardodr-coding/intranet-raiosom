@@ -62,8 +62,13 @@ export function Dialog({
       <dialog
         ref={ref}
         aria-labelledby={tituloId}
-        onClose={onClose}
+        onClose={(e) => {
+          // O React repassa o "close" de um <dialog> aninhado (ex.: enquadrar foto dentro do
+          // formulário) para o <dialog> de fora: só vale o evento do próprio elemento.
+          if (e.target === e.currentTarget) onClose();
+        }}
         onCancel={(e) => {
+          if (e.target !== e.currentTarget) return;
           if (!protegerDescarte || !mexeu.current) return;
           e.preventDefault();
           setPerguntando(true);

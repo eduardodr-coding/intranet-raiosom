@@ -3,12 +3,14 @@ import { IconeSobreaviso } from '../home/icone-sobreaviso';
 import {
   CalendarDays,
   FileCheck2,
+  Flame,
   History,
   Images,
   MessageSquareText,
   AppWindow,
   type LucideIcon,
   Phone,
+  ShieldCheck,
   Smartphone,
   Stethoscope,
   Users,
@@ -22,6 +24,8 @@ export const ICONE_SECAO: Record<
   usuarios: Users,
   convenios: FileCheck2,
   'corpo-clinico': Stethoscope,
+  cipa: ShieldCheck,
+  brigadistas: Flame,
   ramais: Phone,
   celulares: Smartphone,
   // O mesmo ícone do card de Sobreaviso da página inicial (círculo com a cruz).

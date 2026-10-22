@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-const TIPOS_DE_ARQUIVO = ['avatar', 'medico', 'convenio', 'banner', 'chat', 'post'];
+const TIPOS_DE_ARQUIVO = ['avatar', 'medico', 'equipe', 'convenio', 'banner', 'chat', 'post'];
 const LIMITE_IMAGEM = 2 * 1024 * 1024;
 
 function tipo_pela_assinatura(string $bytes): ?string
@@ -118,6 +118,7 @@ function servir_arquivo()
     $sql = [
         'avatar' => 'SELECT avatar_key AS k FROM users WHERE id = ?',
         'medico' => 'SELECT foto_key AS k FROM medicos WHERE id = ?',
+        'equipe' => 'SELECT foto_key AS k FROM equipe_membros WHERE id = ?',
         'convenio' => 'SELECT logo_key AS k FROM convenios WHERE id = ?',
         'banner' => 'SELECT imagem_key AS k FROM banners WHERE id = ?',
     ][$tipo];

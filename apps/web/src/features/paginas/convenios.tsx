@@ -35,7 +35,7 @@ export function ConveniosPagina({
     <Container>
       <PageHeader
         titulo="Convênios"
-        descricao="Exames cobertos e regras de autorização de cada convênio."
+        descricao="Convênios atendidos pela clínica e o link para autorizar."
         acao={
           podeCadastrar ? (
             <ButtonLink href="/admin/convenios?novo=1">Cadastrar convênio</ButtonLink>
@@ -47,7 +47,7 @@ export function ConveniosPagina({
         <SearchForm
           action="/convenios"
           label="Buscar convênio"
-          placeholder="Buscar por nome ou exame"
+          placeholder="Buscar convênio"
           defaultValue={q}
           hidden={{ status }}
           className="lg:w-[340px]"

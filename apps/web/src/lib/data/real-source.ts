@@ -201,9 +201,7 @@ export class RealSource {
       nome: c.nome,
       logoUrl: c.logoKey ? urlArquivo('convenio', c.id, c.updatedAt) : null,
       status: c.status,
-      examesCobertos: c.examesCobertos,
-      regraAutorizacao: c.regraAutorizacao,
-      observacoes: c.observacoes,
+      linkAutorizacao: c.linkAutorizacao,
       updatedAt: iso(c.updatedAt),
     }));
   }
@@ -220,10 +218,10 @@ export class RealSource {
     return lista.map((m) => ({
       id: m.id,
       nome: m.nome,
+      conselho: m.conselho === 'CRO' ? 'CRO' : 'CRM',
       crm: m.crm,
       especialidade: m.especialidade,
       unidades: m.unidades,
-      diasAtendimento: m.diasAtendimento,
       fotoUrl: m.fotoKey ? urlArquivo('medico', m.id, m.updatedAt) : null,
       ativo: m.ativo,
     }));

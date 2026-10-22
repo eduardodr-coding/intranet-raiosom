@@ -9,7 +9,6 @@ import { createHash } from 'node:crypto';
 import type {
   ConvenioStatus,
   ConversationTipo,
-  DiaSemana,
   ExternalLinkKey,
   GroupRole,
   PostCategoria,
@@ -79,19 +78,17 @@ export interface FxConvenio {
   key: string;
   nome: string;
   status: ConvenioStatus;
-  examesCobertos: string;
-  regraAutorizacao: string;
-  observacoes: string | null;
+  linkAutorizacao: string | null;
   updatedAt: Date;
 }
 
 export interface FxMedico {
   key: string;
   nome: string;
+  conselho: 'CRM' | 'CRO';
   crm: string;
   especialidade: string;
   unidades: Unidade[];
-  diasAtendimento: DiaSemana[];
 }
 
 /** Ramal da planilha da TI; `key` estável para ids determinísticos (unidade:numero). */

@@ -73,6 +73,8 @@ match ($r) {
     'convenio-excluir' => excluir_convenio(),
     'medico-salvar' => salvar_medico(),
     'medico-excluir' => excluir_medico(),
+    'equipe-salvar' => salvar_equipe_membro(),
+    'equipe-excluir' => excluir_equipe_membro(),
     'ramal-salvar' => salvar_ramal(),
     'ramal-excluir' => excluir_ramal(),
     'celular-salvar' => salvar_celular(),

@@ -20,6 +20,8 @@ export const ACTIONS = [
   // Endereços dos sistemas externos (Webmail, PACS, Canal de Ética...): quem os troca pode desviar
   // as senhas da clínica inteira para uma página falsa, então só o Admin.
   'links:write',
+  // CIPA e Brigadistas: quem faz parte de cada equipe (RH e TI, ou seja, Admin)
+  'equipe:write',
   // Chat
   'chat:use',
   'chat:group:create',
@@ -66,6 +68,7 @@ const SUPERIOR = [
 
 const ADMIN = [
   ...SUPERIOR,
+  'equipe:write',
   'links:write',
   'user:read',
   'user:create',

@@ -1,9 +1,9 @@
 // Modelos de leitura que a API devolve e o front consome. Datas trafegam como ISO string.
 import type {
+  Conselho,
   AuditAcao,
   ConversationTipo,
   ConvenioStatus,
-  DiaSemana,
   ExternalLinkKey,
   PostCategoria,
   Presenca,
@@ -123,24 +123,64 @@ export interface ConvenioDTO {
   /** Logo do convênio servida pela API; null mostra o ícone padrão. */
   logoUrl: string | null;
   status: ConvenioStatus;
-  examesCobertos: string;
-  regraAutorizacao: string;
-  observacoes: string | null;
+  /** Endereço do botão "Autorize aqui" (http/https), ou null quando o convênio não tem. */
+  linkAutorizacao: string | null;
   updatedAt: string;
 }
 
 export interface MedicoDTO {
   id: string;
   nome: string;
+  /** Conselho de classe: CRM (médico) ou CRO (dentista). */
+  conselho: Conselho;
+  /** Número no conselho (ex.: "12345"). */
   crm: string;
   especialidade: string;
   unidades: Unidade[];
-  diasAtendimento: DiaSemana[];
   fotoUrl: string | null;
 }
 
 /** Médico no painel: inclui o que está oculto da página Corpo Clínico. */
 export interface MedicoAdminDTO extends MedicoDTO {
+  ativo: boolean;
+}
+
+/** CIPA e Brigada de incêndio: as duas equipes com foto na intranet. */
+export const EQUIPES = ['CIPA', 'BRIGADA'] as const;
+export type Equipe = (typeof EQUIPES)[number];
+export const EQUIPE_INFO: Record<
+  Equipe,
+  { titulo: string; rota: string; admin: string; singular: string; descricao: string }
+> = {
+  CIPA: {
+    titulo: 'CIPA',
+    rota: '/cipa',
+    admin: 'cipa',
+    singular: 'membro da CIPA',
+    descricao:
+      'Comissão Interna de Prevenção de Acidentes: quem representa a clínica e os colaboradores.',
+  },
+  BRIGADA: {
+    titulo: 'Brigadistas',
+    rota: '/brigadistas',
+    admin: 'brigadistas',
+    singular: 'brigadista',
+    descricao: 'Brigada de incêndio e emergência: quem procurar em caso de ocorrência.',
+  },
+};
+
+export interface EquipeMembroDTO {
+  id: string;
+  equipe: Equipe;
+  nome: string;
+  /** Cargo na equipe (Presidente, Vice, Titular, Suplente, Chefe de brigada...). */
+  funcao: string;
+  setor: string | null;
+  fotoUrl: string | null;
+}
+
+/** Membro no painel: inclui quem está oculto da página. */
+export interface EquipeMembroAdminDTO extends EquipeMembroDTO {
   ativo: boolean;
 }
 

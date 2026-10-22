@@ -1,13 +1,12 @@
-import { formatUnidades, type MedicoDTO } from '@intranet/shared';
+import type { MedicoDTO } from '@intranet/shared';
 import { Stethoscope } from 'lucide-react';
 import { Container } from '@/components/layout/container';
-import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
 import { ChipLink, ChipRow } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SearchForm } from '@/components/ui/field';
 import { PageHeader } from '@/components/ui/page-header';
-import { WeekStrip } from '@/features/directory/week-strip';
+import { CartaoMedico } from '@/features/directory/cartao-medico';
 import { comParams } from '@/lib/url';
 
 /** Página Corpo Clínico (a mesma no modo servidor e no site em páginas prontas). */
@@ -30,15 +29,15 @@ export function CorpoClinicoPagina({
     <Container>
       <PageHeader
         titulo="Corpo Clínico"
-        descricao="Médicos, especialidades e dias de atendimento por unidade."
+        descricao="Médicos e dentistas, com conselho, especialidade e unidades de atendimento."
         acao={
           podeCadastrar ? (
-            <ButtonLink href="/admin/corpo-clinico?novo=1">Cadastrar médico</ButtonLink>
+            <ButtonLink href="/admin/corpo-clinico?novo=1">Cadastrar profissional</ButtonLink>
           ) : null
         }
         lateral={
           medicos.length
-            ? `${medicos.length} ${medicos.length === 1 ? 'médico' : 'médicos'}`
+            ? `${medicos.length} ${medicos.length === 1 ? 'profissional' : 'profissionais'}`
             : undefined
         }
       />
@@ -86,31 +85,15 @@ export function CorpoClinicoPagina({
               </ButtonLink>
             ) : podeCadastrar ? (
               <ButtonLink href="/admin/corpo-clinico?novo=1" size="sm">
-                Cadastrar médico
+                Cadastrar profissional
               </ButtonLink>
             ) : null
           }
         />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {medicos.map((m) => (
-            <li
-              key={m.id}
-              className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card"
-            >
-              <div className="flex items-center gap-3">
-                <Avatar nome={m.nome} src={m.fotoUrl} size={44} />
-                <div className="flex min-w-0 flex-col">
-                  <h2 className="truncate text-[15px] font-semibold text-text">{m.nome}</h2>
-                  <p className="text-[12px] text-muted">{m.crm}</p>
-                </div>
-              </div>
-              <div className="flex flex-col gap-0.5 text-[13px]">
-                <span className="font-medium text-text">{m.especialidade}</span>
-                <span className="text-muted">{formatUnidades(m.unidades)}</span>
-              </div>
-              <WeekStrip dias={m.diasAtendimento} />
-            </li>
+            <CartaoMedico key={m.id} m={m} />
           ))}
         </ul>
       )}
