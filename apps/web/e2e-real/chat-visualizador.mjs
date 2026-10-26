@@ -80,13 +80,10 @@ const pontos = balao.getByRole('button', { name: 'Mais opções da mensagem' });
 const bBalao = await balao.locator('div.rounded-\\[12px\\]').first().boundingBox();
 const bPontos = await pontos.boundingBox();
 ok(
-  'os 3 pontos ficam DENTRO do balão (não cobrem o nome nem a hora)',
+  'os 3 pontos ficam AO LADO do balão, sem cobrir texto, imagem ou emoji',
   bBalao &&
     bPontos &&
-    bPontos.x >= bBalao.x &&
-    bPontos.x + bPontos.width <= bBalao.x + bBalao.width + 1 &&
-    bPontos.y >= bBalao.y &&
-    bPontos.y + bPontos.height <= bBalao.y + bBalao.height,
+    (bPontos.x >= bBalao.x + bBalao.width - 1 || bPontos.x + bPontos.width <= bBalao.x + 1),
   JSON.stringify({ bBalao, bPontos }),
 );
 await pontos.click();
@@ -103,6 +100,30 @@ ok(
   'baixar pelo menu entrega o arquivo com o nome certo',
   dl1?.suggestedFilename() === 'cartaz.png',
 );
+
+// ------------------------------------------------------------- bolha pequena (poucas letras)
+await api(admin.ctx, 'chat-enviar', { conteudo: 'ok!', clientId: randomUUID() }, { c: dm.id });
+const liEmoji = vera.page.getByRole('log', { name: 'Mensagens' }).locator('li', { hasText: 'ok!' });
+const emoji = liEmoji.locator('div[class*="rounded-[12px]"]').first();
+await emoji.waitFor({ timeout: 10000 });
+const bolha = await emoji.boundingBox();
+await vera.page.mouse.move(bolha.x + bolha.width / 2, bolha.y + bolha.height / 2);
+const botao = liEmoji.getByRole('button', { name: 'Mais opções da mensagem' });
+await botao.waitFor({ state: 'visible' });
+const bb = await botao.boundingBox();
+ok(
+  'bolha pequena: os 3 pontos não cobrem o texto',
+  bb.x >= bolha.x + bolha.width || bb.x + bb.width <= bolha.x,
+  JSON.stringify({ bolha, bb }),
+);
+// caminho real do mouse, da bolha até o botão, sem a barra sumir no meio
+await vera.page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 12 });
+await vera.page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+ok(
+  '...e dá para chegar ao botão com o mouse e abrir o menu',
+  (await liEmoji.getByRole('menu').count()) === 1,
+);
+await vera.page.keyboard.press('Escape');
 
 // ------------------------------------------------------------- visualizador
 await balao.getByRole('button', { name: /Abrir imagem cartaz.png/ }).click();

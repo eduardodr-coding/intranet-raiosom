@@ -384,15 +384,19 @@ export function Mensagem({
         role="toolbar"
         aria-label="Ações da mensagem"
         className={cn(
-          // Logo acima do balão, encostando 6px na borda: nunca cobre o texto.
           'absolute z-20 flex items-center gap-0.5 rounded-full border border-border bg-raised px-1 py-0.5 shadow-raised transition-opacity duration-[120ms]',
-          // Só os 3 pontos: dentro do balão, no canto de cima. Com reações, a barra sobe acima dele.
+          // Só os 3 pontos: ao lado do balão. Com reações, a barra sobe acima dele.
           recursos.reacoes
             ? cn(
                 'bottom-[calc(100%-6px)]',
                 minha ? 'left-0 -translate-x-2' : 'right-0 translate-x-2',
               )
-            : 'top-1.5 right-1.5',
+            : cn(
+                // Ao lado do balão (nunca por cima do texto ou do emoji); a faixa transparente
+                // (before) mantém o mouse "dentro" ao passar do balão para o botão.
+                'top-1/2 -translate-y-1/2 before:absolute before:inset-y-0 before:w-2 before:content-[""]',
+                minha ? 'right-full mr-2 before:-right-2' : 'left-full ml-2 before:-left-2',
+              ),
           menu
             ? 'opacity-100'
             : 'pointer-events-none opacity-0 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100',
