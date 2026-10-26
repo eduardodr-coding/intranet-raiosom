@@ -63,6 +63,17 @@ export function ChatPagina() {
     [id],
   );
 
+  // Rede de segurança: a conversa aberta, com a aba à vista, não pode continuar "não lida". Se o aviso
+  // de leitura falhou (rede, servidor ocupado) ou chegou antes da mensagem, repete a cada 4 s.
+  const naoLidasAqui = id ? (chat.conversas?.find((c) => c.id === id)?.naoLidas ?? 0) : 0;
+  useEffect(() => {
+    if (!id || naoLidasAqui <= 0) return;
+    const t = window.setInterval(() => {
+      if (document.visibilityState === 'visible') api?.lido();
+    }, 4000);
+    return () => window.clearInterval(t);
+  }, [id, naoLidasAqui > 0, api]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!CHAT_LIGADO) {
     return <p className="m-auto p-8 text-center text-[14px] text-muted">O chat não está ativo.</p>;
   }
