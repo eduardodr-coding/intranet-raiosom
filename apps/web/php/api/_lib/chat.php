@@ -158,11 +158,13 @@ function chat_membros(string $conversaId): array
 // Mensagens
 // ---------------------------------------------------------------------------------------------
 
-/** Até quando quem escreveu pode editar ou apagar. */
+/**
+ * Até quando quem escreveu pode editar ou apagar. Não há prazo: o autor altera a própria mensagem
+ * quando quiser (a tela só precisa de uma data no futuro para mostrar Editar/Excluir).
+ */
 function chat_prazo(string $criadaEm): string
 {
-    $d = new DateTimeImmutable($criadaEm, new DateTimeZone('UTC'));
-    return $d->modify('+' . chat_cfg('chat_edicao_min', 60) . ' minutes')->format('Y-m-d\TH:i:s.v\Z');
+    return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('+10 years')->format('Y-m-d\TH:i:s.v\Z');
 }
 
 /** Quando todos os OUTROS participantes já tinham aberto a conversa (null = alguém ainda não abriu). */
@@ -277,6 +279,17 @@ function chat_rota_sync(): void
                 [$cid, pg_data($d)],
             );
             $saida += ['mensagens' => chat_dto_mensagens($linhas, $eu['id'], $lido), 'inicial' => false];
+            // Mensagem apagada some do banco e não aparece em "alteradas": a tela precisa saber
+            // quais ainda existem entre as mais recentes para tirar as que sumiram.
+            $ids = array_map('intval', array_column(
+                consultar('SELECT id FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 200', [$cid]),
+                'id',
+            ));
+            $saida['existentes'] = [
+                'ids' => $ids,
+                'de' => count($ids) < 200 ? 0 : min($ids),
+                'ate' => $ids ? max($ids) : 0,
+            ];
         }
         $saida['lidoAte'] = iso($lido);
     }
@@ -475,7 +488,7 @@ function chat_acao_enviar(): void
     json(['mensagem' => chat_dto_mensagens([$linha], $eu['id'], chat_lido_ate($cid, $eu['id']))[0]]);
 }
 
-/** A mensagem de quem pediu, dentro do prazo de edição. */
+/** A mensagem de quem pediu (só o autor altera a própria). */
 function chat_minha_mensagem(array $eu): array
 {
     $id = (int) (campo('id') ?? 0);
@@ -484,9 +497,6 @@ function chat_minha_mensagem(array $eu): array
         json(['erro' => 'Mensagem não encontrada.'], 404);
     }
     chat_membro($m['conversation_id'], $eu['id']);
-    if (new DateTimeImmutable(chat_prazo($m['created_at'])) < new DateTimeImmutable('now', new DateTimeZone('UTC'))) {
-        json(['erro' => 'O prazo para alterar esta mensagem já passou.']);
-    }
     return $m;
 }
 
@@ -510,8 +520,9 @@ function chat_acao_apagar(): void
     foreach (consultar('SELECT object_key FROM message_attachments WHERE message_id = ?', [$m['id']]) as $a) {
         remover_arquivo($a['object_key']);
     }
+    // Apaga de vez: a linha some do banco, sem "mensagem apagada" nem registro da exclusão.
     executar('DELETE FROM message_attachments WHERE message_id = ?', [$m['id']]);
-    executar('UPDATE messages SET deleted_at = now(), conteudo = NULL WHERE id = ?', [$m['id']]);
+    executar('DELETE FROM messages WHERE id = ?', [$m['id']]);
     json(['ok' => true]);
 }
 
@@ -527,6 +538,8 @@ function chat_limpar_antigas(): void
         remover_arquivo($a['object_key']);
     }
     executar("DELETE FROM messages WHERE id IN (SELECT id FROM messages WHERE created_at < now() - (? || ' days')::interval LIMIT 2000)", [(string) $dias]);
+    // Restos do modelo antigo (exclusão que só marcava a mensagem): saem de vez.
+    executar('DELETE FROM messages WHERE id IN (SELECT id FROM messages WHERE deleted_at IS NOT NULL LIMIT 2000)');
 }
 
 // ---------------------------------------------------------------------------------------------

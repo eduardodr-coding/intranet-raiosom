@@ -95,6 +95,8 @@ export interface PostDTO {
   reacoes: Record<ReactionTipo, number>;
   minhaReacao: ReactionTipo | null;
   totalComentarios: number;
+  /** Quem está vendo publicou este post (pode editar e excluir o próprio). */
+  souAutor?: boolean;
 }
 
 export interface CommentDTO {

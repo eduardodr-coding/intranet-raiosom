@@ -88,8 +88,8 @@ export function PostCard({
           </div>
           <PostMenu
             postId={post.id}
-            podeEditar={podeEditar}
-            podeExcluir={podeExcluir}
+            podeEditar={podeEditar || !!post.souAutor}
+            podeExcluir={podeExcluir || !!post.souAutor}
             conteudo={post.conteudo}
           />
         </header>

@@ -325,7 +325,20 @@ export function ConversationView({
     let novasMinhas = 0;
     let antigas = 0;
     let mudou = false;
-    const resultado = [...atual];
+    let resultado = [...atual];
+    // Mensagem que o autor apagou deixa de vir do servidor: sai daqui também. Só mexe no que é do
+    // servidor (id numérico) e está dentro do trecho que o servidor mostrou; vazio = não decide.
+    if (remotas.length > 0) {
+      const vivas = new Set(remotas.map((r) => r.id));
+      const topo = Math.max(...remotas.map((r) => Number(r.id)));
+      const restantes = resultado.filter(
+        (m) => !/^\d+$/.test(m.id) || vivas.has(m.id) || Number(m.id) > topo,
+      );
+      if (restantes.length !== resultado.length) {
+        resultado = restantes;
+        mudou = true;
+      }
+    }
     for (const r of remotas) {
       const i = resultado.findIndex(
         (m) => m.id === r.id || (!!m.clientId && m.clientId === r.clientId),
@@ -459,13 +472,8 @@ export function ConversationView({
     if (!api) return;
     try {
       await api.apagar(m.id);
-      setMensagens((l) =>
-        l.map((x) =>
-          x.id === m.id
-            ? { ...x, deletedAt: new Date().toISOString(), conteudo: null, anexos: [] }
-            : x,
-        ),
-      );
+      // Some de vez, sem deixar "mensagem apagada" no lugar.
+      setMensagens((l) => l.filter((x) => x.id !== m.id));
       api.atualizar();
     } catch (e) {
       setAviso(e instanceof Error ? e.message : 'Não foi possível apagar a mensagem.');
@@ -827,7 +835,8 @@ export function ConversationView({
             </p>
             {recursos.avisoDeUso ? (
               <p className="mx-auto mt-1 max-w-sm text-center text-[12px] leading-relaxed text-muted">
-                O chat é uma ferramenta de trabalho: a gestão acompanha só a quantidade de uso (quem usa e quanto), sem ler as conversas.
+                O chat é uma ferramenta de trabalho: a gestão acompanha só a quantidade de uso (quem
+                usa e quanto), sem ler as conversas.
               </p>
             ) : null}
             {visiveis.length === 0 ? (
@@ -1072,16 +1081,10 @@ export function ConversationView({
           excluir &&
           (api
             ? apagarPeloServidor(excluir)
-            : setMensagens((l) =>
-                l.map((m) =>
-                  m.id === excluir.id
-                    ? { ...m, deletedAt: new Date().toISOString(), conteudo: null }
-                    : m,
-                ),
-              ))
+            : setMensagens((l) => l.filter((m) => m.id !== excluir.id)))
         }
         titulo="Excluir mensagem?"
-        descricao="Ela some para todos na conversa."
+        descricao="Ela some para todos na conversa, de forma definitiva, sem deixar registro."
       />
     </section>
   );

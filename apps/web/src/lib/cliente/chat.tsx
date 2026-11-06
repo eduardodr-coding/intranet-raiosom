@@ -32,6 +32,8 @@ interface RespostaSync {
   temMais?: boolean;
   membros?: PessoaDTO[];
   lidoAte?: string | null;
+  /** Só nas atualizações: quais das últimas mensagens ainda existem (as apagadas somem do banco). */
+  existentes?: { ids: number[]; de: number; ate: number };
 }
 
 export interface ConversaAberta {
@@ -68,9 +70,21 @@ export function useChat(): ChatContexto {
 }
 
 /** Junta mensagens novas ou alteradas às que já temos, sem repetir, em ordem. */
-function mesclar(atuais: MessageDTO[], novas: MessageDTO[]): MessageDTO[] {
+function mesclar(
+  atuais: MessageDTO[],
+  novas: MessageDTO[],
+  existentes?: RespostaSync['existentes'],
+): MessageDTO[] {
   const mapa = new Map(atuais.map((m) => [m.id, m]));
   for (const m of novas) mapa.set(m.id, m);
+  // Tira o que o autor apagou (a mensagem deixou de existir no servidor).
+  if (existentes && existentes.ids.length > 0) {
+    const vivos = new Set(existentes.ids.map(String));
+    for (const id of [...mapa.keys()]) {
+      const n = Number(id);
+      if (n >= existentes.de && n <= existentes.ate && !vivos.has(id)) mapa.delete(id);
+    }
+  }
   return [...mapa.values()].sort((a, b) => Number(a.id) - Number(b.id));
 }
 
@@ -150,7 +164,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
                   temMais: !!r.temMais,
                   lidoAte: r.lidoAte ?? null,
                 }
-              : { ...a, mensagens: mesclar(a.mensagens, r.mensagens!), lidoAte: r.lidoAte ?? null },
+              : {
+                  ...a,
+                  mensagens: mesclar(a.mensagens, r.mensagens!, r.existentes),
+                  lidoAte: r.lidoAte ?? null,
+                },
           );
         }
       } catch (e) {

@@ -10,7 +10,6 @@ import {
 import {
   Copy,
   Download,
-  Ellipsis,
   FileSpreadsheet,
   FileText,
   ImageIcon,
@@ -19,7 +18,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import Image from 'next/image';
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
 import { copiarTexto } from '@/lib/copiar';
@@ -210,26 +210,43 @@ function Reacoes({
   );
 }
 
-/** Menu "…" da mensagem: Responder, Copiar texto e, se for minha e no prazo, Editar/Excluir. */
+/**
+ * Menu do botão direito na mensagem: Responder, Copiar texto, Baixar anexo e, se for minha,
+ * Editar/Excluir. Abre no ponto do clique (num portal, para não ser cortado pela lista).
+ */
 function MenuMensagem({
   m,
   pode,
   acoes,
-  lado,
+  posicao,
   onFechar,
 }: {
   m: MensagemLocal;
   pode: boolean;
   acoes: AcoesMensagem;
-  /** Para que lado o menu abre: nunca para fora da lista de mensagens. */
-  lado: 'direita' | 'esquerda';
+  /** Onde o menu abre (coordenadas da janela). */
+  posicao: { x: number; y: number };
   onFechar: () => void;
 }) {
   const recursos = useRecursos();
   const caixa = useRef<HTMLDivElement>(null);
   useEffect(() => {
     caixa.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-  }, []);
+    // Clicar fora, rolar ou redimensionar fecha o menu.
+    const fora = (e: Event) => {
+      if (!caixa.current?.contains(e.target as Node)) onFechar();
+    };
+    document.addEventListener('mousedown', fora);
+    document.addEventListener('scroll', onFechar, true);
+    window.addEventListener('resize', onFechar);
+    window.addEventListener('blur', onFechar);
+    return () => {
+      document.removeEventListener('mousedown', fora);
+      document.removeEventListener('scroll', onFechar, true);
+      window.removeEventListener('resize', onFechar);
+      window.removeEventListener('blur', onFechar);
+    };
+  }, [onFechar]);
   function teclas(e: KeyboardEvent) {
     const itens = [...(caixa.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
     const i = itens.indexOf(document.activeElement as HTMLElement);
@@ -248,16 +265,17 @@ function MenuMensagem({
     fn();
     onFechar();
   };
-  return (
+  // Não deixa o menu sair da janela (192px de largura, até ~220px de altura).
+  const esquerda = Math.max(8, Math.min(posicao.x, window.innerWidth - 200));
+  const topo = Math.max(8, Math.min(posicao.y, window.innerHeight - 230));
+  return createPortal(
     <div
       ref={caixa}
       role="menu"
       aria-label="Opções da mensagem"
       onKeyDown={teclas}
-      className={cn(
-        'absolute top-full z-30 mt-1 w-48 animate-modal rounded-card border border-border bg-raised p-1.5 shadow-raised',
-        lado === 'direita' ? 'right-0' : 'left-0',
-      )}
+      style={{ left: esquerda, top: topo }}
+      className="fixed z-[80] w-48 animate-modal rounded-card border border-border bg-raised p-1.5 shadow-raised"
     >
       {recursos.respostas ? (
         <button
@@ -314,7 +332,8 @@ function MenuMensagem({
           </button>
         </>
       ) : null}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -348,7 +367,10 @@ export function Mensagem({
   onReenviar?: () => void;
 }) {
   const recursos = useRecursos();
-  const [menu, setMenu] = useState(false);
+  // Botão direito: o menu abre onde a pessoa clicou (null = fechado).
+  const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
+  const menu = ctx !== null;
+  const fecharMenu = useCallback(() => setCtx(null), []);
   const segurar = useRef<number | null>(null);
   const id = useId();
   const pode = podeAlterar(m, userId);
@@ -374,12 +396,24 @@ export function Mensagem({
     onPointerMove: () => segurar.current && window.clearTimeout(segurar.current),
     onPointerCancel: () => segurar.current && window.clearTimeout(segurar.current),
     onContextMenu: (e: React.MouseEvent) => {
-      if ((e.nativeEvent as PointerEvent).pointerType === 'touch') e.preventDefault();
+      // No toque, segurar abre o painel de ações (e o menu do navegador não aparece).
+      if ((e.nativeEvent as PointerEvent).pointerType === 'touch') {
+        e.preventDefault();
+        return;
+      }
+      if (apagada || !temMenu) return;
+      // Links e texto selecionado mantêm o menu do navegador (copiar link, etc.).
+      if ((e.target as HTMLElement).closest('a') || window.getSelection()?.toString()) return;
+      e.preventDefault();
+      // Pela tecla de menu o evento vem sem posição: usa o canto da mensagem.
+      const r = e.currentTarget.getBoundingClientRect();
+      const semPosicao = e.clientX === 0 && e.clientY === 0;
+      setCtx({ x: semPosicao ? r.left : e.clientX, y: semPosicao ? r.bottom : e.clientY });
     },
   };
 
   const barra =
-    apagada || (!recursos.reacoes && !temMenu) ? null : (
+    apagada || !recursos.reacoes ? null : (
       <div
         role="toolbar"
         aria-label="Ações da mensagem"
@@ -415,29 +449,6 @@ export function Mensagem({
               </button>
             ))
           : null}
-        {temMenu ? (
-          <span className="relative">
-            <button
-              type="button"
-              aria-label="Mais opções da mensagem"
-              aria-haspopup="menu"
-              aria-expanded={menu}
-              onClick={() => setMenu((v) => !v)}
-              className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-bg hover:text-text"
-            >
-              <Ellipsis size={16} aria-hidden />
-            </button>
-            {menu ? (
-              <MenuMensagem
-                m={m}
-                pode={pode}
-                acoes={acoes}
-                lado={minha ? 'direita' : 'esquerda'}
-                onFechar={() => setMenu(false)}
-              />
-            ) : null}
-          </span>
-        ) : null}
       </div>
     );
 
@@ -514,6 +525,9 @@ export function Mensagem({
             </span>
             {barra}
             {balao}
+            {ctx ? (
+              <MenuMensagem m={m} pode={pode} acoes={acoes} posicao={ctx} onFechar={fecharMenu} />
+            ) : null}
           </div>
           <Reacoes
             reacoes={m.reacoes ?? []}

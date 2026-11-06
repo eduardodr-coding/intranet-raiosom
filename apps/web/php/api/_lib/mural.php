@@ -128,6 +128,7 @@ function mural_dto_posts(array $linhas, string $euId): array
             'reacoes' => ['CURTIR' => $reacoes[$id]['CURTIR'] ?? 0, 'AMEI' => $reacoes[$id]['AMEI'] ?? 0],
             'minhaReacao' => $minhas[$id] ?? null,
             'totalComentarios' => $comentarios[$id] ?? 0,
+            'souAutor' => $p['author_id'] === $euId,
         ];
     }, $linhas);
 }

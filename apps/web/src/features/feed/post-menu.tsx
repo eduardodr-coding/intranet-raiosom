@@ -14,7 +14,7 @@ import { copiarLinkDoPost } from './post-link';
 
 /**
  * Menu "…" do post: Copiar link e, conforme a permissão, Editar e Excluir. Esconder o item é
- * só UX; a API repete a checagem. A gravação de edição e exclusão entra na Fase 4.
+ * só UX; a API repete a checagem (o autor altera o próprio post; a gestão, qualquer um).
  */
 export function PostMenu({
   postId,

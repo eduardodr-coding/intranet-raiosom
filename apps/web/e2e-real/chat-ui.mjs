@@ -138,8 +138,7 @@ ok(
 );
 
 // ------------------------------------------------------------- editar e apagar
-await ana.page.getByText('Oi Bruno, tudo bem?').hover();
-await ana.page.getByRole('button', { name: 'Mais opções da mensagem' }).first().click();
+await ana.page.getByText('Oi Bruno, tudo bem?').click({ button: 'right' });
 await ana.page.getByRole('menuitem', { name: 'Editar' }).click();
 await caixa(ana.page).fill('Oi Bruno, tudo bem com você?');
 await ana.page.getByRole('button', { name: 'Salvar edição' }).click();
@@ -157,8 +156,7 @@ ok(
   (await bruno.page.getByText('Oi Bruno, tudo bem com você?').count()) > 0,
 );
 
-await ana.page.getByText('Oi Bruno, tudo bem com você?').hover();
-await ana.page.getByRole('button', { name: 'Mais opções da mensagem' }).first().click();
+await ana.page.getByText('Oi Bruno, tudo bem com você?').click({ button: 'right' });
 await ana.page.getByRole('menuitem', { name: 'Excluir' }).click();
 await ana.page.getByRole('button', { name: 'Excluir', exact: true }).click();
 await bruno.page
