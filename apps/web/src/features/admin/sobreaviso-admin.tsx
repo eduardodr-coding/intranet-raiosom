@@ -38,16 +38,20 @@ const quando = (iso: string) => `${formatData(iso)} ${formatHora(iso)}`;
 
 /**
  * Escala de sobreaviso. Os períodos não podem se sobrepor: a home mostra quem está vigente
- * agora. Supervisor e Admin (directory:write).
+ * agora. Supervisor e Admin (directory:write) montam a escala de qualquer pessoa; na página "Meus
+ * contatos" (`proprio`) cada pessoa cuida só do próprio sobreaviso.
  */
 export function SobreavisoAdmin({
   escala,
   pessoas,
   abrirNovo,
+  proprio,
 }: {
   escala: SobreavisoDTO[];
   pessoas: PessoaDTO[];
   abrirNovo: boolean;
+  /** Página "Meus contatos": a pessoa é sempre quem está logada. */
+  proprio?: { id: string };
 }) {
   const [busca, setBusca] = useState('');
   const [edicao, setEdicao] = useState<Edicao | null>(abrirNovo ? { novo: true } : null);
@@ -94,17 +98,32 @@ export function SobreavisoAdmin({
     setEdicao(null);
   }
 
+  const novoPeriodo = (
+    <Button onClick={() => setEdicao({ novo: true })}>
+      <Plus size={16} aria-hidden /> Cadastrar período
+    </Button>
+  );
+
   return (
     <>
-      <AdminHeader
-        titulo="Sobreaviso"
-        descricao="Quem atende fora do horário. A home mostra o período vigente agora."
-        acao={
-          <Button onClick={() => setEdicao({ novo: true })}>
-            <Plus size={16} aria-hidden /> Cadastrar período
-          </Button>
-        }
-      />
+      {proprio ? (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-titulo text-[18px] font-bold text-text">Meu sobreaviso</h2>
+            <p className="text-[13.5px] text-muted">
+              Os períodos em que você atende fora do horário. Enquanto um deles está vigente, seu
+              nome e telefone aparecem na home.
+            </p>
+          </div>
+          {novoPeriodo}
+        </div>
+      ) : (
+        <AdminHeader
+          titulo="Sobreaviso"
+          descricao="Quem atende fora do horário. A home mostra o período vigente agora."
+          acao={novoPeriodo}
+        />
+      )}
       <AvisoDemo fase={3} />
 
       <CampoBusca
@@ -205,20 +224,24 @@ export function SobreavisoAdmin({
             className="flex flex-col gap-4"
             noValidate
           >
-            <SelectField
-              id="sa-pessoa"
-              name="userId"
-              label="Pessoa"
-              defaultValue={atual?.userId ?? ''}
-              erro={erros.userId}
-            >
-              <option value="">Escolha a pessoa</option>
-              {pessoas.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nome} · {p.setor}
-                </option>
-              ))}
-            </SelectField>
+            {proprio ? (
+              <input type="hidden" name="userId" value={proprio.id} />
+            ) : (
+              <SelectField
+                id="sa-pessoa"
+                name="userId"
+                label="Pessoa"
+                defaultValue={atual?.userId ?? ''}
+                erro={erros.userId}
+              >
+                <option value="">Escolha a pessoa</option>
+                {pessoas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome} · {p.setor}
+                  </option>
+                ))}
+              </SelectField>
+            )}
             <TextField
               id="sa-rotulo"
               name="rotulo"

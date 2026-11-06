@@ -30,13 +30,18 @@ import {
 
 type Edicao = { novo: true } | { novo: false; c: CelularDTO };
 
-/** Celulares dos setores (card "Celulares internos" da home). Supervisor e Admin. */
+/**
+ * Celulares dos setores (card "Celulares internos" da home). Supervisor e Admin cuidam de todos; na
+ * página "Meus contatos" (`proprio`) cada pessoa cuida só dos seus telefones.
+ */
 export function CelularesAdmin({
   celulares,
   abrirNovo,
+  proprio = false,
 }: {
   celulares: CelularDTO[];
   abrirNovo: boolean;
+  proprio?: boolean;
 }) {
   const [busca, setBusca] = useState('');
   const [edicao, setEdicao] = useState<Edicao | null>(abrirNovo ? { novo: true } : null);
@@ -75,17 +80,32 @@ export function CelularesAdmin({
     setEdicao(null);
   }
 
+  const novoCelular = (
+    <Button onClick={() => setEdicao({ novo: true })}>
+      <Plus size={16} aria-hidden /> Cadastrar celular
+    </Button>
+  );
+
   return (
     <>
-      <AdminHeader
-        titulo="Celulares internos"
-        descricao="Os celulares dos setores. Os marcados como destaque aparecem na home."
-        acao={
-          <Button onClick={() => setEdicao({ novo: true })}>
-            <Plus size={16} aria-hidden /> Cadastrar celular
-          </Button>
-        }
-      />
+      {proprio ? (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-titulo text-[18px] font-bold text-text">Meus telefones</h2>
+            <p className="text-[13.5px] text-muted">
+              Seus números de contato. Eles aparecem na página Ramais e Contatos para todos na
+              clínica.
+            </p>
+          </div>
+          {novoCelular}
+        </div>
+      ) : (
+        <AdminHeader
+          titulo="Celulares internos"
+          descricao="Os celulares dos setores. Os marcados como destaque aparecem na home."
+          acao={novoCelular}
+        />
+      )}
       <AvisoDemo fase={3} />
 
       <CampoBusca
@@ -140,7 +160,9 @@ export function CelularesAdmin({
               descricao={
                 celulares.length
                   ? 'Confira a descrição ou digite só os números.'
-                  : 'Cadastre os celulares de plantão dos setores (TI, Enfermagem, Portaria...).'
+                  : proprio
+                    ? 'Cadastre os números em que você pode ser encontrado.'
+                    : 'Cadastre os celulares de plantão dos setores (TI, Enfermagem, Portaria...).'
               }
             />
           ) : null}
@@ -182,7 +204,7 @@ export function CelularesAdmin({
               id="cel-descricao"
               name="descricao"
               label="Descrição"
-              placeholder="Ex.: TI de plantão"
+              placeholder={proprio ? 'Ex.: Meu celular' : 'Ex.: TI de plantão'}
               defaultValue={atual?.descricao}
               erro={erros.descricao}
             />
@@ -209,11 +231,15 @@ export function CelularesAdmin({
                 </option>
               ))}
             </SelectField>
-            <CheckField
-              name="destaque"
-              defaultChecked={atual?.destaque}
-              label="Mostrar no card da home"
-            />
+            {proprio ? (
+              <input type="hidden" name="proprio" value="1" />
+            ) : (
+              <CheckField
+                name="destaque"
+                defaultChecked={atual?.destaque}
+                label="Mostrar no card da home"
+              />
+            )}
           </form>
         ) : null}
       </Dialog>

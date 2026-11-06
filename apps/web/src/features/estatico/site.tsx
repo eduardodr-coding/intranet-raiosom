@@ -28,6 +28,7 @@ import { BuscaPagina } from '@/features/paginas/busca';
 import { ConveniosPagina, parseStatus } from '@/features/paginas/convenios';
 import { CorpoClinicoPagina } from '@/features/paginas/corpo-clinico';
 import { EquipePagina } from '@/features/paginas/equipe';
+import { MeusContatosPagina } from '@/features/paginas/meus-contatos';
 import { PerfilPagina } from '@/features/paginas/perfil';
 import { parseUnidade, RamaisPagina } from '@/features/paginas/ramais';
 import { ServicosPagina } from '@/features/paginas/servicos';
@@ -338,4 +339,15 @@ export function TrocarSenhaTela() {
   }, []);
   if (!user) return null;
   return <ChangePasswordForm obrigatoria={user.mustChangePassword} />;
+}
+
+export function MeusContatosTela() {
+  const user = useSessao();
+  return (
+    <ComDados carregar={() => Promise.all([d.getMeusSobreavisos(), d.getCelulares()])}>
+      {([sobreavisos, celulares]) => (
+        <MeusContatosPagina euId={user.id} sobreavisos={sobreavisos} celulares={celulares} />
+      )}
+    </ComDados>
+  );
 }

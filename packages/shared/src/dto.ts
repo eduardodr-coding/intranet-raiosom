@@ -211,6 +211,8 @@ export interface CelularDTO {
   numero: string;
   unidade: Unidade | null;
   destaque: boolean;
+  /** Quem cadastrou o próprio telefone (só essa pessoa edita); nulo = cadastro da gestão. */
+  donoId: string | null;
 }
 
 export interface SobreavisoDTO {

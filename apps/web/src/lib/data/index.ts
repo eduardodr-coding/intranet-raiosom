@@ -171,6 +171,12 @@ export async function getSobreavisos(): Promise<SobreavisoDTO[]> {
   return (await fonte().sobreavisos()) ?? [];
 }
 
+/** Os períodos de sobreaviso de uma pessoa (a página "Meus contatos"). */
+export async function getMeusSobreavisos(userId: string): Promise<SobreavisoDTO[]> {
+  await exigirSessao();
+  return ((await fonte().sobreavisos()) ?? []).filter((s) => s.userId === userId);
+}
+
 /** Todos os eventos cadastrados (a home mostra só os 3 próximos). */
 export async function getEventosAdmin(): Promise<EventoDTO[]> {
   await exigirSessao();

@@ -68,9 +68,14 @@ function ler_banners(bool $soVigentes): array
     ], $lista);
 }
 
-function ler_sobreaviso(bool $soVigentes): array
+function ler_sobreaviso(bool $soVigentes, ?string $deUsuario = null): array
 {
     $where = $soVigentes ? 'WHERE s.inicio <= now() AND s.fim > now()' : '';
+    $args = [];
+    if ($deUsuario !== null) {
+        $where = 'WHERE s.user_id = ?';
+        $args = [$deUsuario];
+    }
     return array_map(fn ($s) => [
         'id' => $s['id'],
         'userId' => $s['user_id'],
@@ -84,6 +89,7 @@ function ler_sobreaviso(bool $soVigentes): array
         "SELECT s.*, u.nome, u.avatar_key, u.updated_at AS user_updated_at
            FROM sobreaviso s JOIN users u ON u.id = s.user_id $where
           ORDER BY s.inicio, s.ordem",
+        $args,
     ));
 }
 
@@ -95,6 +101,7 @@ function ler_celulares(): array
         'numero' => $c['numero'],
         'unidade' => $c['unidade'],
         'destaque' => (bool) $c['destaque'],
+        'donoId' => $c['dono_id'],
     ], consultar('SELECT * FROM celulares_internos ORDER BY ordem, descricao'));
 }
 
@@ -312,6 +319,9 @@ function rota_leitura(string $r): void
         case 'sobreavisos':
             exigir('directory:write');
             json(ler_sobreaviso(false));
+        case 'meus-sobreavisos':
+            $eu = exigir('contato:own');
+            json(ler_sobreaviso(false, $eu['id']));
         case 'celulares':
             exigir();
             json(ler_celulares());

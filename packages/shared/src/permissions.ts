@@ -18,8 +18,10 @@ export const ACTIONS = [
   // Diretório: convênios, corpo clínico, ramais, celulares, sobreaviso, serviços e eventos
   'directory:write',
   // Endereços dos sistemas externos (Webmail, PACS, Canal de Ética...): quem os troca pode desviar
-  // as senhas da clínica inteira para uma página falsa, então só o Admin.
+  // as senhas da clínica para uma página falsa, então fica com a gestão (Supervisor e Admin).
   'links:write',
+  // Cada pessoa cuida do próprio sobreaviso e dos próprios telefones (celulares internos)
+  'contato:own',
   // CIPA e Brigadistas: quem faz parte de cada equipe (RH e TI, ou seja, Admin)
   'equipe:write',
   // Chat
@@ -49,6 +51,7 @@ const FUNCIONARIO = [
   'comment:delete:own',
   'chat:use',
   'profile:update:own',
+  'contato:own',
 ] as const satisfies readonly Action[];
 
 const SUPERIOR = [
@@ -59,6 +62,7 @@ const SUPERIOR = [
   'comment:moderate',
   'banner:write',
   'directory:write',
+  'links:write',
   'chat:group:create',
   'chat:group:manage',
   'chat:report',
@@ -67,7 +71,6 @@ const SUPERIOR = [
 const ADMIN = [
   ...SUPERIOR,
   'equipe:write',
-  'links:write',
   'user:read',
   'user:create',
   'user:update',

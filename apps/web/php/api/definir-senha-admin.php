@@ -5,7 +5,7 @@
  *
  * Como usar:
  *   1. Crie o arquivo intranet-dados/nova-senha-admin.txt (FORA de public_html) com a nova senha na
- *      primeira linha (mínimo 10 caracteres).
+ *      primeira linha (mínimo 6 caracteres).
  *   2. Abra https://raiosom.com.br/intranet/api/definir-senha-admin.php
  *   3. O arquivo com a senha é apagado sozinho. A pessoa troca a senha no primeiro acesso.
  *
@@ -35,8 +35,8 @@ if (!is_file($arquivo)) {
 }
 $linhas = preg_split('/\R/', (string) file_get_contents($arquivo));
 $senha = rtrim($linhas[0] ?? '', "\r\n");
-if (mb_strlen($senha) < 10) {
-    saida('A senha do arquivo tem menos de 10 caracteres. Corrija o arquivo e tente de novo.');
+if (mb_strlen($senha) < 6) {
+    saida('A senha do arquivo tem menos de 6 caracteres. Corrija o arquivo e tente de novo.');
 }
 
 try {

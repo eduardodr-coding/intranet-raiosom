@@ -214,6 +214,7 @@ export class DemoSource {
         numero: c.numero,
         unidade: c.unidade,
         destaque: c.destaque,
+        donoId: null,
       }));
   }
 

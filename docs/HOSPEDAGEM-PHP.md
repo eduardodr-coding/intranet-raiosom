@@ -133,3 +133,15 @@ lido nem exibido por nenhuma tela ou rota).
 Imagem abre em tela quase cheia (como o WhatsApp Web): zoom pelos botões, roda do mouse, duplo
 clique e pinça; arrastar move; Baixar e fechar na barra do alto. O menu "…" da mensagem (agora
 dentro do balão) tem "Baixar anexo".
+
+## Meus contatos, Serviços e senha
+
+- **Meus contatos** (menu da conta → "Meus contatos", rota `/meus-contatos/`): qualquer pessoa cadastra o
+  **próprio sobreaviso** e os **próprios telefones**. O servidor só aceita registros dela (permissão
+  `contato:own`; a gestão, `directory:write`, continua editando tudo). Telefone de pessoa fica no nome
+  dela (`celulares_internos.dono_id`), aparece em Ramais e Contatos e é apagado quando a conta é
+  apagada. Não entra no card da home. Precisa da migração `20261026120000_contatos_proprios`.
+- **Ramais** e **Serviços** (endereços dos sistemas): **Supervisor e Administrador** (`directory:write`
+  e `links:write`).
+- **Senha**: mínimo de **6 caracteres** (antes 10). Vale para troca de senha e para
+  `definir-senha-admin.php`; senhas já existentes continuam valendo.

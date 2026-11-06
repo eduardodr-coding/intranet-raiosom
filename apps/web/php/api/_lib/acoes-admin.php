@@ -299,7 +299,9 @@ function excluir_ramal()
 
 function salvar_celular()
 {
-    $user = exigir('directory:write');
+    // A gestão cuida de todos os telefones; cada pessoa cuida só dos seus (dono_id = ela).
+    $user = exigir('contato:own');
+    $gestao = pode($user['role'], 'directory:write');
     $id = id_param();
     $v = new Validador();
     $descricao = $v->texto('descricao', campo('descricao'), 2, 80, 'Informe a descrição do celular');
@@ -313,6 +315,13 @@ function salvar_celular()
     if ($id && !$antes) {
         json(['erro' => 'Celular não encontrado.']);
     }
+    if ($antes && !$gestao && $antes['dono_id'] !== $user['id']) {
+        negado();
+    }
+    if (!$gestao) {
+        // O card da home é da gestão: telefone de pessoa não entra nele.
+        $destaque = $antes ? (bool) $antes['destaque'] : false;
+    }
     $ordem = $antes ? (int) $antes['ordem'] : proxima_ordem('celulares_internos');
     if ($id) {
         executar(
@@ -321,9 +330,11 @@ function salvar_celular()
         );
     } else {
         $id = uuid7();
+        // Pela página "Meus contatos" (ou sem perfil de gestão) o telefone fica no nome da pessoa.
+        $dono = (!$gestao || campo('proprio') === '1') ? $user['id'] : null;
         executar(
-            'INSERT INTO celulares_internos (id, descricao, numero, unidade, destaque, ordem) VALUES (?, ?, ?, ?::unidade, ?, ?)',
-            [$id, $descricao, $numero, $unidade, $destaque ? 'true' : 'false', $ordem],
+            'INSERT INTO celulares_internos (id, descricao, numero, unidade, destaque, ordem, dono_id) VALUES (?, ?, ?, ?::unidade, ?, ?, ?)',
+            [$id, $descricao, $numero, $unidade, $destaque ? 'true' : 'false', $ordem, $dono],
         );
     }
     auditar($user['id'], $antes ? 'EDITAR' : 'CRIAR', 'Celular', $id,
@@ -334,9 +345,12 @@ function salvar_celular()
 
 function excluir_celular()
 {
-    $user = exigir('directory:write');
+    $user = exigir('contato:own');
     $id = exigir_id();
     $antes = uma('SELECT * FROM celulares_internos WHERE id = ?', [$id]) ?? json(['erro' => 'Celular não encontrado.']);
+    if (!pode($user['role'], 'directory:write') && $antes['dono_id'] !== $user['id']) {
+        negado();
+    }
     executar('DELETE FROM celulares_internos WHERE id = ?', [$id]);
     auditar($user['id'], 'EXCLUIR', 'Celular', $id, ['descricao' => $antes['descricao'], 'numero' => $antes['numero']]);
     json(['ok' => "Celular \"{$antes['descricao']}\" excluído."]);
@@ -348,10 +362,14 @@ function excluir_celular()
 
 function salvar_sobreaviso()
 {
-    $user = exigir('directory:write');
+    // A gestão monta a escala de qualquer pessoa; cada pessoa cuida só do próprio sobreaviso.
+    $user = exigir('contato:own');
+    $gestao = pode($user['role'], 'directory:write');
     $id = id_param();
     $v = new Validador();
-    $userId = $v->uuidOpcional('userId', campo('userId'), 'Escolha a pessoa');
+    $userId = $gestao
+        ? $v->uuidOpcional('userId', campo('userId'), 'Escolha a pessoa')
+        : $user['id'];
     if ($userId === null) {
         $v->erros['userId'] ??= 'Escolha a pessoa';
     }
@@ -367,6 +385,9 @@ function salvar_sobreaviso()
     $antes = $id ? uma('SELECT * FROM sobreaviso WHERE id = ?', [$id]) : null;
     if ($id && !$antes) {
         json(['erro' => 'Período não encontrado.']);
+    }
+    if ($antes && !$gestao && $antes['user_id'] !== $user['id']) {
+        negado();
     }
     $pessoa = uma("SELECT nome FROM users WHERE id = ? AND status = 'active'", [$userId]);
     if (!$pessoa) {
@@ -404,10 +425,13 @@ function salvar_sobreaviso()
 
 function excluir_sobreaviso()
 {
-    $user = exigir('directory:write');
+    $user = exigir('contato:own');
     $id = exigir_id();
     $antes = uma('SELECT s.*, u.nome FROM sobreaviso s JOIN users u ON u.id = s.user_id WHERE s.id = ?', [$id])
         ?? json(['erro' => 'Período não encontrado.']);
+    if (!pode($user['role'], 'directory:write') && $antes['user_id'] !== $user['id']) {
+        negado();
+    }
     executar('DELETE FROM sobreaviso WHERE id = ?', [$id]);
     auditar($user['id'], 'EXCLUIR', 'Sobreaviso', $id, [
         'nome' => $antes['nome'],
@@ -418,7 +442,7 @@ function excluir_sobreaviso()
 }
 
 // ---------------------------------------------------------------------------------------------
-// Serviços (endereços dos sistemas): só Admin
+// Serviços (endereços dos sistemas): Supervisor e Admin
 // ---------------------------------------------------------------------------------------------
 
 function salvar_servico()
@@ -704,6 +728,7 @@ function apagar_usuario(array $alvo): string
     $id = $alvo['id'];
     revogar_sessoes($id);
     executar('DELETE FROM sobreaviso WHERE user_id = ?', [$id]);
+    executar('DELETE FROM celulares_internos WHERE dono_id = ?', [$id]);
     $naAuditoria = (int) uma('SELECT count(*) AS n FROM audit_log WHERE actor_id = ?', [$id])['n'];
     if ($naAuditoria === 0) {
         try {

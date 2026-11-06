@@ -46,6 +46,7 @@ export const getBanners = () => buscarDados<BannerDTO[]>('banners');
 export const getBannersAdmin = () => buscarDados<BannerAdminDTO[]>('banners-admin');
 export const getSobreavisoVigente = () => buscarDados<SobreavisoDTO[]>('sobreaviso-vigente');
 export const getSobreavisos = () => buscarDados<SobreavisoDTO[]>('sobreavisos');
+export const getMeusSobreavisos = () => buscarDados<SobreavisoDTO[]>('meus-sobreavisos');
 export const getSetores = () => buscarDados<SetorDTO[]>('setores');
 export const getUsuariosAdmin = () => buscarDados<UserAdminDTO[]>('usuarios');
 export const getPessoas = () => buscarDados<PessoaDTO[]>('pessoas');

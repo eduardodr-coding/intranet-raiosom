@@ -70,7 +70,12 @@ export function MuralHome({
   const podeEditar = can(user?.role, 'post:update:any');
   const podeExcluir = can(user?.role, 'post:delete:any');
   const podeDiretorio = can(user?.role, 'directory:write');
-  const novoSobreaviso = podeDiretorio ? '/admin/sobreaviso?novo=1' : undefined;
+  // A gestão monta a escala no painel; as demais pessoas cadastram o próprio sobreaviso.
+  const novoSobreaviso = user
+    ? podeDiretorio
+      ? '/admin/sobreaviso?novo=1'
+      : '/meus-contatos'
+    : undefined;
 
   return (
     <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 pt-4 pb-8 sm:px-6 lg:gap-8 lg:px-10 lg:pt-8 lg:pb-14">

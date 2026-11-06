@@ -115,6 +115,12 @@ export const PAGINAS_DO_SITE: PaginaBuscavel[] = [
     termos: ['perfil', 'foto', 'tema', 'escuro', 'claro', 'aparencia', 'conta', 'sair', 'logout'],
   },
   {
+    titulo: 'Meus contatos',
+    href: '/meus-contatos',
+    descricao: 'Cadastre o seu sobreaviso e os seus telefones.',
+    termos: ['contatos', 'sobreaviso', 'plantao', 'telefone', 'telefones', 'celular', 'meus'],
+  },
+  {
     titulo: 'Trocar senha',
     href: '/trocar-senha',
     descricao: 'Altere a sua senha de acesso.',

@@ -79,7 +79,14 @@ test.describe('Supervisor vê o diretório, mas não usuários nem auditoria', (
   test('visão geral lista só as seções permitidas', async ({ page }) => {
     await page.goto('/admin');
     const main = page.locator('main');
-    for (const secao of ['Convênios', 'Corpo Clínico', 'Ramais', 'Sobreaviso', 'Banners']) {
+    for (const secao of [
+      'Convênios',
+      'Corpo Clínico',
+      'Ramais',
+      'Sobreaviso',
+      'Serviços',
+      'Banners',
+    ]) {
       await expect(main.getByRole('link', { name: new RegExp(`^${secao}`) }).first()).toBeVisible();
     }
     await expect(main.getByRole('link', { name: /^Usuários/ })).toHaveCount(0);

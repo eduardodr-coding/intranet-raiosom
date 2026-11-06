@@ -6,7 +6,7 @@
 ## Primeiro acesso
 
 1. Entre com o **usuário** e a **senha temporária** que a TI entregou.
-2. O sistema pede para **trocar a senha**. Escolha uma que você não usa em outro lugar (mínimo de 10
+2. O sistema pede para **trocar a senha**. Escolha uma que você não usa em outro lugar (mínimo de 6
    caracteres; uma frase curta é fácil de lembrar).
 3. Pronto. Nas próximas vezes use a sua senha nova.
 

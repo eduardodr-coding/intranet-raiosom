@@ -1,7 +1,7 @@
 'use client';
 
 import { can, type SessionUser } from '@intranet/shared';
-import { ChevronsUpDown, KeyRound, LogOut, Settings, UserRound } from 'lucide-react';
+import { ChevronsUpDown, KeyRound, LogOut, Phone, Settings, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { logout } from '@/lib/actions/auth';
@@ -81,6 +81,9 @@ export function UserMenu({ user, compacta = false }: { user: SessionUser; compac
         >
           <Link href="/perfil" className={itemMenu} onClick={fechar}>
             <UserRound size={16} aria-hidden className="text-muted" /> Meu perfil
+          </Link>
+          <Link href="/meus-contatos" className={itemMenu} onClick={fechar}>
+            <Phone size={16} aria-hidden className="text-muted" /> Meus contatos
           </Link>
           <Link href="/trocar-senha" className={itemMenu} onClick={fechar}>
             <KeyRound size={16} aria-hidden className="text-muted" /> Trocar senha

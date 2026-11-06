@@ -94,7 +94,7 @@ describe('expiração de banners (continua em dias)', () => {
 });
 
 describe('troca de senha', () => {
-  it('exige 10 caracteres e confirmação igual', () => {
+  it('exige 6 caracteres e confirmação igual', () => {
     const base = { currentPassword: 'senha-antiga-123' };
     expect(
       changePasswordSchema.safeParse({ ...base, newPassword: 'curta', confirmPassword: 'curta' })

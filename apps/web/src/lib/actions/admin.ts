@@ -320,8 +320,9 @@ export async function excluirRamal(id: string): Promise<Retorno> {
 // Celulares internos
 // ---------------------------------------------------------------------------------------------
 export async function salvarCelular(id: string | null, form: FormData): Promise<Retorno> {
-  const user = await autorizar('directory:write');
+  const user = await autorizar('contato:own');
   if (ehRetorno(user)) return user;
+  const gestao = can(user.role, 'directory:write');
   const r = celularSchema.safeParse({
     descricao: form.get('descricao'),
     numero: form.get('numero'),
@@ -335,6 +336,7 @@ export async function salvarCelular(id: string | null, form: FormData): Promise<
   const db = prisma();
   const antes = id ? await db.celularInterno.findUnique({ where: { id } }) : null;
   if (id && !antes) return { erro: 'Celular não encontrado.' };
+  if (antes && !gestao && antes.donoId !== user.id) return NEGADO;
   const ordem = antes
     ? antes.ordem
     : ((await db.celularInterno.aggregate({ _max: { ordem: true } }))._max.ordem ?? 0) + 1;
@@ -342,12 +344,14 @@ export async function salvarCelular(id: string | null, form: FormData): Promise<
     descricao: r.data.descricao,
     numero: r.data.numero,
     unidade: r.data.unidade ?? null,
-    destaque: r.data.destaque,
+    // O card da home é da gestão: telefone de pessoa não entra nele.
+    destaque: gestao ? r.data.destaque : (antes?.destaque ?? false),
     ordem,
   };
+  const dono = !gestao || form.get('proprio') === '1' ? user.id : null;
   const salvo = id
     ? await db.celularInterno.update({ where: { id }, data: dados })
-    : await db.celularInterno.create({ data: dados });
+    : await db.celularInterno.create({ data: { ...dados, donoId: dono } });
   await registrarAuditoria({
     actorId: user.id,
     acao: id ? 'EDITAR' : 'CRIAR',
@@ -361,11 +365,12 @@ export async function salvarCelular(id: string | null, form: FormData): Promise<
 }
 
 export async function excluirCelular(id: string): Promise<Retorno> {
-  const user = await autorizar('directory:write');
+  const user = await autorizar('contato:own');
   if (ehRetorno(user)) return user;
   if (isDemo()) return { ok: 'Exclusão validada. No modo demonstração nada é gravado.' };
   const antes = await prisma().celularInterno.findUnique({ where: { id } });
   if (!antes) return { erro: 'Celular não encontrado.' };
+  if (!can(user.role, 'directory:write') && antes.donoId !== user.id) return NEGADO;
   await prisma().celularInterno.delete({ where: { id } });
   await registrarAuditoria({
     actorId: user.id,
@@ -382,10 +387,12 @@ export async function excluirCelular(id: string): Promise<Retorno> {
 // Sobreaviso
 // ---------------------------------------------------------------------------------------------
 export async function salvarSobreaviso(id: string | null, form: FormData): Promise<Retorno> {
-  const user = await autorizar('directory:write');
+  const user = await autorizar('contato:own');
   if (ehRetorno(user)) return user;
+  const gestao = can(user.role, 'directory:write');
   const r = sobreavisoSchema.safeParse({
-    userId: form.get('userId'),
+    // Quem não é da gestão só cuida do próprio sobreaviso.
+    userId: gestao ? form.get('userId') : user.id,
     rotulo: form.get('rotulo'),
     telefone: form.get('telefone'),
     inicio: form.get('inicio'),
@@ -398,6 +405,7 @@ export async function salvarSobreaviso(id: string | null, form: FormData): Promi
   const db = prisma();
   const antes = id ? await db.sobreaviso.findUnique({ where: { id } }) : null;
   if (id && !antes) return { erro: 'Período não encontrado.' };
+  if (antes && !gestao && antes.userId !== user.id) return NEGADO;
   const pessoa = await db.user.findUnique({ where: { id: r.data.userId } });
   if (!pessoa || pessoa.status !== 'ACTIVE')
     return { erros: { userId: 'Escolha uma pessoa ativa.' } };
@@ -431,11 +439,12 @@ export async function salvarSobreaviso(id: string | null, form: FormData): Promi
 }
 
 export async function excluirSobreaviso(id: string): Promise<Retorno> {
-  const user = await autorizar('directory:write');
+  const user = await autorizar('contato:own');
   if (ehRetorno(user)) return user;
   if (isDemo()) return { ok: 'Exclusão validada. No modo demonstração nada é gravado.' };
   const antes = await prisma().sobreaviso.findUnique({ where: { id }, include: { user: true } });
   if (!antes) return { erro: 'Período não encontrado.' };
+  if (!can(user.role, 'directory:write') && antes.userId !== user.id) return NEGADO;
   await prisma().sobreaviso.delete({ where: { id } });
   await registrarAuditoria({
     actorId: user.id,
@@ -449,7 +458,7 @@ export async function excluirSobreaviso(id: string): Promise<Retorno> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Serviços (endereços dos sistemas): só Admin
+// Serviços (endereços dos sistemas): Supervisor e Admin
 // ---------------------------------------------------------------------------------------------
 export async function salvarServico(chave: string, form: FormData): Promise<Retorno> {
   const user = await autorizar('links:write');

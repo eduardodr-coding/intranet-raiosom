@@ -164,6 +164,7 @@ model User {
   messagesPinned      Message[]            @relation("MessagePinnedBy")
   conveniosUpdated    Convenio[]
   sobreavisos         Sobreaviso[]
+  celularesProprios   CelularInterno[]
   eventosCreated      Evento[]
   auditEntries        AuditLog[]
   sessoes             Sessao[]
@@ -465,6 +466,10 @@ model CelularInterno {
   /// Aparece no card "Celulares internos" da home.
   destaque  Boolean  @default(false)
   ordem     Int      @default(0)
+  /// Quem cadastrou o próprio telefone: só essa pessoa (e a gestão) edita. Nulo = cadastro da gestão.
+  donoId    String?  @map("dono_id") @db.Uuid
+
+  dono User? @relation(fields: [donoId], references: [id], onDelete: SetNull)
 
   @@map("celulares_internos")
 }
