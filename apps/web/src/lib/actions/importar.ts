@@ -3,6 +3,7 @@
 import { gerarSenhaTemporaria, hashSenha, prisma } from '@intranet/db';
 import {
   can,
+  chaveDoNome,
   IMPORTACAO_MAX_LINHAS,
   lerCsv,
   linhasDeMatriz,
@@ -83,10 +84,14 @@ export async function importarUsuarios(form: FormData): Promise<RetornoImportaca
     ? [[], []]
     : await Promise.all([
         prisma().setor.findMany(),
-        prisma().user.findMany({ select: { username: true } }),
+        prisma().user.findMany({
+          where: { anonymizedAt: null },
+          select: { username: true, nome: true },
+        }),
       ]);
   const plano = planejarImportacao(linhas, {
     usernamesExistentes: new Set(existentes.map((u) => u.username)),
+    nomesExistentes: new Map(existentes.map((u) => [chaveDoNome(u.nome), u.username])),
     setores: setores.map((s) => s.nome),
     criarSetores,
   });
@@ -124,7 +129,6 @@ export async function importarUsuarios(form: FormData): Promise<RetornoImportaca
       data: {
         nome: u.nome,
         username: u.username,
-        email: u.email ? u.email.toLowerCase() : null,
         role: u.role,
         setorId: u.setor ? (porNome.get(normalizarBusca(u.setor)) ?? null) : null,
         cargo: u.cargo || null,

@@ -10,15 +10,6 @@ export type LinhaPlanilha = Record<string, string>;
 
 export type PerfilImportado = 'FUNCIONARIO' | 'SUPERIOR' | 'ADMIN';
 
-const PERFIS: Record<string, PerfilImportado> = {
-  funcionario: 'FUNCIONARIO',
-  colaborador: 'FUNCIONARIO',
-  supervisor: 'SUPERIOR',
-  superior: 'SUPERIOR',
-  admin: 'ADMIN',
-  administrador: 'ADMIN',
-};
-
 const COLUNAS: Record<string, string> = {
   nome: 'nome',
   nomecompleto: 'nome',
@@ -122,20 +113,6 @@ export function paraTitulo(texto: string): string {
     .replace(/ (Da|De|Do|Das|Dos|E)(?= )/g, (m) => m.toLowerCase());
 }
 
-/**
- * Perfil quando a planilha não traz a coluna Perfil: pessoal do RH e da TI é administrador,
- * supervisores e gestores são superiores, o resto é funcionário.
- */
-export function perfilPadrao(setor: string, cargo: string): PerfilImportado {
-  const s = normalizarBusca(setor).replace(/[^a-z0-9]/g, '');
-  if (s === 'recursoshumanos' || s === 'rh' || s === 'ti' || s === 'tecnologiadainformacao') {
-    return 'ADMIN';
-  }
-  return /(supervisor|gestor|coordenador)/.test(normalizarBusca(cargo))
-    ? 'SUPERIOR'
-    : 'FUNCIONARIO';
-}
-
 export interface ItemParaCriar {
   /** Linha na planilha (cabeçalho = 1). */
   linha: number;
@@ -144,7 +121,6 @@ export interface ItemParaCriar {
   role: PerfilImportado;
   setor: string;
   cargo: string;
-  email: string;
 }
 
 export interface PlanoDeImportacao {
@@ -159,6 +135,8 @@ export interface PlanoDeImportacao {
 
 export interface ContextoDeImportacao {
   usernamesExistentes: ReadonlySet<string>;
+  /** Quem já tem conta, pelo nome (chave de `chaveDoNome`) -> usuário. Esses são pulados. */
+  nomesExistentes?: ReadonlyMap<string, string>;
   /** Nomes dos setores que já existem. */
   setores: readonly string[];
   criarSetores: boolean;
@@ -179,6 +157,14 @@ export const EQUIVALENCIAS_DE_SETOR: Readonly<Record<string, string>> = {
   postoenfermagem: 'Enfermagem',
   atendimento: 'Recepção',
 };
+
+/** Nome sem acento, maiúsculas e espaços a mais: "JOÃO  da Silva" e "joao da silva" são a mesma pessoa. */
+export function chaveDoNome(nome: string): string {
+  return normalizarBusca(nome)
+    .replace(/[^a-z0-9 ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 /** Máximo de linhas por importação (uma planilha enorme provavelmente está errada). */
 export const IMPORTACAO_MAX_LINHAS = 500;
@@ -211,22 +197,17 @@ export function planejarImportacao(
       return erro('sem nome');
     }
 
-    let username =
-      normalizarBusca(l.usuario ?? '').replace(/[^a-z0-9._-]/g, '') || usuarioDoNome(nome);
+    // Quem já tem conta (mesmo nome) é pulado.
+    const jaTem = ctx.nomesExistentes?.get(chaveDoNome(nome));
+    if (jaTem !== undefined) return plano.pulados.push({ linha, nome, username: jaTem });
+
+    // O usuário é sempre primeiro.último nome; se já existe de outra pessoa, ganha um número.
+    let username = usuarioDoNome(nome);
     if (!username) return erro('não consegui montar o usuário a partir do nome');
-    if (ctx.usernamesExistentes.has(username)) {
-      return plano.pulados.push({ linha, nome, username });
-    }
     const base = username;
     for (let k = 2; usados.has(username); k++) username = `${base}${k}`;
 
     const setorOriginal = (l.setor ?? '').trim();
-    const perfilTxt = normalizarBusca(l.perfil ?? '');
-    const role = perfilTxt ? PERFIS[perfilTxt] : perfilPadrao(setorOriginal, l.cargo ?? '');
-    if (!role) {
-      return erro(`perfil "${l.perfil}" desconhecido (use funcionario, supervisor ou admin)`);
-    }
-
     let setor = setorOriginal;
     const equivalente = EQUIVALENCIAS_DE_SETOR[chave(setor)];
     const existente =
@@ -242,20 +223,18 @@ export function planejarImportacao(
       conhecidos.set(chave(setor), setor);
     }
 
-    const email = (l.email ?? '').trim();
     const cargo = paraTitulo((l.cargo ?? '').trim());
     const teste = createUserSchema.safeParse({
       nome,
       username,
-      email: email || null,
-      role,
+      role: 'FUNCIONARIO',
       cargo: cargo,
       senhaTemporaria: 'validacao-0000',
     });
     if (!teste.success) return erro(teste.error.issues.map((x) => x.message).join('; '));
 
     usados.add(username);
-    plano.criar.push({ linha, nome, username, role, setor, cargo, email });
+    plano.criar.push({ linha, nome, username, role: 'FUNCIONARIO', setor, cargo });
   });
 
   plano.setoresNovos = [...novos.values()];

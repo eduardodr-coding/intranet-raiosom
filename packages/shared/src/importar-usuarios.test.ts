@@ -69,19 +69,31 @@ describe('linhasDeMatriz (Excel)', () => {
 describe('planejarImportacao', () => {
   it('cria, pula quem já existe e resolve nomes repetidos', () => {
     const plano = planejarImportacao(
-      [{ nome: 'Maria Souza' }, { nome: 'Maria Souza' }, { nome: 'Ana Lima', usuario: 'ana.lima' }],
-      ctx({ usernamesExistentes: new Set(['ana.lima']) }),
+      [
+        { nome: 'Maria Souza' },
+        { nome: 'Maria Souza' },
+        { nome: 'ANA  Lima' },
+        { nome: 'Joana Souza' },
+      ],
+      ctx({
+        usernamesExistentes: new Set(['ana.lima', 'joana.souza']),
+        // Ana já tem conta (achada pelo nome, sem acento nem maiúscula); Joana Souza é outra pessoa.
+        nomesExistentes: new Map([['ana lima', 'ana.lima']]),
+      }),
     );
-    expect(plano.criar.map((c) => c.username)).toEqual(['maria.souza', 'maria.souza2']);
-    expect(plano.pulados).toHaveLength(1);
+    expect(plano.criar.map((c) => c.username)).toEqual([
+      'maria.souza',
+      'maria.souza2',
+      'joana.souza2',
+    ]);
+    expect(plano.pulados).toEqual([{ linha: 4, nome: 'ANA  Lima', username: 'ana.lima' }]);
     expect(plano.problemas).toEqual([]);
   });
 
-  it('aponta perfil desconhecido, linha sem nome e setor inexistente', () => {
+  it('aponta linha sem nome e setor inexistente', () => {
     const plano = planejarImportacao(
       [
         { nome: '', usuario: 'sem.nome' },
-        { nome: 'Fulano', perfil: 'chefe' },
         { nome: 'Beltrano', setor: 'Marte' },
       ],
       ctx(),
@@ -89,8 +101,7 @@ describe('planejarImportacao', () => {
     expect(plano.criar).toEqual([]);
     expect(plano.problemas.map((p) => [p.linha, p.mensagem.split(' ')[0]])).toEqual([
       [2, 'sem'],
-      [3, 'perfil'],
-      [4, 'o'],
+      [3, 'o'],
     ]);
   });
 
@@ -109,16 +120,19 @@ describe('planejarImportacao', () => {
     expect(plano.problemas).toEqual([]);
   });
 
-  it('perfil padrão é funcionário e aceita sinônimos', () => {
+  it('todos entram como funcionário e o usuário é sempre primeiro.último nome', () => {
     const plano = planejarImportacao(
       [
-        { nome: 'A Um' },
-        { nome: 'B Dois', perfil: 'Supervisor' },
-        { nome: 'C Tres', perfil: 'Administrador' },
+        { nome: 'Ana Maria da Silva' },
+        // Colunas Usuário, Perfil e E-mail da planilha são ignoradas.
+        { nome: 'Beto Dois', usuario: 'outro', perfil: 'Admin', email: 'b@x.com' },
       ],
       ctx(),
     );
-    expect(plano.criar.map((c) => c.role)).toEqual(['FUNCIONARIO', 'SUPERIOR', 'ADMIN']);
+    expect(plano.criar.map((c) => [c.username, c.role])).toEqual([
+      ['ana.silva', 'FUNCIONARIO'],
+      ['beto.dois', 'FUNCIONARIO'],
+    ]);
   });
 });
 
@@ -144,14 +158,14 @@ describe('planilha do RH (colunas NOME SETOR / NOME CARGO / NOME FUNCIONÁRIO / 
     ['COMPRAS', 'SUPERVISOR DE COMPRAS', '', '', ''],
   ]);
 
-  it('RH e TI viram admin, supervisor vira superior, o resto funcionário; cargo vago é ignorado', () => {
+  it('todos viram funcionário, com usuário primeiro.último; cargo vago é ignorado', () => {
     const plano = planejarImportacao(linhas, ctx({ criarSetores: true }));
     expect(plano.problemas).toEqual([]);
     expect(plano.ignoradas).toBe(1);
     expect(plano.criar.map((c) => [c.username, c.role])).toEqual([
-      ['eduardo.dorneles', 'ADMIN'],
-      ['amanda.souza', 'ADMIN'],
-      ['danielle.fossati', 'SUPERIOR'],
+      ['eduardo.ribeiro', 'FUNCIONARIO'],
+      ['amanda.souza', 'FUNCIONARIO'],
+      ['danielle.fossati', 'FUNCIONARIO'],
       ['marianna.madruga', 'FUNCIONARIO'],
     ]);
   });

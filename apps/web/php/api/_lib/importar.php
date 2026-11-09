@@ -46,13 +46,10 @@ function para_titulo(string $t): string
     return (string) preg_replace_callback('/ (Da|De|Do|Das|Dos|E)(?= )/u', fn ($m) => mb_strtolower($m[0]), $r);
 }
 
-function perfil_padrao(string $setor, string $cargo): string
+/** Nome sem acento, minúsculas e espaços a mais (mesma ideia de chaveDoNome do front). */
+function chave_do_nome(string $nome): string
 {
-    $s = (string) preg_replace('/[^a-z0-9]/', '', normalizar($setor));
-    if (in_array($s, ['recursoshumanos', 'rh', 'ti', 'tecnologiadainformacao'], true)) {
-        return 'ADMIN';
-    }
-    return preg_match('/(supervisor|gestor|coordenador)/', normalizar($cargo)) ? 'SUPERIOR' : 'FUNCIONARIO';
+    return trim((string) preg_replace('/\s+/', ' ', (string) preg_replace('/[^a-z0-9 ]/', '', normalizar($nome))));
 }
 
 function acao_importar()
@@ -77,13 +74,12 @@ function acao_importar()
     if (isset($conhecidos['tecnologiadainformacao'])) {
         $conhecidos['ti'] = $conhecidos['tecnologiadainformacao'];
     }
-    $existentes = array_flip(array_column(consultar('SELECT username FROM users'), 'username'));
-    $usados = $existentes;
-    $perfis = [
-        'funcionario' => 'FUNCIONARIO', 'colaborador' => 'FUNCIONARIO',
-        'supervisor' => 'SUPERIOR', 'superior' => 'SUPERIOR',
-        'admin' => 'ADMIN', 'administrador' => 'ADMIN',
-    ];
+    $usuarios = consultar('SELECT username, nome FROM users WHERE anonymized_at IS NULL');
+    $usados = array_flip(array_column(consultar('SELECT username FROM users'), 'username'));
+    $porNomeExistente = [];
+    foreach ($usuarios as $u) {
+        $porNomeExistente[chave_do_nome((string) $u['nome'])] = $u['username'];
+    }
 
     $criar = $pulados = $problemas = [];
     $novos = [];
@@ -103,16 +99,15 @@ function acao_importar()
             $erro('sem nome');
             continue;
         }
-        $username = (string) preg_replace('/[^a-z0-9._-]/', '', normalizar($l['usuario'] ?? ''));
-        if ($username === '') {
-            $username = usuario_do_nome($nome);
-        }
-        if ($username === '') {
-            $erro('não consegui montar o usuário a partir do nome');
+        // Quem já tem conta (mesmo nome) é pulado.
+        if (isset($porNomeExistente[chave_do_nome($nome)])) {
+            $pulados[] = ['linha' => $linha, 'nome' => $nome, 'username' => $porNomeExistente[chave_do_nome($nome)]];
             continue;
         }
-        if (isset($existentes[$username])) {
-            $pulados[] = ['linha' => $linha, 'nome' => $nome, 'username' => $username];
+        // O usuário é sempre primeiro.último nome; se já é de outra pessoa, ganha um número.
+        $username = usuario_do_nome($nome);
+        if ($username === '') {
+            $erro('não consegui montar o usuário a partir do nome');
             continue;
         }
         $base = $username;
@@ -120,12 +115,7 @@ function acao_importar()
             $username = $base . $k;
         }
         $setorOriginal = $l['setor'] ?? '';
-        $perfilTxt = normalizar($l['perfil'] ?? '');
-        $role = $perfilTxt !== '' ? ($perfis[$perfilTxt] ?? null) : perfil_padrao($setorOriginal, $l['cargo'] ?? '');
-        if (!$role) {
-            $erro('perfil "' . ($l['perfil'] ?? '') . '" desconhecido (use funcionario, supervisor ou admin)');
-            continue;
-        }
+        $role = 'FUNCIONARIO';
         $setor = $setorOriginal;
         if ($setor !== '') {
             if (isset($conhecidos[$chave($setor)])) {
@@ -140,7 +130,6 @@ function acao_importar()
                 $conhecidos[$chave($setor)] = $setor;
             }
         }
-        $email = $l['email'] ?? '';
         $cargo = para_titulo($l['cargo'] ?? '');
         if (mb_strlen($nome) < 3 || mb_strlen($nome) > 120) {
             $erro('Informe o nome completo');
@@ -150,16 +139,12 @@ function acao_importar()
             $erro('Use de 3 a 64 caracteres: letras minúsculas, números, . _ ou -');
             continue;
         }
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $erro('E-mail inválido');
-            continue;
-        }
         if (mb_strlen($cargo) > 80) {
             $erro('Use no máximo 80 caracteres');
             continue;
         }
         $usados[$username] = true;
-        $criar[] = compact('linha', 'nome', 'username', 'role', 'setor', 'cargo', 'email');
+        $criar[] = compact('linha', 'nome', 'username', 'role', 'setor', 'cargo');
     }
 
     $plano = [
@@ -194,10 +179,10 @@ function acao_importar()
             $senha = gerar_senha_temporaria();
             $id = uuid7();
             executar(
-                'INSERT INTO users (id, nome, username, email, role, setor_id, cargo, password_hash, must_change_password, updated_at)
-                 VALUES (?, ?, ?, ?, ?::role, ?, ?, ?, true, now())',
+                'INSERT INTO users (id, nome, username, role, setor_id, cargo, password_hash, must_change_password, updated_at)
+                 VALUES (?, ?, ?, ?::role, ?, ?, ?, true, now())',
                 [
-                    $id, $u['nome'], $u['username'], $u['email'] === '' ? null : mb_strtolower($u['email']),
+                    $id, $u['nome'], $u['username'],
                     $u['role'], $u['setor'] !== '' ? ($porNome[$chave($u['setor'])] ?? null) : null,
                     $u['cargo'] === '' ? null : $u['cargo'], hash_senha($senha),
                 ],

@@ -72,11 +72,9 @@ export function ImportarUsuarios({ demo }: { demo: boolean }) {
           <p className="font-medium">Como preparar a planilha</p>
           <p className="mt-1 text-muted">
             A primeira linha traz os títulos das colunas: <strong>Nome</strong> (obrigatório),{' '}
-            <strong>Usuário</strong> (opcional; sem ele vira primeiro.último),{' '}
-            <strong>Perfil</strong> (funcionário, supervisor ou admin; sem a coluna, RH e TI viram
-            admin, supervisores e gestores viram supervisor e o resto funcionário),{' '}
-            <strong>Setor</strong>, <strong>Cargo</strong> e <strong>E-mail</strong>. Quem já tem
-            conta é pulado.
+            <strong>Setor</strong> e <strong>Cargo</strong>. O usuário de cada pessoa é criado
+            sozinho, com o primeiro e o último nome (ex.: <strong>maria.souza</strong>), e todas
+            entram como funcionário. Quem já tem conta (o sistema confere pelo nome) é pulado.
           </p>
           <p className="mt-1 text-muted">
             Cada pessoa recebe uma senha temporária e será <strong>obrigada a trocá-la</strong> no
@@ -168,7 +166,6 @@ export function ImportarUsuarios({ demo }: { demo: boolean }) {
                     <tr>
                       <th className="px-3 py-2">Nome</th>
                       <th className="px-3 py-2">Usuário</th>
-                      <th className="px-3 py-2">Perfil</th>
                       <th className="px-3 py-2">Setor</th>
                     </tr>
                   </thead>
@@ -177,7 +174,6 @@ export function ImportarUsuarios({ demo }: { demo: boolean }) {
                       <tr key={c.linha} className="border-t border-border">
                         <td className="px-3 py-2">{c.nome}</td>
                         <td className="px-3 py-2 font-mono">{c.username}</td>
-                        <td className="px-3 py-2">{c.role}</td>
                         <td className="px-3 py-2">{c.setor || '—'}</td>
                       </tr>
                     ))}
