@@ -184,6 +184,8 @@ export interface EquipeMembroDTO {
 /** Membro no painel: inclui quem está oculto da página. */
 export interface EquipeMembroAdminDTO extends EquipeMembroDTO {
   ativo: boolean;
+  /** Conta da intranet associada (ou null). */
+  userId: string | null;
 }
 
 export interface RamalDTO {

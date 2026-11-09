@@ -171,8 +171,10 @@ function ler_medicos(bool $todos): array
 function ler_equipe(string $equipe, bool $todos): array
 {
     $lista = consultar(
-        'SELECT id, equipe, nome, funcao, setor, foto_key, ativo, updated_at
-           FROM equipe_membros WHERE equipe = ? ' . ($todos ? '' : 'AND ativo ') . 'ORDER BY nome',
+        'SELECT m.id, m.equipe, COALESCE(u.nome, m.nome) AS nome, m.funcao, m.setor, m.foto_key, m.ativo, m.updated_at,
+                m.user_id, u.avatar_key AS u_avatar, u.updated_at AS u_updated
+           FROM equipe_membros m LEFT JOIN users u ON u.id = m.user_id AND u.anonymized_at IS NULL
+          WHERE m.equipe = ? ' . ($todos ? '' : 'AND m.ativo ') . 'ORDER BY COALESCE(u.nome, m.nome)',
         [$equipe],
     );
     return array_map(function ($m) use ($todos) {
@@ -182,9 +184,12 @@ function ler_equipe(string $equipe, bool $todos): array
             'nome' => $m['nome'],
             'funcao' => $m['funcao'],
             'setor' => $m['setor'],
-            'fotoUrl' => $m['foto_key'] ? url_arquivo('equipe', $m['id'], $m['updated_at']) : null,
+            // Foto própria do cadastro; sem ela, a foto do perfil da conta associada.
+            'fotoUrl' => $m['foto_key']
+                ? url_arquivo('equipe', $m['id'], $m['updated_at'])
+                : ($m['u_avatar'] ? url_arquivo('avatar', $m['user_id'], $m['u_updated']) : null),
         ];
-        return $todos ? $dto + ['ativo' => (bool) $m['ativo']] : $dto;
+        return $todos ? $dto + ['ativo' => (bool) $m['ativo'], 'userId' => $m['user_id']] : $dto;
     }, $lista);
 }
 

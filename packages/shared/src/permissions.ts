@@ -22,7 +22,7 @@ export const ACTIONS = [
   'links:write',
   // Cada pessoa cuida do próprio sobreaviso e dos próprios telefones (celulares internos)
   'contato:own',
-  // CIPA e Brigadistas: quem faz parte de cada equipe (RH e TI, ou seja, Admin)
+  // CIPA e Brigadistas: quem faz parte de cada equipe (Superior e Admin)
   'equipe:write',
   // Chat
   'chat:use',
@@ -63,6 +63,7 @@ const SUPERIOR = [
   'banner:write',
   'directory:write',
   'links:write',
+  'equipe:write',
   'chat:group:create',
   'chat:group:manage',
   'chat:report',
@@ -70,7 +71,6 @@ const SUPERIOR = [
 
 const ADMIN = [
   ...SUPERIOR,
-  'equipe:write',
   'user:read',
   'user:create',
   'user:update',

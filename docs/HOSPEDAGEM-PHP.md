@@ -118,7 +118,7 @@ lido nem exibido por nenhuma tela ou rota).
 
 - **CIPA** e **Brigadistas** (menu lateral): cada pessoa tem foto, nome, função na equipe e setor
   (opcional). Cadastro em Administração → CIPA / Brigadistas, só para **Administrador**
-  (`equipe:write`). Tabela `equipe_membros`; foto servida por `arquivos/equipe/<id>`.
+  (`equipe:write`, Supervisor e Admin; pode associar a uma conta via `user_id`). Tabela `equipe_membros`; foto servida por `arquivos/equipe/<id>`.
 - **Corpo Clínico**: nome, conselho (**CRM** ou **CRO**) + número, especialidade e unidades, em blocos
   com a foto grande. Os dias de atendimento deixaram de ser usados.
 - **Convênios**: logo, nome, situação e o **link de autorização**. Com link, o bloco ganha o botão

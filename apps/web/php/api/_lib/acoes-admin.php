@@ -184,6 +184,24 @@ function salvar_equipe_membro()
     $ativo = marcado('ativo');
     $v->responderSeFalhou();
 
+    // Conta da intranet associada (opcional): o nome passa a ser o do cadastro da pessoa.
+    $userId = trim((string) campo('userId'));
+    if ($userId !== '') {
+        $conta = eh_uuid($userId)
+            ? uma("SELECT id, nome FROM users WHERE id = ? AND status = 'active' AND anonymized_at IS NULL", [$userId])
+            : null;
+        if (!$conta) {
+            json(['erros' => ['userId' => 'Escolha uma pessoa da lista.']]);
+        }
+        $repetida = uma('SELECT id FROM equipe_membros WHERE equipe = ? AND user_id = ? AND id IS DISTINCT FROM ?', [$equipe, $userId, $id]);
+        if ($repetida) {
+            json(['erros' => ['userId' => 'Essa pessoa já está nesta equipe.']]);
+        }
+        $nome = $conta['nome'];
+    } else {
+        $userId = null;
+    }
+
     $antes = $id ? uma('SELECT * FROM equipe_membros WHERE id = ? AND equipe = ?', [$id, $equipe]) : null;
     if ($id && !$antes) {
         json(['erro' => 'Pessoa não encontrada.']);
@@ -195,9 +213,9 @@ function salvar_equipe_membro()
     $trocaFoto = array_key_exists('chave', $foto);
     if ($id) {
         executar(
-            'UPDATE equipe_membros SET nome = ?, funcao = ?, setor = ?, ativo = ?, updated_at = now()'
+            'UPDATE equipe_membros SET nome = ?, funcao = ?, setor = ?, ativo = ?, user_id = ?, updated_at = now()'
                 . ($trocaFoto ? ', foto_key = ?' : '') . ' WHERE id = ?',
-            array_merge([$nome, $funcao, $setor, $ativo ? 'true' : 'false'], $trocaFoto ? [$foto['chave']] : [], [$id]),
+            array_merge([$nome, $funcao, $setor, $ativo ? 'true' : 'false', $userId], $trocaFoto ? [$foto['chave']] : [], [$id]),
         );
         if ($trocaFoto) {
             remover_arquivo($antes['foto_key']);
@@ -205,9 +223,9 @@ function salvar_equipe_membro()
     } else {
         $id = uuid7();
         executar(
-            'INSERT INTO equipe_membros (id, equipe, nome, funcao, setor, ativo, foto_key, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, now())',
-            [$id, $equipe, $nome, $funcao, $setor, $ativo ? 'true' : 'false', $foto['chave'] ?? null],
+            'INSERT INTO equipe_membros (id, equipe, nome, funcao, setor, ativo, foto_key, user_id, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, now())',
+            [$id, $equipe, $nome, $funcao, $setor, $ativo ? 'true' : 'false', $foto['chave'] ?? null, $userId],
         );
     }
     auditar($user['id'], $antes ? 'EDITAR' : 'CRIAR', $rotulo, $id,
@@ -728,7 +746,14 @@ function apagar_usuario(array $alvo): string
     $id = $alvo['id'];
     revogar_sessoes($id);
     executar('DELETE FROM sobreaviso WHERE user_id = ?', [$id]);
-    executar('DELETE FROM celulares_internos WHERE dono_id = ?', [$id]);
+    try {
+        executar('DELETE FROM celulares_internos WHERE dono_id = ?', [$id]);
+    } catch (PDOException $e) {
+        // 42703 = coluna dono_id ainda não existe (atualização do banco pendente): não impede apagar.
+        if ($e->getCode() !== '42703') {
+            throw $e;
+        }
+    }
     $naAuditoria = (int) uma('SELECT count(*) AS n FROM audit_log WHERE actor_id = ?', [$id])['n'];
     if ($naAuditoria === 0) {
         try {

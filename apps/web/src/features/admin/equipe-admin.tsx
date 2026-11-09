@@ -6,6 +6,7 @@ import {
   type EquipeMembroAdminDTO,
   equipeMembroSchema,
   normalizarBusca,
+  type PessoaDTO,
 } from '@intranet/shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -14,20 +15,26 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { CampoBusca, TextField } from '@/components/ui/field';
 import { excluirEquipeMembro, salvarEquipeMembro } from '@/lib/cliente/acoes/admin';
-import { AcoesLinha, AdminHeader, Tabela, TabelaVazia, Td, Th } from './admin-ui';
+import { AcoesLinha, AdminHeader, SelectField, Tabela, TabelaVazia, Td, Th } from './admin-ui';
 import { type LogoEscolhida, LogoField } from './logo-field';
 import { anexarImagem, useEnviar } from './usar-acao';
 
 type Edicao = { novo: true } | { novo: false; m: EquipeMembroAdminDTO };
 
-/** Cadastro de quem faz parte da CIPA ou da brigada, com foto (Administrador: equipe:write). */
+/**
+ * Cadastro de quem faz parte da CIPA ou da brigada, com foto (equipe:write: Superior e Administrador).
+ * A pessoa pode ser associada a uma conta da intranet: o nome (e a foto, se não houver uma própria)
+ * vêm do cadastro dela.
+ */
 export function EquipeAdmin({
   equipe,
   membros,
+  pessoas,
   abrirNovo,
 }: {
   equipe: Equipe;
   membros: EquipeMembroAdminDTO[];
+  pessoas: PessoaDTO[];
   abrirNovo: boolean;
 }) {
   const info = EQUIPE_INFO[equipe];
@@ -38,6 +45,9 @@ export function EquipeAdmin({
   const enviar = useEnviar();
   const [foto, setFoto] = useState<LogoEscolhida>({ tipo: 'manter' });
   const [nomeDigitado, setNomeDigitado] = useState('');
+  const [contaId, setContaId] = useState('');
+  const [setorDigitado, setSetorDigitado] = useState('');
+  const conta = pessoas.find((p) => p.id === contaId) ?? null;
 
   const termo = normalizarBusca(busca);
   const lista = membros.filter(
@@ -49,7 +59,18 @@ export function EquipeAdmin({
     setFoto({ tipo: 'manter' });
     setErros({});
     setNomeDigitado(e.novo ? '' : e.m.nome);
+    setContaId(e.novo ? '' : (e.m.userId ?? ''));
+    setSetorDigitado(e.novo ? '' : (e.m.setor ?? ''));
     setEdicao(e);
+  }
+
+  function escolherConta(id: string) {
+    setContaId(id);
+    const p = pessoas.find((x) => x.id === id);
+    if (p) {
+      setNomeDigitado(p.nome);
+      setSetorDigitado(p.setor ?? '');
+    }
   }
 
   async function salvar(form: FormData) {
@@ -185,11 +206,29 @@ export function EquipeAdmin({
                 {erros.foto}
               </p>
             ) : null}
+            <SelectField
+              id="eq-conta"
+              name="userId"
+              label="Usuário da intranet (opcional)"
+              value={contaId}
+              onChange={(e) => escolherConta(e.target.value)}
+              erro={erros.userId}
+              ajuda="Associa esta pessoa ao login dela: o nome e a foto do perfil são usados aqui."
+            >
+              <option value="">Sem usuário (digitar o nome)</option>
+              {pessoas.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome}
+                  {p.setor ? ` · ${p.setor}` : ''}
+                </option>
+              ))}
+            </SelectField>
             <TextField
               id="eq-nome"
               name="nome"
               label="Nome"
-              defaultValue={atual?.nome}
+              value={nomeDigitado}
+              readOnly={conta !== null}
               onChange={(e) => setNomeDigitado(e.target.value)}
               erro={erros.nome}
             />
@@ -208,7 +247,8 @@ export function EquipeAdmin({
               name="setor"
               label="Setor (opcional)"
               placeholder="Ex.: Recepção"
-              defaultValue={atual?.setor ?? ''}
+              value={setorDigitado}
+              onChange={(e) => setSetorDigitado(e.target.value)}
               erro={erros.setor}
             />
             <label className="flex items-center gap-2 text-[13px] font-medium text-text">

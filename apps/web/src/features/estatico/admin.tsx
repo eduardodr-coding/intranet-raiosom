@@ -172,8 +172,13 @@ export function EquipeAdminTela({ equipe }: { equipe: Equipe }) {
   const novo = useNovo();
   return (
     <ComPermissao acao="equipe:write">
-      <ComDados carregar={() => d.getEquipeAdmin(equipe)} deps={[equipe]}>
-        {(membros) => <EquipeAdmin equipe={equipe} membros={membros} abrirNovo={novo} />}
+      <ComDados
+        carregar={() => Promise.all([d.getEquipeAdmin(equipe), d.getPessoas()])}
+        deps={[equipe]}
+      >
+        {([membros, pessoas]) => (
+          <EquipeAdmin equipe={equipe} membros={membros} pessoas={pessoas} abrirNovo={novo} />
+        )}
       </ComDados>
     </ComPermissao>
   );

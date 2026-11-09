@@ -168,6 +168,7 @@ model User {
   eventosCreated      Evento[]
   auditEntries        AuditLog[]
   sessoes             Sessao[]
+  equipeMembros       EquipeMembro[]       @relation("EquipeMembroUser")
 
   @@index([setorId])
   @@index([status])
@@ -425,10 +426,14 @@ model EquipeMembro {
   setor     String?  @db.VarChar(80)
   fotoKey   String?  @map("foto_key")
   ativo     Boolean  @default(true)
+  /// Conta da intranet associada (opcional). Com ela, nome e foto acompanham o cadastro da pessoa.
+  userId    String?  @map("user_id") @db.Uuid
+  user      User?    @relation("EquipeMembroUser", fields: [userId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([equipe, nome])
+  @@index([userId])
   @@map("equipe_membros")
 }
 
