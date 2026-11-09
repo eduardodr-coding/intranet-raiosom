@@ -170,13 +170,26 @@ function ler_medicos(bool $todos): array
 
 function ler_equipe(string $equipe, bool $todos): array
 {
-    $lista = consultar(
-        'SELECT m.id, m.equipe, COALESCE(u.nome, m.nome) AS nome, m.funcao, m.setor, m.foto_key, m.ativo, m.updated_at,
-                m.user_id, u.avatar_key AS u_avatar, u.updated_at AS u_updated
-           FROM equipe_membros m LEFT JOIN users u ON u.id = m.user_id AND u.anonymized_at IS NULL
-          WHERE m.equipe = ? ' . ($todos ? '' : 'AND m.ativo ') . 'ORDER BY COALESCE(u.nome, m.nome)',
-        [$equipe],
-    );
+    $ordem = ($todos ? '' : 'AND m.ativo ');
+    try {
+        $lista = consultar(
+            'SELECT m.id, m.equipe, COALESCE(u.nome, m.nome) AS nome, m.funcao, m.setor, m.foto_key, m.ativo, m.updated_at,
+                    m.user_id, u.avatar_key AS u_avatar, u.updated_at AS u_updated
+               FROM equipe_membros m LEFT JOIN users u ON u.id = m.user_id AND u.anonymized_at IS NULL
+              WHERE m.equipe = ? ' . $ordem . 'ORDER BY COALESCE(u.nome, m.nome)',
+            [$equipe],
+        );
+    } catch (PDOException $e) {
+        // 42703 = coluna user_id ainda não existe (atualizar-banco.sql pendente): lista sem a associação.
+        if ($e->getCode() !== '42703') {
+            throw $e;
+        }
+        $lista = array_map(fn ($m) => $m + ['user_id' => null, 'u_avatar' => null, 'u_updated' => null], consultar(
+            'SELECT m.id, m.equipe, m.nome, m.funcao, m.setor, m.foto_key, m.ativo, m.updated_at
+               FROM equipe_membros m WHERE m.equipe = ? ' . $ordem . 'ORDER BY m.nome',
+            [$equipe],
+        ));
+    }
     return array_map(function ($m) use ($todos) {
         $dto = [
             'id' => $m['id'],
