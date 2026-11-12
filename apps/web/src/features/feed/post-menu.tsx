@@ -4,12 +4,12 @@ import { Link2, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
-import { inputClasses } from '@/components/ui/field';
 import { type ItemMenu, MenuAcoes } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
 import { invalidarDados } from '@/lib/cliente/usar-dados';
 import { useMuralApi } from '@/lib/cliente/mural';
-import { LIMITS } from '@intranet/shared';
+import { LIMITS, textoDoRico } from '@intranet/shared';
+import { EditorTexto } from './editor-texto';
 import { copiarLinkDoPost } from './post-link';
 
 /**
@@ -120,23 +120,23 @@ export function PostMenu({
             <Button variant="outline" onClick={() => setEditando(false)}>
               Cancelar
             </Button>
-            <Button onClick={() => void salvar()} disabled={salvando || texto.trim() === ''}>
+            <Button onClick={() => void salvar()} disabled={salvando || textoDoRico(texto).trim() === ''}>
               {salvando ? 'Salvando…' : 'Salvar'}
             </Button>
           </>
         }
       >
-        <label htmlFor="editar-publicacao" className="sr-only">
-          Texto da publicação
-        </label>
-        <textarea
-          id="editar-publicacao"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          rows={8}
-          maxLength={LIMITS.POST_MAX_LENGTH}
-          className={inputClasses}
-        />
+        {/* A chave refaz o editor com o texto atual toda vez que a janela abre. */}
+        {editando ? (
+          <EditorTexto
+            key={conteudo}
+            id="editar-publicacao"
+            valorInicial={conteudo}
+            onChange={setTexto}
+            maximo={LIMITS.POST_MAX_LENGTH}
+            alturaMinima={200}
+          />
+        ) : null}
       </Dialog>
     </>
   );

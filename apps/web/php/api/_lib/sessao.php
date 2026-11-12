@@ -249,6 +249,8 @@ function usuario_da_sessao(array $u): array
         'avatarUrl' => $u['avatar_key'] ? url_arquivo('avatar', $u['id'], $u['updated_at']) : null,
         'themePref' => strtoupper((string) $u['theme_pref']),
         'mustChangePassword' => (bool) $u['must_change_password'],
+        'email' => $u['email'],
+        'telefone' => $u['telefone_interno'],
     ];
 }
 

@@ -18,7 +18,16 @@ import {
   Trash2,
 } from 'lucide-react';
 import Image from 'next/image';
-import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  createContext,
+  type KeyboardEvent,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
@@ -66,6 +75,9 @@ export function IconeArquivo({
 }
 
 /** Editar/Excluir só para o autor e dentro do prazo que a API informar. */
+/** Foto atual de cada participante (id -> url), para as mensagens mostrarem fotos sempre em dia. */
+export const AvataresContext = createContext<Map<string, string | null>>(new Map());
+
 export function podeAlterar(m: MensagemLocal, userId: string): boolean {
   return (
     m.autor.id === userId &&
@@ -367,6 +379,7 @@ export function Mensagem({
   onReenviar?: () => void;
 }) {
   const recursos = useRecursos();
+  const avatares = useContext(AvataresContext);
   // Botão direito: o menu abre onde a pessoa clicou (null = fechado).
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const menu = ctx !== null;
@@ -500,7 +513,13 @@ export function Mensagem({
       >
         {!minha ? (
           <span className="w-8 shrink-0">
-            {!agrupada ? <Avatar nome={m.autor.nome} size={32} /> : null}
+            {!agrupada ? (
+              <Avatar
+                nome={m.autor.nome}
+                size={32}
+                src={avatares.get(m.autor.id) ?? m.autor.avatarUrl ?? null}
+              />
+            ) : null}
           </span>
         ) : null}
         <div className={cn('flex min-w-0 flex-col gap-1', minha ? 'items-end' : 'items-start')}>

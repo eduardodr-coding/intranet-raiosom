@@ -285,10 +285,14 @@ function mural_acao_publicar(): void
     if (!in_array($categoria, compartilhado()['postCategorias'], true)) {
         $campos['categoria'] = 'Escolha uma categoria';
     }
-    $texto = trim((string) campo('conteudo'));
-    if ($texto === '') {
+    // O texto vem formatado (negrito, cor, listas...): é reconstruído aqui, só com o que é permitido.
+    $bruto = trim((string) campo('conteudo'));
+    $texto = mb_strlen($bruto) > RICO_HTML_MAX ? '' : rico_limpar($bruto);
+    if (mb_strlen($bruto) > RICO_HTML_MAX) {
+        $campos['conteudo'] = 'O texto está grande demais';
+    } elseif ($texto === '') {
         $campos['conteudo'] = 'Escreva o conteúdo da publicação';
-    } elseif (mb_strlen($texto) > MURAL_MAX_TEXTO) {
+    } elseif (mb_strlen(rico_texto($texto)) > MURAL_MAX_TEXTO) {
         $campos['conteudo'] = 'Use no máximo ' . MURAL_MAX_TEXTO . ' caracteres';
     }
     $expira = fim_do_dia_brasilia((string) campo('expiraEm'));
@@ -385,12 +389,13 @@ function mural_acao_editar(): void
 {
     $eu = exigir('post:create');
     $p = mural_post_da_pessoa($eu, 'post:update:any');
-    $texto = trim((string) campo('conteudo'));
-    if ($texto === '' || mb_strlen($texto) > MURAL_MAX_TEXTO) {
+    $bruto = trim((string) campo('conteudo'));
+    $texto = mb_strlen($bruto) > RICO_HTML_MAX ? '' : rico_limpar($bruto);
+    if ($texto === '' || mb_strlen(rico_texto($texto)) > MURAL_MAX_TEXTO) {
         json(['erro' => 'Escreva o conteúdo (até ' . MURAL_MAX_TEXTO . ' caracteres).']);
     }
     executar('UPDATE posts SET conteudo = ?, updated_at = now() WHERE id = ?', [$texto, $p['id']]);
-    auditar($eu['id'], 'EDITAR', 'Publicação', $p['id'], ['titulo' => mb_substr((string) $p['conteudo'], 0, 80)], ['titulo' => mb_substr($texto, 0, 80)]);
+    auditar($eu['id'], 'EDITAR', 'Publicação', $p['id'], ['titulo' => mb_substr(rico_texto((string) $p['conteudo']), 0, 80)], ['titulo' => mb_substr(rico_texto($texto), 0, 80)]);
     json(['mensagem' => 'Publicação atualizada.', 'ok' => 'Publicação atualizada.']);
 }
 
@@ -402,7 +407,7 @@ function mural_acao_excluir(): void
         remover_arquivo($m['object_key']);
     }
     executar('DELETE FROM posts WHERE id = ?', [$p['id']]);
-    auditar($eu['id'], 'EXCLUIR', 'Publicação', $p['id'], ['titulo' => mb_substr((string) $p['conteudo'], 0, 80)]);
+    auditar($eu['id'], 'EXCLUIR', 'Publicação', $p['id'], ['titulo' => mb_substr(rico_texto((string) $p['conteudo']), 0, 80)]);
     json(['ok' => 'Publicação excluída.']);
 }
 
@@ -495,7 +500,7 @@ function mural_rota_busca(): void
     $sem = fn (string $col) => "translate(lower($col), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn')";
     $linhas = consultar(
         MURAL_SQL_POST . ' WHERE p.expires_at > now() AND p.published_at <= now()
-            AND (' . $sem('p.conteudo') . ' LIKE ? OR ' . $sem('u.nome') . ' LIKE ?)
+            AND (' . $sem("regexp_replace(p.conteudo, '<[^>]*>', ' ', 'g')") . ' LIKE ? OR ' . $sem('u.nome') . ' LIKE ?)
           ORDER BY p.published_at DESC, p.id DESC LIMIT 20',
         [$like, $like],
     );

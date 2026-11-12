@@ -68,7 +68,7 @@ function chat_conversas(array $eu): array
 {
     $uid = $eu['id'];
     $lista = consultar(
-        "SELECT c.id, c.tipo, c.nome, c.last_message_at, c.created_at, m.last_read_at,
+        "SELECT c.id, c.tipo, c.nome, c.avatar_key, c.last_message_at, c.created_at, m.last_read_at, m.role_no_grupo,
                 (SELECT count(*) FROM messages x
                   WHERE x.conversation_id = c.id AND x.author_id <> :u AND x.deleted_at IS NULL
                     AND (m.last_read_at IS NULL OR x.created_at > m.last_read_at)) AS nao_lidas,
@@ -124,8 +124,11 @@ function chat_conversas(array $eu): array
             'nome' => $nome,
             'sigla' => chat_sigla($nome),
             'subtitulo' => $direta ? ($outro['setor'] ?? $outro['cargo'] ?? null) : null,
-            'avatarUrl' => $direta && !empty($outro['avatar_key']) ? url_arquivo('avatar', $outro['id'], $outro['updated_at']) : null,
+            'avatarUrl' => $direta
+                ? (!empty($outro['avatar_key']) ? url_arquivo('avatar', $outro['id'], $outro['updated_at']) : null)
+                : chat_url_grupo($c['id'], $c['avatar_key']),
             'membros' => (int) $c['membros'],
+            'souAdmin' => !$direta && $c['role_no_grupo'] === 'OWNER',
             'ultimaMensagem' => $u ? [
                 'autorId' => $u['author_id'],
                 'autorNome' => $u['autor_nome'],
@@ -138,6 +141,19 @@ function chat_conversas(array $eu): array
     }, $lista);
 }
 
+/** Foto do grupo (null se não tem). A chave muda a cada troca, então serve de versão para o cache. */
+function chat_url_grupo(string $conversaId, ?string $chave): ?string
+{
+    if (!$chave) {
+        return null;
+    }
+    return rtrim((string) config()['base'], '/') . '/api/?r=arquivo&tipo=grupo&id=' . $conversaId . '&v=' . substr($chave, -12);
+}
+
+/**
+ * Participantes. `admin` = administrador DESTE grupo (role_no_grupo OWNER), que nada tem a ver com
+ * o perfil de Administrador da intranet. Administradores primeiro, depois por nome.
+ */
 function chat_membros(string $conversaId): array
 {
     return array_map(fn ($p) => [
@@ -146,12 +162,28 @@ function chat_membros(string $conversaId): array
         'setor' => $p['setor'],
         'cargo' => $p['cargo'],
         'avatarUrl' => $p['avatar_key'] ? url_arquivo('avatar', $p['id'], $p['updated_at']) : null,
+        'admin' => $p['role_no_grupo'] === 'OWNER',
     ], consultar(
-        'SELECT u.id, u.nome, u.cargo, u.avatar_key, u.updated_at, s.nome AS setor
+        'SELECT u.id, u.nome, u.cargo, u.avatar_key, u.updated_at, s.nome AS setor, cm.role_no_grupo
            FROM conversation_members cm JOIN users u ON u.id = cm.user_id LEFT JOIN setores s ON s.id = u.setor_id
-          WHERE cm.conversation_id = ? ORDER BY u.nome LIMIT 400',
+          WHERE cm.conversation_id = ? ORDER BY (cm.role_no_grupo = \'OWNER\') DESC, u.nome LIMIT 400',
         [$conversaId],
     ));
+}
+
+/**
+ * "Assinatura" da lista de participantes (quem está, quem é administrador, nome e foto de cada um).
+ * O navegador manda a que já tem; só quando mudou o servidor reenvia a lista, e assim entrada,
+ * saída, promoção e troca de foto aparecem para todos sem recarregar e sem pesar a consulta.
+ */
+function chat_assinatura_membros(string $conversaId): string
+{
+    $r = uma(
+        "SELECT md5(COALESCE(string_agg(cm.user_id::text || cm.role_no_grupo::text || u.nome || COALESCE(u.avatar_key, '') || COALESCE(u.cargo, ''), '|' ORDER BY cm.user_id), '')) AS a
+           FROM conversation_members cm JOIN users u ON u.id = cm.user_id WHERE cm.conversation_id = ?",
+        [$conversaId],
+    );
+    return (string) ($r['a'] ?? '');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -208,7 +240,11 @@ function chat_dto_mensagens(array $linhas, string $euId, ?string $lidoAte): arra
         $dto = [
             'id' => (string) $m['id'],
             'clientId' => $m['client_id'],
-            'autor' => ['id' => $m['author_id'], 'nome' => $m['autor_nome']],
+            'autor' => [
+                'id' => $m['author_id'],
+                'nome' => $m['autor_nome'],
+                'avatarUrl' => !empty($m['autor_avatar_key']) ? url_arquivo('avatar', $m['author_id'], $m['autor_atualizado_em']) : null,
+            ],
             'conteudo' => $apagada ? null : $m['conteudo'],
             'createdAt' => iso($m['created_at']),
             'editedAt' => iso($m['edited_at']),
@@ -225,7 +261,7 @@ function chat_dto_mensagens(array $linhas, string $euId, ?string $lidoAte): arra
     }, $linhas);
 }
 
-const CHAT_SQL_MSG = 'SELECT mg.*, u.nome AS autor_nome FROM messages mg JOIN users u ON u.id = mg.author_id';
+const CHAT_SQL_MSG = 'SELECT mg.*, u.nome AS autor_nome, u.avatar_key AS autor_avatar_key, u.updated_at AS autor_atualizado_em FROM messages mg JOIN users u ON u.id = mg.author_id';
 
 /** Últimas mensagens (ou as anteriores a `$antes`), em ordem cronológica. */
 function chat_historico(string $conversaId, string $euId, ?int $antes = null): array
@@ -269,7 +305,7 @@ function chat_rota_sync(): void
         $desde = param('desde');
         if ($desde === null || $desde === '') {
             $h = chat_historico($cid, $eu['id']);
-            $saida += ['mensagens' => $h['mensagens'], 'temMais' => $h['temMais'], 'inicial' => true, 'membros' => chat_membros($cid)];
+            $saida += ['mensagens' => $h['mensagens'], 'temMais' => $h['temMais'], 'inicial' => true, 'membros' => chat_membros($cid), 'mv' => chat_assinatura_membros($cid)];
         } else {
             $d = (new DateTimeImmutable($desde))->modify('-3 seconds');
             $linhas = consultar(
@@ -285,6 +321,12 @@ function chat_rota_sync(): void
                 consultar('SELECT id FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 200', [$cid]),
                 'id',
             ));
+            // Entrada, saída, promoção ou troca de foto de alguém: reenvia a lista de participantes.
+            $mv = chat_assinatura_membros($cid);
+            if ($mv !== (param('mv') ?? '')) {
+                $saida['membros'] = chat_membros($cid);
+            }
+            $saida['mv'] = $mv;
             $saida['existentes'] = [
                 'ids' => $ids,
                 'de' => count($ids) < 200 ? 0 : min($ids),

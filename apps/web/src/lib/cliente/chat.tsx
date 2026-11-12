@@ -32,6 +32,8 @@ interface RespostaSync {
   temMais?: boolean;
   membros?: PessoaDTO[];
   lidoAte?: string | null;
+  /** Assinatura da lista de participantes: o navegador a devolve e só recebe a lista se mudou. */
+  mv?: string;
   /** Só nas atualizações: quais das últimas mensagens ainda existem (as apagadas somem do banco). */
   existentes?: { ids: number[]; de: number; ate: number };
 }
@@ -98,6 +100,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const idAberta = useRef<string | null>(null);
   const desde = useRef<string | null>(null);
+  const assinaturaMembros = useRef<string | undefined>(undefined);
   const noChat = useRef(false);
   const abertaRef = useRef<ConversaAberta | null>(null);
   const pessoasCache = useRef<PessoaDTO[] | null>(null);
@@ -146,6 +149,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const r = await buscarDados<RespostaSync>('chat-sync', {
           c: c ?? undefined,
           desde: c ? (desde.current ?? undefined) : undefined,
+          mv: c && desde.current ? assinaturaMembros.current : undefined,
         });
         falhas = 0;
         setSemConexao(false);
@@ -154,6 +158,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         // A pessoa já trocou de conversa enquanto a resposta vinha: descarta esta parte.
         if (c && c === idAberta.current && r.mensagens) {
           desde.current = r.agora;
+          assinaturaMembros.current = r.mv ?? assinaturaMembros.current;
           setNaoEncontrada(false);
           setAberta((a) =>
             r.inicial || !a || a.id !== c
@@ -167,6 +172,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               : {
                   ...a,
                   mensagens: mesclar(a.mensagens, r.mensagens!, r.existentes),
+                  // Entrou, saiu, foi promovido ou trocou a foto: o servidor reenvia a lista.
+                  membros: r.membros ?? a.membros,
                   lidoAte: r.lidoAte ?? null,
                 },
           );
@@ -217,6 +224,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     if (idAberta.current === id) return;
     idAberta.current = id;
     desde.current = null;
+    assinaturaMembros.current = undefined;
     setAberta(null);
     setNaoEncontrada(false);
     void rodarRef.current();
@@ -243,7 +251,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const pessoas = useCallback(async () => {
-    pessoasCache.current ??= await buscarDados<PessoaDTO[]>('chat-pessoas');
+    // Sempre busca de novo (a lista é pequena): quem trocou de foto ou saiu da empresa não fica velho.
+    pessoasCache.current = await buscarDados<PessoaDTO[]>('chat-pessoas');
     return pessoasCache.current;
   }, []);
 
@@ -357,4 +366,54 @@ export async function criarGrupo(
       enviarAcao<{ id?: string; erro?: string }>('chat-grupo', { nome, memberIds, setorIds }),
     )
   ).id!;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Gestão do grupo (o servidor só aceita de quem é administrador DAQUELE grupo)
+// ---------------------------------------------------------------------------------------------
+
+/** Ações de gestão de um grupo, no formato que a tela do grupo espera. */
+export function acoesDoGrupo(grupoId: string, atualizar: () => void) {
+  const depois = async <T extends { erro?: string }>(p: Promise<T>): Promise<T> => {
+    const r = await ok(p);
+    atualizar();
+    return r;
+  };
+  return {
+    renomear: async (nome: string) => {
+      await depois(enviarAcao<{ erro?: string }>('chat-grupo-nome', { nome }, { c: grupoId }));
+    },
+    trocarFoto: async (foto: Blob) => {
+      const form = new FormData();
+      form.set('fotoAcao', 'nova');
+      form.set('foto', foto, 'grupo.webp');
+      await depois(enviarAcao<{ erro?: string }>('chat-grupo-foto', form, { c: grupoId }));
+    },
+    removerFoto: async () => {
+      await depois(
+        enviarAcao<{ erro?: string }>('chat-grupo-foto', { fotoAcao: 'remover' }, { c: grupoId }),
+      );
+    },
+    adicionar: async (userIds: string[]) => {
+      const r = await depois(
+        enviarAcao<{ erro?: string; adicionados?: number }>(
+          'chat-grupo-adicionar',
+          { userIds },
+          { c: grupoId },
+        ),
+      );
+      return r.adicionados ?? 0;
+    },
+    remover: async (userId: string) => {
+      await depois(enviarAcao<{ erro?: string }>('chat-grupo-remover', { userId }, { c: grupoId }));
+    },
+    excluir: async () => {
+      await ok(enviarAcao<{ erro?: string }>('chat-grupo-excluir', {}, { c: grupoId }));
+    },
+    definirAdmin: async (userId: string, admin: boolean) => {
+      await depois(
+        enviarAcao<{ erro?: string }>('chat-grupo-admin', { userId, admin }, { c: grupoId }),
+      );
+    },
+  };
 }

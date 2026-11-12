@@ -15,7 +15,7 @@ const PERFIL_MINIMO: Record<Action, Role> = {
   'profile:update:own': 'FUNCIONARIO',
   'post:create': 'SUPERIOR',
   'post:update:any': 'SUPERIOR',
-  'post:delete:any': 'SUPERIOR',
+  'post:delete:any': 'ADMIN',
   'comment:moderate': 'SUPERIOR',
   'banner:write': 'SUPERIOR',
   'directory:write': 'SUPERIOR',

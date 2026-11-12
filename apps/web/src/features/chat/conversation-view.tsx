@@ -25,6 +25,7 @@ import {
   Pin,
   Reply,
   Search,
+  Settings,
   Trash2,
   Users,
   X,
@@ -32,11 +33,13 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import {
+  type ComponentProps,
   type DragEvent,
   Fragment,
   type KeyboardEvent,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -49,10 +52,12 @@ import {
   type AcoesMensagem,
   IconeArquivo,
   Mensagem,
+  AvataresContext,
   type MensagemLocal,
   podeAlterar,
   tamanhoArquivo,
 } from './mensagem';
+import { type GestaoGrupo, PainelGrupo } from './painel-grupo';
 import { AvatarGrupo, AvatarPresenca, PresencaDot } from './presenca';
 import { useRecursos } from './recursos';
 import { VisualizadorImagem } from './visualizador-imagem';
@@ -208,7 +213,7 @@ const ordem = (m: MensagemLocal) => (/^d+$/.test(m.id) ? Number(m.id) : Number.P
  * ou vídeo. Hoje o envio é local e otimista; na Fase 5 entram Socket.IO (fila com clientId,
  * entrega/lida, digitando, presença) e as rotas internas de anexos.
  */
-export function ConversationView({
+function Conversa({
   user,
   conversa,
   mensagensIniciais,
@@ -221,6 +226,7 @@ export function ConversationView({
   remotas,
   lidoAte = null,
   historico,
+  gestao,
 }: {
   user: SessionUser;
   conversa: ConversationSummaryDTO;
@@ -240,6 +246,8 @@ export function ConversationView({
   lidoAte?: string | null;
   /** Mensagens mais antigas que ainda não foram carregadas. */
   historico?: { temMais: boolean; carregar: () => Promise<void> };
+  /** Chat de verdade, grupo: ações de gestão (valem só para o administrador do grupo). */
+  gestao?: GestaoGrupo;
 }) {
   const [mensagens, setMensagens] = useState<MensagemLocal[]>(mensagensIniciais);
   const [aba, setAba] = useState<Aba>('Chat');
@@ -630,6 +638,7 @@ export function ConversationView({
               sigla={conversa.sigla}
               size={36}
               membros={conversa.membrosPreview}
+              src={conversa.avatarUrl}
             />
           ) : (
             <AvatarPresenca
@@ -683,6 +692,17 @@ export function ConversationView({
           </div>
 
           <div className="ml-auto flex items-center gap-0.5 lg:pb-2">
+            {conversa.tipo === 'GROUP' && gestao && conversa.souAdmin ? (
+              <button
+                type="button"
+                aria-label="Configurações do grupo"
+                title="Configurações do grupo"
+                onClick={() => setParticipantes(true)}
+                className={iconeBtn}
+              >
+                <Settings size={18} aria-hidden />
+              </button>
+            ) : null}
             {conversa.tipo === 'GROUP' ? (
               <button
                 type="button"
@@ -1026,32 +1046,14 @@ export function ConversationView({
         onClose={() => setImagem(null)}
       />
 
-      <Dialog
-        open={participantes}
+      <PainelGrupo
+        aberto={participantes}
         onClose={() => setParticipantes(false)}
-        titulo={`Participantes (${conversa.membros})`}
-      >
-        <ul className="flex flex-col gap-3">
-          {membros.map((p) => (
-            <li key={p.id} className="flex items-center gap-3">
-              <AvatarPresenca nome={p.nome} src={p.avatarUrl} size={36} presenca={p.presenca} />
-              <span className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate font-titulo text-[14px] font-semibold text-text">
-                  {p.nome}
-                  {p.id === user.id ? (
-                    <span className="font-normal text-muted"> (você)</span>
-                  ) : null}
-                </span>
-                <span className="truncate text-[12px] text-muted">
-                  {[p.presenca ? PRESENCA_LABEL[p.presenca] : null, p.cargo, p.setor]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Dialog>
+        user={user}
+        conversa={conversa}
+        membros={membros}
+        gestao={gestao}
+      />
 
       {/* Celular: toque longo abre reações e ações numa bottom sheet. */}
       <Dialog
@@ -1087,5 +1089,20 @@ export function ConversationView({
         descricao="Ela some para todos na conversa, de forma definitiva, sem deixar registro."
       />
     </section>
+  );
+}
+
+/** A conversa, com a foto atual de cada participante à disposição das mensagens. */
+export function ConversationView(props: ComponentProps<typeof Conversa>) {
+  const { membros } = props;
+  // A lista de participantes é reenviada quando alguém troca a foto.
+  const avatares = useMemo(
+    () => new Map((membros ?? []).map((p) => [p.id, p.avatarUrl] as const)),
+    [membros],
+  );
+  return (
+    <AvataresContext.Provider value={avatares}>
+      <Conversa {...props} />
+    </AvataresContext.Provider>
   );
 }

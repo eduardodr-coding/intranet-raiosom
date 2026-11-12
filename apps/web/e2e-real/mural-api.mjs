@@ -260,8 +260,12 @@ ok(
     `Comunicado EDITADO ${sufixo}`,
 );
 ok(
-  'supervisor também apaga a publicação de outro (post:delete:any)',
-  (await sup.post('mural-excluir', { id: outro.corpo.id })).corpo.ok,
+  'supervisor NÃO apaga a publicação de outra pessoa (403)',
+  (await sup.post('mural-excluir', { id: outro.corpo.id })).status === 403,
+);
+ok(
+  'administrador apaga a publicação de qualquer um (post:delete:any)',
+  (await admin.post('mural-excluir', { id: outro.corpo.id })).corpo.ok,
 );
 ok(
   'funcionário NÃO exclui (403)',

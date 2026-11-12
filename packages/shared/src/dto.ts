@@ -36,6 +36,9 @@ export interface SessionUser {
   avatarUrl: string | null;
   themePref: ThemePref;
   mustChangePassword: boolean;
+  /** Dados que a própria pessoa edita em "Editar perfil" (ausentes no protótipo). */
+  email?: string | null;
+  telefone?: string | null;
 }
 
 /** Pessoa como aparece no chat e em menções. Funcionário só vê essa lista dentro do chat. */
@@ -49,6 +52,8 @@ export interface PessoaDTO {
   presenca?: Presenca;
   /** TODO(Fase 5): unidade da pessoa, para o cabeçalho da conversa. */
   unidade?: string | null;
+  /** Só na lista de participantes de um grupo: administrador DAQUELE grupo (não da intranet). */
+  admin?: boolean;
 }
 
 export interface UserAdminDTO extends PessoaDTO {
@@ -276,7 +281,7 @@ export interface MessageDTO {
   /** bigint serializado como string. */
   id: string;
   clientId: string | null;
-  autor: { id: string; nome: string };
+  autor: { id: string; nome: string; avatarUrl?: string | null };
   conteudo: string | null;
   createdAt: string;
   editedAt: string | null;
@@ -303,6 +308,8 @@ export interface ConversationSummaryDTO {
   subtitulo: string | null;
   avatarUrl: string | null;
   membros: number;
+  /** Grupo: quem pediu é administrador DESTE grupo (decide quem vê os botões de gestão). */
+  souAdmin?: boolean;
   ultimaMensagem: { autorId: string; autorNome: string; texto: string; createdAt: string } | null;
   naoLidas: number;
   /** TODO(Fase 5): presença do outro participante (só em DIRECT). */

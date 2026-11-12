@@ -107,3 +107,85 @@ function acao_foto(bool $remover)
     auditar($u['id'], 'EDITAR', 'Usuário', $u['id'], null, ['nome' => $u['nome'], 'foto' => 'trocada']);
     json([]);
 }
+
+/** Telefone do perfil: opcional; números, espaço, parênteses, + e -, com 3 a 11 dígitos (ramal ou DDD + número). */
+function perfil_telefone(Validador $v, ?string $valor): ?string
+{
+    $t = trim((string) $valor);
+    if ($t === '') {
+        return null;
+    }
+    $digitos = strlen((string) preg_replace('/\D+/', '', $t));
+    if (mb_strlen($t) > 30 || !preg_match('/^[0-9 ()+\-]+$/', $t) || $digitos < 3 || $digitos > 11) {
+        $v->erroPublico('telefone', 'Telefone inválido. Use o DDD e o número');
+    }
+    return $t;
+}
+
+/**
+ * "Editar perfil": a pessoa muda o PRÓPRIO nome, e-mail, telefone e foto. Quem é "a pessoa" vem
+ * sempre da sessão, nunca do pedido, então não há como alterar o cadastro de outro usuário por aqui.
+ * Perfil (cargo de acesso), usuário, setor e senha não passam por esta rota.
+ *
+ * O e-mail é só um dado de contato: o login é pelo usuário (username) e não há provedor externo de
+ * autenticação, então trocar o e-mail não mexe no acesso. Só precisa continuar único.
+ * Campo `fotoAcao`: nova (arquivo em `foto`) | remover | manter.
+ */
+function acao_perfil_editar()
+{
+    $u = exigir('profile:update:own');
+    $v = new Validador();
+    $nome = $v->texto('nome', campo('nome'), 3, 120, 'Informe o nome completo');
+    $email = $v->emailOpcional('email', campo('email'));
+    $telefone = perfil_telefone($v, campo('telefone'));
+    $fotoAcao = campo('fotoAcao') ?? 'manter';
+    if (!in_array($fotoAcao, ['nova', 'remover', 'manter'], true)) {
+        $v->erroPublico('foto', 'Ação de foto inválida');
+    }
+    $v->responderSeFalhou();
+
+    if ($email !== null && uma('SELECT 1 AS ok FROM users WHERE email = ? AND id <> ?', [$email, $u['id']])) {
+        json(['erros' => ['email' => 'Esse e-mail já está em uso por outra pessoa']]);
+    }
+
+    $nova = null;
+    if ($fotoAcao === 'nova') {
+        $nova = gravar_imagem('avatar', 'foto');
+        if (isset($nova['erro'])) {
+            json(['erros' => ['foto' => $nova['erro']]]);
+        }
+    }
+    $chaveFoto = $fotoAcao === 'nova' ? $nova['chave'] : ($fotoAcao === 'remover' ? null : $u['avatar_key']);
+    try {
+        executar(
+            'UPDATE users SET nome = ?, email = ?, telefone_interno = ?, avatar_key = ?, updated_at = now() WHERE id = ?',
+            [$nome, $email, $telefone, $chaveFoto, $u['id']],
+        );
+    } catch (Throwable $e) {
+        if ($nova) {
+            remover_arquivo($nova['chave']);
+        }
+        if (eh_unico($e)) {
+            json(['erros' => ['email' => 'Esse e-mail já está em uso por outra pessoa']]);
+        }
+        throw $e;
+    }
+    if ($fotoAcao !== 'manter') {
+        remover_arquivo($u['avatar_key']);
+    }
+
+    $campos = array_keys(array_filter([
+        'nome' => $nome !== $u['nome'],
+        'email' => $email !== $u['email'],
+        'telefone' => $telefone !== $u['telefone_interno'],
+        'foto' => $fotoAcao !== 'manter',
+    ]));
+    auditar($u['id'], 'EDITAR', 'Usuário', $u['id'], ['nome' => $u['nome']], ['nome' => $nome, 'campos' => $campos]);
+
+    $novo = uma(
+        'SELECT u.*, s.nome AS setor_nome, s.sigla AS setor_sigla, s.unidade AS setor_unidade
+           FROM users u LEFT JOIN setores s ON s.id = u.setor_id WHERE u.id = ?',
+        [$u['id']],
+    );
+    json(['ok' => 'Perfil atualizado.', 'user' => usuario_da_sessao($novo)]);
+}

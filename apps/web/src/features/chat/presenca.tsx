@@ -78,12 +78,16 @@ export function AvatarGrupo({
   sigla,
   size,
   membros,
+  src,
 }: {
   nome: string;
   sigla: string;
   size: number;
-  membros?: { nome: string; sigla?: string }[];
+  membros?: { nome: string; sigla?: string }[] | undefined;
+  /** Foto do grupo (definida por um administrador); sem ela vale o mosaico ou as iniciais. */
+  src?: string | null | undefined;
 }) {
+  if (src) return <Avatar nome={nome} sigla={sigla} src={src} size={size} tone="accent" />;
   const [a, b] = membros ?? [];
   if (!a || !b) return <Avatar nome={nome} sigla={sigla} size={size} tone="accent" />;
   const menor = Math.round(size * 0.68);

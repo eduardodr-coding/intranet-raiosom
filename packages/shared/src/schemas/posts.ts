@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LIMITS } from '../constants.js';
 import { POST_CATEGORIAS, REACTION_TIPOS } from '../enums.js';
 import { addMonthsInTz, endOfDayInTz } from '../format.js';
+import { RICO_HTML_MAX, textoDoRico } from '../texto-rico.js';
 
 /** Limite efetivo em meses: o .env pode reduzir, nunca passar de LIMITS.POST_MAX_TTL_MONTHS. */
 export function clampPostTtlMonths(meses: number): number {
@@ -55,7 +56,12 @@ export function makeCreatePostSchema(maxTtlMonths: number = LIMITS.POST_MAX_TTL_
       .string()
       .trim()
       .min(1, 'Escreva o conteúdo da publicação')
-      .max(LIMITS.POST_MAX_LENGTH),
+      .max(RICO_HTML_MAX, 'O texto está grande demais')
+      .refine((v) => textoDoRico(v).length > 0, 'Escreva o conteúdo da publicação')
+      .refine(
+        (v) => textoDoRico(v).length <= LIMITS.POST_MAX_LENGTH,
+        `Use no máximo ${LIMITS.POST_MAX_LENGTH} caracteres`,
+      ),
     expiresAt: expiresAtSchema(maxTtlMonths),
     /** Publicar em nome do setor do autor (ex.: "Equipe de TI"). */
     setorAutorId: z.uuid().nullable().optional(),

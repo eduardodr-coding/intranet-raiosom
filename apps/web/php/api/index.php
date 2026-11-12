@@ -18,6 +18,8 @@ require __DIR__ . '/_lib/acoes-auth.php';
 require __DIR__ . '/_lib/acoes-admin.php';
 require __DIR__ . '/_lib/importar.php';
 require __DIR__ . '/_lib/chat.php';
+require __DIR__ . '/_lib/chat-grupo.php';
+require __DIR__ . '/_lib/texto-rico.php';
 require __DIR__ . '/_lib/mural.php';
 require __DIR__ . '/_lib/relatorio-chat.php';
 
@@ -69,6 +71,7 @@ match ($r) {
     'trocar-senha' => acao_trocar_senha(),
     'foto' => acao_foto(false),
     'foto-remover' => acao_foto(true),
+    'perfil-editar' => acao_perfil_editar(),
     'convenio-salvar' => salvar_convenio(),
     'convenio-excluir' => excluir_convenio(),
     'medico-salvar' => salvar_medico(),
@@ -98,6 +101,12 @@ match ($r) {
     'chat-lido' => chat_acao_lido(),
     'chat-direta' => chat_acao_direta(),
     'chat-grupo' => chat_acao_grupo(),
+    'chat-grupo-nome' => chat_acao_grupo_nome(),
+    'chat-grupo-foto' => chat_acao_grupo_foto(),
+    'chat-grupo-adicionar' => chat_acao_grupo_adicionar(),
+    'chat-grupo-remover' => chat_acao_grupo_remover(),
+    'chat-grupo-admin' => chat_acao_grupo_admin(),
+    'chat-grupo-excluir' => chat_acao_grupo_excluir(),
     'mural-publicar' => mural_acao_publicar(),
     'mural-editar' => mural_acao_editar(),
     'mural-excluir' => mural_acao_excluir(),

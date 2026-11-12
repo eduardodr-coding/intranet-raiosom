@@ -3,15 +3,17 @@
 import { can } from '@intranet/shared';
 import { MessageSquare, WifiOff } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
 import { ButtonLink } from '@/components/ui/button';
 import { ConversationList } from '@/features/chat/conversation-list';
 import { type ApiConversa, ConversationView } from '@/features/chat/conversation-view';
+import type { GestaoGrupo } from '@/features/chat/painel-grupo';
 import { RECURSOS_REAIS, RecursosContext } from '@/features/chat/recursos';
 import {
   abrirConversaDireta,
+  acoesDoGrupo,
   apagarMensagem,
   criarGrupo,
   editarMensagem,
@@ -35,6 +37,7 @@ const hrefConversa = (id: string) => `/chat/?c=${id}`;
 export function ChatPagina() {
   const user = useSessao();
   const sp = useSearchParams();
+  const router = useRouter();
   const id = sp.get('c');
   const chat = useChat();
 
@@ -59,6 +62,27 @@ export function ChatPagina() {
           }
         : undefined,
     // atualizarAgora é estável
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [id],
+  );
+
+  // Gestão do grupo (nome, foto, participantes, administradores): o servidor confere, a cada
+  // chamada, se quem pediu é administrador daquele grupo.
+  const gestao = useMemo<GestaoGrupo | undefined>(
+    () => {
+      if (!id) return undefined;
+      const acoes = acoesDoGrupo(id, chat.atualizarAgora);
+      return {
+        ...acoes,
+        // Depois de excluir, a conversa deixou de existir: volta para a lista.
+        excluir: async () => {
+          await acoes.excluir();
+          router.replace('/chat/');
+        },
+        pessoas: chat.pessoas,
+      };
+    },
+    // atualizarAgora e pessoas são estáveis
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [id],
   );
@@ -143,6 +167,7 @@ export function ChatPagina() {
                 retencaoDias={LIMITS.CHAT_RETENTION_DAYS}
                 base="/chat/"
                 {...(api ? { api } : {})}
+                {...(gestao && resumo.tipo === 'GROUP' ? { gestao } : {})}
                 historico={{ temMais: chat.aberta.temMais, carregar: chat.carregarMais }}
               />
             ) : (

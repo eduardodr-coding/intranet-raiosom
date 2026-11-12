@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { useActionState, useEffect, useId, useRef, useState } from 'react';
 import { linhaDoPerfil } from '@/lib/perfil';
 import { Avatar } from '@/components/ui/avatar';
+import { EditorTexto } from './editor-texto';
 import { Badge } from '@/components/ui/badge';
 import { Button, ButtonLink, buttonClasses } from '@/components/ui/button';
 import { chipClasses } from '@/components/ui/chip';
@@ -254,23 +255,14 @@ export function PostComposerForm({
           </fieldset>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={`${ids}-texto`} className="sr-only">
-              Texto da publicação
-            </label>
-            <textarea
+            <EditorTexto
               id={`${ids}-texto`}
-              name="conteudo"
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              required
-              maxLength={LIMITS.POST_MAX_LENGTH}
-              placeholder="Sobre o que você quer falar?"
-              aria-invalid={estado.campos?.conteudo ? true : undefined}
-              className={cn(
-                inputClasses,
-                'h-[200px] resize-y rounded-[10px] p-3.5 text-[15px] lg:h-[170px] lg:p-4',
-              )}
+              valorInicial={texto}
+              onChange={setTexto}
+              maximo={LIMITS.POST_MAX_LENGTH}
+              invalido={!!estado.campos?.conteudo}
             />
+            <input type="hidden" name="conteudo" value={texto} />
             {estado.campos?.conteudo ? (
               <p className="text-[12px] font-medium text-danger-ink" role="alert">
                 {estado.campos.conteudo}

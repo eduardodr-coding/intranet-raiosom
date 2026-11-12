@@ -58,7 +58,6 @@ const SUPERIOR = [
   ...FUNCIONARIO,
   'post:create',
   'post:update:any',
-  'post:delete:any',
   'comment:moderate',
   'banner:write',
   'directory:write',
@@ -71,6 +70,8 @@ const SUPERIOR = [
 
 const ADMIN = [
   ...SUPERIOR,
+  // Excluir a publicação de qualquer pessoa: só o Administrador. O Superior apaga as próprias.
+  'post:delete:any',
   'user:read',
   'user:create',
   'user:update',

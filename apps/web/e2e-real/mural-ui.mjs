@@ -74,7 +74,7 @@ await dlg.locator('input[type=file]').setInputFiles({
   mimeType: 'image/png',
   buffer: png(900, 600, [30, 110, 170]),
 });
-await dlg.locator('textarea[name=conteudo]').fill(TEXTO);
+await dlg.getByRole('textbox', { name: 'Texto da publicação' }).fill(TEXTO);
 await admin.page.waitForTimeout(1200);
 await dlg.getByRole('button', { name: 'Publicar' }).click();
 await admin.page

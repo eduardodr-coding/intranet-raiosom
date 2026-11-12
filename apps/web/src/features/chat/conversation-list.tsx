@@ -188,7 +188,13 @@ function Item({
         )}
       >
         {c.tipo === 'GROUP' ? (
-          <AvatarGrupo nome={c.nome} sigla={c.sigla} size={36} membros={c.membrosPreview} />
+          <AvatarGrupo
+            nome={c.nome}
+            sigla={c.sigla}
+            size={36}
+            membros={c.membrosPreview}
+            src={c.avatarUrl}
+          />
         ) : (
           <AvatarPresenca
             nome={c.nome}

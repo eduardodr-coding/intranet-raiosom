@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-const TIPOS_DE_ARQUIVO = ['avatar', 'medico', 'equipe', 'convenio', 'banner', 'chat', 'post'];
+const TIPOS_DE_ARQUIVO = ['avatar', 'medico', 'equipe', 'convenio', 'banner', 'chat', 'post', 'grupo'];
 const LIMITE_IMAGEM = 2 * 1024 * 1024;
 
 function tipo_pela_assinatura(string $bytes): ?string
@@ -115,14 +115,20 @@ function servir_arquivo()
         http_response_code(404);
         exit;
     }
+    $params = [$id];
+    if ($tipo === 'grupo') {
+        // Foto de grupo: só para quem participa dele (quem não participa recebe 404).
+        $params = [$id, $s['user']['id']];
+    }
     $sql = [
+        'grupo' => 'SELECT c.avatar_key AS k FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE c.id = ? AND m.user_id = ?',
         'avatar' => 'SELECT avatar_key AS k FROM users WHERE id = ?',
         'medico' => 'SELECT foto_key AS k FROM medicos WHERE id = ?',
         'equipe' => 'SELECT foto_key AS k FROM equipe_membros WHERE id = ?',
         'convenio' => 'SELECT logo_key AS k FROM convenios WHERE id = ?',
         'banner' => 'SELECT imagem_key AS k FROM banners WHERE id = ?',
     ][$tipo];
-    $chave = uma($sql, [$id])['k'] ?? null;
+    $chave = uma($sql, $params)['k'] ?? null;
     $caminho = $chave ? caminho_da_chave($chave) : null;
     $bytes = $caminho && is_file($caminho) ? (string) file_get_contents($caminho) : '';
     $mime = tipo_pela_assinatura($bytes);

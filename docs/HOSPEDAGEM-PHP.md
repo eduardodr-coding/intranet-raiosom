@@ -145,3 +145,36 @@ dentro do balão) tem "Baixar anexo".
   e `links:write`).
 - **Senha**: mínimo de **6 caracteres** (antes 10). Vale para troca de senha e para
   `definir-senha-admin.php`; senhas já existentes continuam valendo.
+
+## Editar perfil e gestão de grupos do chat
+
+**Não há migração de banco**: tudo usa colunas que já existem (`users.email`, `users.telefone_interno`,
+`users.avatar_key`, `conversations.nome`, `conversations.avatar_key`, `conversation_members.role_no_grupo`).
+
+**Editar perfil** (Meu perfil → Editar perfil, rota `POST ?r=perfil-editar`)
+
+- Cada pessoa edita **só o próprio** nome, e-mail, telefone e foto. O id vem da sessão, nunca do pedido;
+  usuário, perfil de acesso, setor e senha continuam só com a TI.
+- O telefone é gravado em `users.telefone_interno` (3 a 11 dígitos: ramal, número local ou com DDD).
+- O e-mail é só dado de contato e precisa ser único. O login é pelo usuário (não há provedor externo de
+  autenticação), então trocar o e-mail não mexe no acesso.
+- A foto nova só vale ao salvar; "Remover" volta ao avatar de iniciais. A página recarrega a sessão sozinha.
+
+**Administrador do grupo** é quem tem `role_no_grupo = 'OWNER'` naquele grupo (quem criou e quem foi
+promovido; pode haver vários). É independente do perfil na intranet: um Administrador da intranet que não
+é admin do grupo **não** gerencia o grupo. Todas as rotas abaixo conferem isso no PHP, dentro de uma
+transação que tranca os participantes do grupo (`_lib/chat-grupo.php`):
+
+| Rota (POST)            | O que faz                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `chat-grupo-nome`      | Renomeia o grupo                                                                    |
+| `chat-grupo-foto`      | Troca (`fotoAcao=nova` + arquivo `foto`) ou remove (`fotoAcao=remover`) a foto      |
+| `chat-grupo-adicionar` | Adiciona `userIds[]` (só contas ativas; ninguém entra duas vezes)                   |
+| `chat-grupo-remover`   | Tira `userId` do grupo; as mensagens e arquivos dele continuam no histórico         |
+| `chat-grupo-admin`     | `admin: true` promove, `admin: false` tira a função                                 |
+
+Regras: o grupo nunca fica sem administrador ativo; ninguém se remove por `chat-grupo-remover`; quem entra
+vê o histórico, mas a conversa não vira "não lida". Mudanças chegam aos outros participantes pela consulta
+periódica do chat (até ~3 s com a conversa aberta; a lista de participantes só é reenviada quando muda).
+Cada ação vai para a trilha de auditoria (entidade "Grupo de chat"). A foto do grupo sai por
+`?r=arquivo&tipo=grupo` e só para quem participa.

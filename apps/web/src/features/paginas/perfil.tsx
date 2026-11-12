@@ -1,5 +1,5 @@
 import { can, ROLE_LABEL, type SessionUser } from '@intranet/shared';
-import { ChevronRight, KeyRound, LogOut, Settings } from 'lucide-react';
+import { ChevronRight, KeyRound, LogOut, Mail, Phone, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { Container } from '@/components/layout/container';
 import { ThemeSegmented } from '@/components/layout/theme';
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Orbita } from '@/components/ui/orbita';
 import { PageHeader } from '@/components/ui/page-header';
+import { EditarPerfil } from '@/features/perfil/editar-perfil';
 import { FotoPerfil } from '@/features/perfil/foto-perfil';
 import { logout } from '@/lib/actions/auth';
 import { cn } from '@/lib/cn';
@@ -23,7 +24,7 @@ export function PerfilPagina({ user }: { user: SessionUser }) {
     <Container className="max-w-[760px]">
       <PageHeader
         titulo="Meu perfil"
-        descricao="Sua foto, a aparência da intranet e a sua conta."
+        descricao="Seus dados, a aparência da intranet e a sua conta."
       />
 
       {/* Crachá: a capa marinho com as órbitas do logo e a foto sobreposta. */}
@@ -42,12 +43,33 @@ export function PerfilPagina({ user }: { user: SessionUser }) {
           <div className="flex min-w-0 flex-1 flex-col gap-1 sm:pt-4 sm:pb-1">
             <p className="font-titulo text-[21px] leading-tight font-bold text-text">{user.nome}</p>
             <p className="text-[13.5px] text-muted">{linhaDoPerfil(user)}</p>
+            {user.email || user.telefone ? (
+              <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
+                {user.email ? (
+                  <span className="inline-flex min-w-0 items-center gap-1.5">
+                    <Mail size={14} aria-hidden className="shrink-0" />
+                    <span className="truncate">{user.email}</span>
+                  </span>
+                ) : null}
+                {user.telefone ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Phone size={14} aria-hidden className="shrink-0" />
+                    {user.telefone}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
           </div>
           <Badge className="self-start sm:mb-1.5 sm:self-end">{ROLE_LABEL[user.role]}</Badge>
         </div>
-        <p className="border-t border-border px-5 py-3 text-[12.5px] text-muted lg:px-6">
-          Clique na foto para trocar.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 lg:px-6">
+          <p className="text-[12.5px] text-muted">
+            {user.email || user.telefone
+              ? 'Clique na foto para trocar.'
+              : 'Clique na foto para trocar. Em Editar perfil você pode somar e-mail e telefone.'}
+          </p>
+          <EditarPerfil user={user} />
+        </div>
       </Card>
 
       <Card className="flex flex-col gap-3 p-5 lg:p-6">

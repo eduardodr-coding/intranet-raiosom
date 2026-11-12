@@ -44,6 +44,8 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
     avatarUrl: user.avatarKey ? urlArquivo('avatar', user.id, user.updatedAt) : null,
     themePref: user.themePref,
     mustChangePassword: user.mustChangePassword,
+    email: user.email,
+    telefone: user.telefoneInterno,
   };
 });
 

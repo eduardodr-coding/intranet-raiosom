@@ -19,6 +19,7 @@ export function Dialog({
   variante = 'modal',
   largura = 'max-w-[480px]',
   protegerDescarte = false,
+  sujo = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -35,6 +36,11 @@ export function Dialog({
    * confirmação antes de jogar fora o que ela digitou.
    */
   protegerDescarte?: boolean;
+  /**
+   * Com protegerDescarte: o formulário tem mudanças que não passam por um campo de texto (uma foto
+   * escolhida, por exemplo). Soma-se ao que o <dialog> percebe dos campos.
+   */
+  sujo?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const tituloId = useId();
@@ -53,7 +59,7 @@ export function Dialog({
 
   /** Pedido de fechar vindo de Esc, clique fora ou X (não do botão Cancelar do rodapé). */
   function pedirFechar() {
-    if (protegerDescarte && mexeu.current) setPerguntando(true);
+    if (protegerDescarte && (mexeu.current || sujo)) setPerguntando(true);
     else onClose();
   }
 
@@ -69,7 +75,7 @@ export function Dialog({
         }}
         onCancel={(e) => {
           if (e.target !== e.currentTarget) return;
-          if (!protegerDescarte || !mexeu.current) return;
+          if (!protegerDescarte || !(mexeu.current || sujo)) return;
           e.preventDefault();
           setPerguntando(true);
         }}
