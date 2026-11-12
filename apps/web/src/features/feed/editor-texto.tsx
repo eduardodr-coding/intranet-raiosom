@@ -41,12 +41,14 @@ function Botao({
   rotulo,
   onClick,
   ativo,
+  desabilitado,
   children,
   className,
 }: {
   rotulo: string;
   onClick: () => void;
   ativo?: boolean;
+  desabilitado?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -56,6 +58,7 @@ function Botao({
       title={rotulo}
       aria-label={rotulo}
       aria-pressed={ativo === undefined ? undefined : ativo}
+      disabled={desabilitado}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(BOTAO, className)}
@@ -133,8 +136,17 @@ export function EditorTexto({
           return false;
         }
       };
+      let bloco: string;
+      try {
+        bloco = String(document.queryCommandValue('formatBlock')).toLowerCase();
+      } catch {
+        bloco = '';
+      }
+      const emTitulo = bloco === 'h2' || bloco === 'h3';
       setAtivos({
-        bold: estado('bold'),
+        titulo: emTitulo,
+        // Título já é em negrito: o B só vale para o texto normal.
+        bold: estado('bold') && !emTitulo,
         italic: estado('italic'),
         underline: estado('underline'),
         strikeThrough: estado('strikeThrough'),
@@ -174,6 +186,14 @@ export function EditorTexto({
     document.execCommand('styleWithCSS', false, css ? 'true' : 'false');
     document.execCommand(cmd, false, valor);
     setMenu(null);
+    emitir();
+  }
+
+  /** Tira negrito, cor, fonte e tamanho e volta o parágrafo a texto normal, alinhado à esquerda. */
+  function limparFormatacao() {
+    comando('removeFormat');
+    document.execCommand('formatBlock', false, 'p');
+    document.execCommand('justifyLeft', false);
     emitir();
   }
 
@@ -258,7 +278,12 @@ export function EditorTexto({
         </span>
         <Separador />
 
-        <Botao rotulo="Negrito (Ctrl+B)" ativo={!!ativos.bold} onClick={() => comando('bold')}>
+        <Botao
+          rotulo={ativos.titulo ? 'Negrito (o título já é em negrito)' : 'Negrito (Ctrl+B)'}
+          ativo={!!ativos.bold}
+          desabilitado={!!ativos.titulo}
+          onClick={() => comando('bold')}
+        >
           <Bold size={16} aria-hidden />
         </Botao>
         <Botao rotulo="Itálico (Ctrl+I)" ativo={!!ativos.italic} onClick={() => comando('italic')}>
@@ -303,7 +328,11 @@ export function EditorTexto({
         </span>
         <Separador />
 
-        <Botao rotulo="Título" onClick={() => comando('formatBlock', 'h2')}>
+        <Botao
+          rotulo={ativos.titulo ? 'Voltar para texto normal' : 'Título'}
+          ativo={!!ativos.titulo}
+          onClick={() => comando('formatBlock', ativos.titulo ? 'p' : 'h2')}
+        >
           <Heading2 size={16} aria-hidden />
         </Botao>
         <Botao rotulo="Alinhar à esquerda" onClick={() => comando('justifyLeft')}>
@@ -326,7 +355,7 @@ export function EditorTexto({
           <ListOrdered size={16} aria-hidden />
         </Botao>
         <Separador />
-        <Botao rotulo="Limpar formatação" onClick={() => comando('removeFormat')}>
+        <Botao rotulo="Limpar formatação (volta ao texto normal)" onClick={limparFormatacao}>
           <RemoveFormatting size={16} aria-hidden />
         </Botao>
       </div>
