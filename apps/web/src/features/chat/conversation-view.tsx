@@ -9,6 +9,7 @@ import {
   normalizarBusca,
   type PessoaDTO,
   posicoesDasMensagens,
+  formatVistoPorUltimo,
   PRESENCA_LABEL,
   REACOES_CHAT,
   type SessionUser,
@@ -286,7 +287,11 @@ function Conversa({
     conversa.tipo === 'GROUP'
       ? `${conversa.membros} participantes`
       : [
-          conversa.presenca ? PRESENCA_LABEL[conversa.presenca] : null,
+          conversa.presenca
+            ? PRESENCA_LABEL[conversa.presenca]
+            : conversa.vistoEm
+              ? formatVistoPorUltimo(conversa.vistoEm)
+              : null,
           outro?.setor ?? conversa.subtitulo,
           outro?.unidade,
         ]

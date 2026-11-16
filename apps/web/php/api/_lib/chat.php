@@ -63,6 +63,41 @@ function chat_url_anexo(string $id): string
 // Conversas (lista da barra lateral)
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Presença, como no WhatsApp: "online" é quem tem uma sessão aberta usada nos últimos 3 minutos (o
+ * site renova a sessão a cada minuto enquanto está aberto, mesmo com a aba em segundo plano); "visto
+ * por último" é o último uso de qualquer sessão da pessoa. Não grava nada novo: usa a tabela de sessões.
+ *
+ * @return array<string, array{online: bool, visto: ?string}> por id de usuário
+ */
+function chat_presencas(array $ids): array
+{
+    $ids = array_values(array_unique(array_filter($ids, 'eh_uuid')));
+    if (!$ids) {
+        return [];
+    }
+    $saida = [];
+    foreach (consultar(
+        "SELECT user_id, max(ultimo_uso_em) AS visto,
+                bool_or(revogada_em IS NULL AND expira_em > now() AND ultimo_uso_em > now() - interval '3 minutes') AS online
+           FROM sessoes WHERE user_id = ANY(?::uuid[]) GROUP BY user_id",
+        [pg_uuids($ids)],
+    ) as $r) {
+        $saida[$r['user_id']] = ['online' => $r['online'] === true || $r['online'] === 't', 'visto' => iso($r['visto'])];
+    }
+    return $saida;
+}
+
+/** Campos de presença para o navegador: `presenca` só quando online (a bolinha verde) e `vistoEm`. */
+function chat_campos_presenca(array $presencas, ?string $userId): array
+{
+    $p = $userId ? ($presencas[$userId] ?? null) : null;
+    if (!$p) {
+        return [];
+    }
+    return ($p['online'] ? ['presenca' => 'DISPONIVEL'] : []) + ($p['visto'] ? ['vistoEm' => $p['visto']] : []);
+}
+
 /** Resumos das conversas de quem pediu, da mais recente para a mais antiga. */
 function chat_conversas(array $eu): array
 {
@@ -108,7 +143,20 @@ function chat_conversas(array $eu): array
         $pessoas[$r['conversation_id']][] = $r;
     }
 
-    return array_map(function ($c) use ($uid, $ultimas, $pessoas) {
+    // Presença só importa nas conversas diretas (a do outro participante).
+    $outrosDiretos = [];
+    foreach ($lista as $c) {
+        if ($c['tipo'] === 'DIRECT') {
+            foreach ($pessoas[$c['id']] ?? [] as $p) {
+                if ($p['id'] !== $uid) {
+                    $outrosDiretos[] = $p['id'];
+                }
+            }
+        }
+    }
+    $presencas = chat_presencas($outrosDiretos);
+
+    return array_map(function ($c) use ($uid, $ultimas, $pessoas, $presencas) {
         $outros = array_values(array_filter($pessoas[$c['id']] ?? [], fn ($p) => $p['id'] !== $uid));
         $direta = $c['tipo'] === 'DIRECT';
         $outro = $outros[0] ?? null;
@@ -137,7 +185,7 @@ function chat_conversas(array $eu): array
             ] : null,
             'naoLidas' => (int) $c['nao_lidas'],
             'membrosPreview' => $direta ? [] : array_map(fn ($p) => ['nome' => $p['nome'], 'sigla' => chat_sigla($p['nome'])], array_slice($pessoas[$c['id']] ?? [], 0, 2)),
-        ];
+        ] + ($direta ? chat_campos_presenca($presencas, $outro['id'] ?? null) : []);
     }, $lista);
 }
 
@@ -156,6 +204,13 @@ function chat_url_grupo(string $conversaId, ?string $chave): ?string
  */
 function chat_membros(string $conversaId): array
 {
+    $lista = consultar(
+        'SELECT u.id, u.nome, u.cargo, u.avatar_key, u.updated_at, s.nome AS setor, cm.role_no_grupo
+           FROM conversation_members cm JOIN users u ON u.id = cm.user_id LEFT JOIN setores s ON s.id = u.setor_id
+          WHERE cm.conversation_id = ? ORDER BY (cm.role_no_grupo = \'OWNER\') DESC, u.nome LIMIT 400',
+        [$conversaId],
+    );
+    $presencas = chat_presencas(array_column($lista, 'id'));
     return array_map(fn ($p) => [
         'id' => $p['id'],
         'nome' => $p['nome'],
@@ -163,12 +218,7 @@ function chat_membros(string $conversaId): array
         'cargo' => $p['cargo'],
         'avatarUrl' => $p['avatar_key'] ? url_arquivo('avatar', $p['id'], $p['updated_at']) : null,
         'admin' => $p['role_no_grupo'] === 'OWNER',
-    ], consultar(
-        'SELECT u.id, u.nome, u.cargo, u.avatar_key, u.updated_at, s.nome AS setor, cm.role_no_grupo
-           FROM conversation_members cm JOIN users u ON u.id = cm.user_id LEFT JOIN setores s ON s.id = u.setor_id
-          WHERE cm.conversation_id = ? ORDER BY (cm.role_no_grupo = \'OWNER\') DESC, u.nome LIMIT 400',
-        [$conversaId],
-    ));
+    ] + chat_campos_presenca($presencas, $p['id']), $lista);
 }
 
 /**
@@ -351,18 +401,20 @@ function chat_rota_historico(): void
 function chat_rota_pessoas(): void
 {
     $eu = exigir('chat:use');
+    $lista = consultar(
+        "SELECT u.id, u.nome, u.cargo, u.avatar_key, u.updated_at, s.nome AS setor_nome
+           FROM users u LEFT JOIN setores s ON s.id = u.setor_id
+          WHERE u.status = 'active' AND u.anonymized_at IS NULL AND u.id <> ? ORDER BY u.nome",
+        [$eu['id']],
+    );
+    $presencas = chat_presencas(array_column($lista, 'id'));
     json(array_map(fn ($p) => [
         'id' => $p['id'],
         'nome' => $p['nome'],
         'setor' => $p['setor_nome'],
         'cargo' => $p['cargo'],
         'avatarUrl' => $p['avatar_key'] ? url_arquivo('avatar', $p['id'], $p['updated_at']) : null,
-    ], consultar(
-        "SELECT u.id, u.nome, u.cargo, u.avatar_key, u.updated_at, s.nome AS setor_nome
-           FROM users u LEFT JOIN setores s ON s.id = u.setor_id
-          WHERE u.status = 'active' AND u.anonymized_at IS NULL AND u.id <> ? ORDER BY u.nome",
-        [$eu['id']],
-    )));
+    ] + chat_campos_presenca($presencas, $p['id']), $lista));
 }
 
 // ---------------------------------------------------------------------------------------------

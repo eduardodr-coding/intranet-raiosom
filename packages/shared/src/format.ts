@@ -143,6 +143,13 @@ export function formatRelativo(d: DateLike, agora: DateLike = new Date()): strin
   return formatDiaMes(d);
 }
 
+/** "visto por último hoje às 14:32", "ontem às 09:10", "em 28/09 às 17:45" (como no WhatsApp). */
+export function formatVistoPorUltimo(d: DateLike, agora: DateLike = new Date()): string {
+  const dias = calendarDaysBetween(d, agora);
+  const quando = dias <= 0 ? 'hoje' : dias === 1 ? 'ontem' : `em ${formatDiaMes(d)}`;
+  return `visto por último ${quando} às ${formatHora(d)}`;
+}
+
 /** Horário curto na lista de conversas: "14:32", "Ontem", "28/09". */
 export function formatHoraConversa(d: DateLike, agora: DateLike = new Date()): string {
   const dias = calendarDaysBetween(d, agora);

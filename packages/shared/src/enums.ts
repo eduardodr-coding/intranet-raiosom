@@ -82,7 +82,7 @@ export const DIA_SEMANA_LABEL: Record<DiaSemana, string> = {
 export const PRESENCAS = ['DISPONIVEL', 'OCUPADO', 'AUSENTE', 'OFFLINE'] as const;
 export type Presenca = (typeof PRESENCAS)[number];
 export const PRESENCA_LABEL: Record<Presenca, string> = {
-  DISPONIVEL: 'Disponível',
+  DISPONIVEL: 'Online',
   OCUPADO: 'Ocupado',
   AUSENTE: 'Ausente',
   OFFLINE: 'Offline',

@@ -34,3 +34,13 @@ describe('texto rico', () => {
     expect(schema.safeParse({ ...base, conteudo: '<p><br></p>' }).success).toBe(false);
   });
 });
+
+describe('visto por último', async () => {
+  const { formatVistoPorUltimo } = await import('./format.js');
+  const agora = new Date('2026-11-16T18:00:00-03:00');
+  it('hoje, ontem e outra data', () => {
+    expect(formatVistoPorUltimo('2026-11-16T14:33:00-03:00', agora)).toBe('visto por último hoje às 14:33');
+    expect(formatVistoPorUltimo('2026-11-15T09:10:00-03:00', agora)).toBe('visto por último ontem às 09:10');
+    expect(formatVistoPorUltimo('2026-11-12T17:45:00-03:00', agora)).toBe('visto por último em 12/11 às 17:45');
+  });
+});

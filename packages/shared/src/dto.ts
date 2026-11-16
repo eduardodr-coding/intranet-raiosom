@@ -48,8 +48,10 @@ export interface PessoaDTO {
   setor: string | null;
   cargo: string | null;
   avatarUrl: string | null;
-  /** TODO(Fase 5): presença em tempo real (Socket.IO). Ausente = não mostrar status. */
+  /** 'DISPONIVEL' = online agora (a bolinha verde). Ausente = não está online. */
   presenca?: Presenca;
+  /** Último momento em que a pessoa usou a intranet ("visto por último"). */
+  vistoEm?: string | null;
   /** TODO(Fase 5): unidade da pessoa, para o cabeçalho da conversa. */
   unidade?: string | null;
   /** Só na lista de participantes de um grupo: administrador DAQUELE grupo (não da intranet). */
@@ -312,8 +314,10 @@ export interface ConversationSummaryDTO {
   souAdmin?: boolean;
   ultimaMensagem: { autorId: string; autorNome: string; texto: string; createdAt: string } | null;
   naoLidas: number;
-  /** TODO(Fase 5): presença do outro participante (só em DIRECT). */
+  /** Só em DIRECT: 'DISPONIVEL' quando o outro participante está online agora. */
   presenca?: Presenca;
+  /** Só em DIRECT: último momento em que o outro participante usou a intranet. */
+  vistoEm?: string | null;
   /** TODO(Fase 5): fixada pelo usuário atual (seção "Fixadas"). */
   fixada?: boolean;
   /** TODO(Fase 5): silenciada pelo usuário atual (sem badge de não lidas). */
