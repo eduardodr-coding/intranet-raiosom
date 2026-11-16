@@ -56,6 +56,42 @@ const EMOJIS = [
   '➡️',
 ];
 
+/**
+ * Miniatura da imagem que vai ser enviada (para conferir antes de mandar). Fica só no navegador
+ * (blob:), nada sai antes do envio. Formatos que o navegador não desenha (HEIC) mostram o ícone.
+ */
+function PreviaImagem({ arquivo }: { arquivo: File }) {
+  const [falhou, setFalhou] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const u = URL.createObjectURL(arquivo);
+    if (img.current) img.current.src = u;
+    return () => URL.revokeObjectURL(u);
+  }, [arquivo]);
+
+  return (
+    <div className="flex items-center gap-2 rounded-xl border border-border bg-bg p-1.5 pr-3">
+      <div className="flex size-24 items-center justify-center overflow-hidden rounded-lg bg-surface">
+        {falhou ? (
+          <IconeArquivo mime={arquivo.type} size={28} className="text-primary-ink" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- blob local, não há o que otimizar
+          <img
+            ref={img}
+            alt={`Prévia de ${arquivo.name}`}
+            onError={() => setFalhou(true)}
+            className="size-full object-cover"
+          />
+        )}
+      </div>
+      <div className="min-w-0 text-[12px]">
+        <p className="max-w-[140px] truncate font-semibold text-text">{arquivo.name}</p>
+        <p className="text-muted">{tamanhoArquivo(arquivo.size)}</p>
+      </div>
+    </div>
+  );
+}
+
 const LINHA_PX = 21;
 const MAX_LINHAS = 6;
 
@@ -239,7 +275,21 @@ export function CaixaMensagem({
         {arquivos.length > 0 ? (
           <ul className="flex flex-wrap gap-1.5 px-3 pt-2.5" aria-label="Anexos a enviar">
             {arquivos.map((a, i) => {
-              return (
+              const imagem = a.type.startsWith('image/');
+              const remover = () => setArquivos((l) => l.filter((_, j) => j !== i));
+              return imagem ? (
+                <li key={`${a.name}-${i}`} className="relative animate-entrar">
+                  <PreviaImagem arquivo={a} />
+                  <button
+                    type="button"
+                    aria-label={`Remover ${a.name}`}
+                    onClick={remover}
+                    className="absolute -top-1.5 -right-1.5 inline-flex size-6 items-center justify-center rounded-full bg-text text-bg shadow hover:opacity-90"
+                  >
+                    <X size={13} aria-hidden />
+                  </button>
+                </li>
+              ) : (
                 <li
                   key={`${a.name}-${i}`}
                   className="flex animate-entrar items-center gap-1.5 rounded-full bg-primary-soft py-1 pr-1 pl-2.5 text-[12.5px] text-text"
@@ -250,7 +300,7 @@ export function CaixaMensagem({
                   <button
                     type="button"
                     aria-label={`Remover ${a.name}`}
-                    onClick={() => setArquivos((l) => l.filter((_, j) => j !== i))}
+                    onClick={remover}
                     className="inline-flex size-5 items-center justify-center rounded-full hover:bg-surface"
                   >
                     <X size={12} aria-hidden />
