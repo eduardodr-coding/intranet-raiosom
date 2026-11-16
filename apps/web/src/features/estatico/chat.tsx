@@ -52,7 +52,8 @@ export function ChatPagina() {
     () =>
       id
         ? {
-            enviar: (texto, arquivos, clientId) => enviarMensagem(id, clientId, texto, arquivos),
+            enviar: (texto, arquivos, clientId, respostaA) =>
+              enviarMensagem(id, clientId, texto, arquivos, respostaA),
             editar: editarMensagem,
             apagar: apagarMensagem,
             lido: () => {

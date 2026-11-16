@@ -196,7 +196,13 @@ function Digitando({ nomes }: { nomes: string[] }) {
  * (modo demonstração).
  */
 export interface ApiConversa {
-  enviar: (texto: string, arquivos: File[], clientId: string) => Promise<MessageDTO>;
+  /** `respostaA`: id da mensagem que está sendo respondida (citação). */
+  enviar: (
+    texto: string,
+    arquivos: File[],
+    clientId: string,
+    respostaA?: string | null,
+  ) => Promise<MessageDTO>;
   editar: (id: string, texto: string) => Promise<MessageDTO>;
   apagar: (id: string) => Promise<void>;
   /** Avisa o servidor que a pessoa leu a conversa. */
@@ -451,11 +457,16 @@ function Conversa({
   }
 
   /** Chat de verdade: a mensagem aparece na hora e é confirmada (ou marcada como não enviada). */
-  async function enviarPeloServidor(clientId: string, texto: string, arquivos: File[]) {
+  async function enviarPeloServidor(
+    clientId: string,
+    texto: string,
+    arquivos: File[],
+    respostaA?: string | null,
+  ) {
     if (!api) return;
     setMensagens((l) => l.map((m) => (m.clientId === clientId ? { ...m, status: 'enviando' } : m)));
     try {
-      const m = await api.enviar(texto, arquivos, clientId);
+      const m = await api.enviar(texto, arquivos, clientId, respostaA);
       pendentes.current.delete(clientId);
       setMensagens((l) => {
         // O servidor pode já ter devolvido esta mesma mensagem na consulta de novidades.
@@ -528,7 +539,7 @@ function Conversa({
     perto.current = true;
     chegou(nova);
     if (api) {
-      void enviarPeloServidor(clientId, texto, arquivos);
+      void enviarPeloServidor(clientId, texto, arquivos, nova.respostaA?.id ?? null);
       return;
     }
     timers.current.push(
@@ -919,6 +930,7 @@ function Conversa({
                           m.clientId ?? m.id,
                           m.conteudo ?? '',
                           pendentes.current.get(m.clientId ?? m.id) ?? [],
+                          m.respostaA?.id ?? null,
                         )
                       }
                     />
@@ -1033,7 +1045,12 @@ function Conversa({
       <CaixaMensagem
         ref={caixa}
         respondendoA={
-          respondendo ? { autorNome: respondendo.autor.nome, trecho: trecho(respondendo) } : null
+          respondendo
+            ? {
+                autorNome: respondendo.autor.id === user.id ? 'você mesmo' : respondendo.autor.nome,
+                trecho: trecho(respondendo),
+              }
+            : null
         }
         editando={!!editando}
         onCancelarContexto={() => {

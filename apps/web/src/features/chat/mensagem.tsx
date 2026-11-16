@@ -78,6 +78,15 @@ export function IconeArquivo({
 /** Foto atual de cada participante (id -> url), para as mensagens mostrarem fotos sempre em dia. */
 export const AvataresContext = createContext<Map<string, string | null>>(new Map());
 
+/** Rola até a mensagem citada e a destaca por um instante (se ela já está carregada na tela). */
+function irParaMensagem(id: string) {
+  const el = document.querySelector<HTMLElement>(`[data-mensagem="${CSS.escape(id)}"]`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('mensagem-citada');
+  window.setTimeout(() => el.classList.remove('mensagem-citada'), 1600);
+}
+
 export function podeAlterar(m: MensagemLocal, userId: string): boolean {
   return (
     m.autor.id === userId &&
@@ -426,7 +435,7 @@ export function Mensagem({
   };
 
   const barra =
-    apagada || !recursos.reacoes ? null : (
+    apagada || (!recursos.reacoes && !recursos.respostas) ? null : (
       <div
         role="toolbar"
         aria-label="Ações da mensagem"
@@ -462,6 +471,17 @@ export function Mensagem({
               </button>
             ))
           : null}
+        {recursos.respostas ? (
+          <button
+            type="button"
+            aria-label="Responder"
+            title="Responder"
+            onClick={() => acoes.responder(m)}
+            className="inline-flex size-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-bg hover:text-text"
+          >
+            <Reply size={15} aria-hidden />
+          </button>
+        ) : null}
       </div>
     );
 
@@ -479,10 +499,19 @@ export function Mensagem({
       )}
     >
       {m.respostaA && !apagada ? (
-        <div className="rounded-[6px] border-l-[3px] border-accent-ink bg-bg/80 px-2.5 py-1.5 text-[12.5px] leading-snug">
-          <span className="block font-semibold text-accent-ink">{m.respostaA.autorNome}</span>
+        <button
+          type="button"
+          onClick={() => irParaMensagem(m.respostaA!.id)}
+          title="Ir para a mensagem respondida"
+          className="block w-full rounded-[6px] border-l-[3px] border-accent-ink bg-bg/80 px-2.5 py-1.5 text-left text-[12.5px] leading-snug hover:bg-bg"
+        >
+          {m.respostaA.autorNome ? (
+            <span className="block font-semibold text-accent-ink">
+              {m.respostaA.autorId === userId ? 'Você' : m.respostaA.autorNome}
+            </span>
+          ) : null}
           <span className="line-clamp-2 text-muted">{m.respostaA.trecho}</span>
-        </div>
+        </button>
       ) : null}
       {apagada ? (
         <p>Mensagem apagada</p>
@@ -498,6 +527,7 @@ export function Mensagem({
 
   return (
     <li
+      data-mensagem={m.id}
       className={cn(
         // A barra flutuante sobe acima da mensagem seguinte (cada li animado empilha sozinho).
         'relative flex animate-entrar [animation-duration:0.25s] focus-within:z-20 hover:z-20',

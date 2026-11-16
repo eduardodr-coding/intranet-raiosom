@@ -30,7 +30,7 @@ export const useRecursos = () => useContext(RecursosContext);
 /** O que o chat de verdade já entrega. */
 export const RECURSOS_REAIS: RecursosChat = {
   reacoes: false,
-  respostas: false,
+  respostas: true,
   ajustesDaConversa: false,
   avisoDeUso: true,
 };

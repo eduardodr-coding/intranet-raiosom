@@ -317,12 +317,15 @@ export async function enviarMensagem(
   clientId: string,
   texto: string,
   arquivos: File[],
+  respostaA?: string | null,
 ): Promise<MessageDTO> {
+  // Só ids que o servidor gravou (números); uma mensagem ainda não confirmada não pode ser citada.
+  const resposta = respostaA && /^\d+$/.test(respostaA) ? respostaA : '';
   if (arquivos.length === 0) {
     const r = await ok(
       enviarAcao<{ mensagem?: MessageDTO; erro?: string }>(
         'chat-enviar',
-        { conteudo: texto, clientId },
+        { conteudo: texto, clientId, respostaA: resposta },
         { c: conversaId },
       ),
     );
@@ -331,6 +334,7 @@ export async function enviarMensagem(
   const form = new FormData();
   form.set('conteudo', texto);
   form.set('clientId', clientId);
+  form.set('respostaA', resposta);
   for (const a of await prepararAnexos(arquivos)) form.append('arquivos[]', a.blob, a.nome);
   const r = await ok(
     enviarAcao<{ mensagem?: MessageDTO; erro?: string }>('chat-enviar', form, { c: conversaId }),

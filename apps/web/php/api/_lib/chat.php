@@ -284,7 +284,30 @@ function chat_dto_mensagens(array $linhas, string $euId, ?string $lidoAte): arra
             'url' => $url,
         ];
     }
-    return array_map(function ($m) use ($anexos, $euId, $lidoAte) {
+    // Mensagens respondidas (citação): autor e um trecho do texto ou o nome do anexo.
+    $citadas = [];
+    $idsCitados = array_values(array_unique(array_filter(array_map(fn ($m) => $m['reply_to_id'] ?? null, $linhas))));
+    if ($idsCitados) {
+        foreach (consultar(
+            "SELECT r.id, r.author_id, r.conteudo, r.deleted_at, u.nome AS autor_nome,
+                    (SELECT a.nome_original FROM message_attachments a WHERE a.message_id = r.id ORDER BY a.created_at, a.id LIMIT 1) AS anexo,
+                    (SELECT count(*) FROM message_attachments a WHERE a.message_id = r.id) AS anexos
+               FROM messages r JOIN users u ON u.id = r.author_id
+              WHERE r.id = ANY(?::bigint[])",
+            ['{' . implode(',', array_map('intval', $idsCitados)) . '}'],
+        ) as $r) {
+            $texto = trim((string) $r['conteudo']);
+            if ($r['deleted_at'] !== null) {
+                $trecho = 'Mensagem apagada';
+            } elseif ($texto !== '') {
+                $trecho = mb_strlen($texto) > 120 ? mb_substr($texto, 0, 120) . '…' : $texto;
+            } else {
+                $trecho = (int) $r['anexos'] > 1 ? '📎 ' . $r['anexos'] . ' anexos' : '📎 ' . $r['anexo'];
+            }
+            $citadas[(string) $r['id']] = ['id' => (string) $r['id'], 'autorId' => $r['author_id'], 'autorNome' => $r['autor_nome'], 'trecho' => $trecho];
+        }
+    }
+    return array_map(function ($m) use ($anexos, $euId, $lidoAte, $citadas) {
         $minha = $m['author_id'] === $euId;
         $apagada = $m['deleted_at'] !== null;
         $dto = [
@@ -301,6 +324,11 @@ function chat_dto_mensagens(array $linhas, string $euId, ?string $lidoAte): arra
             'deletedAt' => iso($m['deleted_at']),
             'anexos' => $apagada ? [] : ($anexos[$m['id']] ?? []),
         ];
+        if (!empty($m['reply_to_id'])) {
+            $rid = (string) $m['reply_to_id'];
+            // A original pode ter sido apagada (de vez) ou ter saído pelo prazo de guarda.
+            $dto['respostaA'] = $citadas[$rid] ?? ['id' => $rid, 'autorNome' => '', 'trecho' => 'Mensagem apagada'];
+        }
         if ($minha) {
             $dto['entrega'] = ($lidoAte !== null && new DateTimeImmutable($m['created_at']) <= new DateTimeImmutable($lidoAte)) ? 'LIDA' : 'ENVIADA';
             if (!$apagada) {
@@ -552,12 +580,22 @@ function chat_acao_enviar(): void
         }
         $salvos[] = $r;
     }
+    // Resposta (citação): só de uma mensagem DESTA conversa.
+    $respostaA = (string) (campo('respostaA') ?? '');
+    $respostaA = ctype_digit($respostaA)
+        ? (uma('SELECT id FROM messages WHERE id = ? AND conversation_id = ?', [(int) $respostaA, $cid])['id'] ?? null)
+        : null;
     db()->beginTransaction();
     try {
-        $m = uma(
-            'INSERT INTO messages (conversation_id, author_id, client_id, conteudo) VALUES (?, ?, ?, ?) RETURNING id',
-            [$cid, $eu['id'], $clientId, $texto === '' ? null : $texto],
-        );
+        $m = $respostaA !== null
+            ? uma(
+                'INSERT INTO messages (conversation_id, author_id, client_id, conteudo, reply_to_id) VALUES (?, ?, ?, ?, ?) RETURNING id',
+                [$cid, $eu['id'], $clientId, $texto === '' ? null : $texto, (int) $respostaA],
+            )
+            : uma(
+                'INSERT INTO messages (conversation_id, author_id, client_id, conteudo) VALUES (?, ?, ?, ?) RETURNING id',
+                [$cid, $eu['id'], $clientId, $texto === '' ? null : $texto],
+            );
         foreach ($salvos as $s) {
             executar(
                 'INSERT INTO message_attachments (id, message_id, object_key, nome_original, mime, tamanho_bytes, width, height)

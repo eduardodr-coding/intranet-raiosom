@@ -291,8 +291,8 @@ export interface MessageDTO {
   anexos: AttachmentDTO[];
   /** TODO(Fase 5): reações da mensagem, agrupadas por emoji. */
   reacoes?: ReacaoMensagemDTO[];
-  /** TODO(Fase 5): mensagem respondida (citação). */
-  respostaA?: { id: string; autorNome: string; trecho: string } | null;
+  /** Mensagem respondida (citação). `autorId` ausente = a original foi apagada. */
+  respostaA?: { id: string; autorId?: string; autorNome: string; trecho: string } | null;
   /** TODO(Fase 5): estado de entrega das minhas mensagens ("Visto" = lida por todos). */
   entrega?: 'ENVIADA' | 'LIDA';
   /**

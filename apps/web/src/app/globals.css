@@ -243,3 +243,24 @@
     font-size: 16px;
   }
 }
+
+/* Chat: ao clicar numa citação, a mensagem original pisca de leve para ser achada. */
+@keyframes mensagem-citada {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  30% {
+    background-color: color-mix(in oklab, var(--accent) 22%, transparent);
+  }
+}
+.mensagem-citada {
+  border-radius: 12px;
+  animation: mensagem-citada 1.6s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mensagem-citada {
+    animation: none;
+    outline: 2px solid var(--accent);
+  }
+}
