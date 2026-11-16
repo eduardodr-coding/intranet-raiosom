@@ -177,6 +177,16 @@ function mural_rota_feed(): void
         if (!in_array($cat, compartilhado()['postCategorias'], true)) {
             json(['posts' => [], 'proximo' => null]);
         }
+        // Categoria nova que o banco ainda não conhece (atualização do banco pendente): lista vazia,
+        // em vez de erro na página.
+        $existe = uma(
+            "SELECT 1 AS ok FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
+              WHERE t.typname = 'post_categoria' AND e.enumlabel = ?",
+            [$cat],
+        );
+        if (!$existe) {
+            json(['posts' => [], 'proximo' => null]);
+        }
         $onde[] = 'p.categoria = ?::post_categoria';
         $p[] = $cat;
     }
