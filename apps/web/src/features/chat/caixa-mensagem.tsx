@@ -275,6 +275,13 @@ export function CaixaMensagem({
             onDigitar?.();
           }}
           onKeyDown={teclas}
+          onPaste={(e) => {
+            // Print de tela (Win+Shift+S) ou arquivo copiado: vira anexo, como no WhatsApp.
+            const colados = [...e.clipboardData.files];
+            if (colados.length === 0) return;
+            e.preventDefault();
+            anexar(colados);
+          }}
           placeholder="Digite uma mensagem"
           aria-describedby={`${ids}-dica`}
           className="block w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-[14.5px] leading-[21px] text-text outline-none placeholder:text-muted"
