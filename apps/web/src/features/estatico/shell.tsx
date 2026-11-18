@@ -1,7 +1,8 @@
 'use client';
 
-import type { ExternalLinkDTO, SessionUser } from '@intranet/shared';
+import { can, type ExternalLinkDTO, type SessionUser } from '@intranet/shared';
 import { type ReactNode, useEffect } from 'react';
+import { ChatDock } from '@/features/chat/chat-dock';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { CommandPalette } from '@/components/layout/command-palette';
 import { InatividadeSessao } from '@/components/layout/inatividade-sessao';
@@ -9,8 +10,8 @@ import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { buscarDados, irPara } from '@/lib/cliente/api';
-import { ChatProvider, useChat } from '@/lib/cliente/chat';
-import { getExternalLinks } from '@/lib/cliente/dados';
+import { abrirConversaDireta, ChatProvider, criarGrupo, useChat } from '@/lib/cliente/chat';
+import { getExternalLinks, getSetores } from '@/lib/cliente/dados';
 import { apiDoMural, MuralApiContext } from '@/lib/cliente/mural';
 import { SessaoProvider } from '@/lib/cliente/sessao';
 import { useDados } from '@/lib/cliente/usar-dados';
@@ -62,6 +63,24 @@ function Barras({
   );
 }
 
+/** Janela "Mensagens" no canto da tela (desktop), igual à do LinkedIn, em todas as páginas. */
+function DockDoSite({ user }: { user: SessionUser }) {
+  const { conversas, pessoas } = useChat();
+  const { dados: setores } = useDados(() => getSetores(), []);
+  if (!CHAT_LIGADO || !conversas) return null;
+  return (
+    <ChatDock
+      user={user}
+      conversas={conversas}
+      pessoas={[]}
+      setores={setores ?? []}
+      podeCriarGrupo={can(user.role, 'chat:group:create')}
+      hrefConversa={(id) => `/chat/?c=${id}`}
+      api={{ pessoas, abrirDireta: abrirConversaDireta, criarGrupo }}
+    />
+  );
+}
+
 function BarraInferior() {
   const { naoLidas } = useChat();
   return <MobileTabBar logado chat={CHAT_LIGADO} naoLidas={CHAT_LIGADO ? naoLidas : 0} />;
@@ -97,6 +116,7 @@ export function ShellDoSite({ children }: { children: ReactNode }) {
                 </div>
               </div>
               <BarraInferior />
+              <DockDoSite user={dados.user} />
             </Barras>
           </div>
         </ChatProvider>

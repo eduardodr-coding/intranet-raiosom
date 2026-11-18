@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { prepararImagem, tipoDeImagemAceito } from '../imagem';
 import { buscarDados, enviarAcao, ErroDaApi } from './api';
+import { avisarMensagemNova } from './avisos';
 
 /*
  * Chat no site em páginas prontas (hospedagem só com PHP): sem tempo real de verdade, o navegador
@@ -102,6 +103,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const desde = useRef<string | null>(null);
   const assinaturaMembros = useRef<string | undefined>(undefined);
   const noChat = useRef(false);
+  /** Não lidas por conversa na consulta anterior (null = primeira consulta: não avisa). */
+  const naoLidasPorConversa = useRef<Map<string, number> | null>(null);
   const abertaRef = useRef<ConversaAberta | null>(null);
   const pessoasCache = useRef<PessoaDTO[] | null>(null);
   /** O loop de consultas mora no efeito abaixo; estes dois deixam o resto da tela acioná-lo. */
@@ -153,6 +156,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         });
         falhas = 0;
         setSemConexao(false);
+        // Mensagem nova de verdade (não lidas subiram numa conversa não silenciada): avisa.
+        const antes = naoLidasPorConversa.current;
+        if (antes) {
+          for (const cv of r.conversas) {
+            if (!cv.silenciada && cv.naoLidas > (antes.get(cv.id) ?? 0))
+              avisarMensagemNova(cv.nome, `chat-${cv.id}`);
+          }
+        }
+        naoLidasPorConversa.current = new Map(r.conversas.map((cv) => [cv.id, cv.naoLidas]));
         setConversas(r.conversas);
         setNaoLidas(r.naoLidas);
         // A pessoa já trocou de conversa enquanto a resposta vinha: descarta esta parte.

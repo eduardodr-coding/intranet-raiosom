@@ -26,6 +26,7 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { inputClasses } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
+import { BotaoAvisos } from './botao-avisos';
 import { type ApiNovaConversa, NewConversationDialog } from './new-conversation-dialog';
 import { useRecursos } from './recursos';
 import { AvatarGrupo, AvatarPresenca } from './presenca';
@@ -384,6 +385,7 @@ export function ConversationList({
               </button>
             ))}
           </div>
+          {api ? <BotaoAvisos className={iconeBtn} /> : null}
           <button
             type="button"
             aria-label="Nova conversa"

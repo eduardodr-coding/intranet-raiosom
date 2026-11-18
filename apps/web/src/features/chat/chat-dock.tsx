@@ -14,7 +14,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
-import { NewConversationDialog } from './new-conversation-dialog';
+import { type ApiNovaConversa, NewConversationDialog } from './new-conversation-dialog';
 import { AvatarGrupo, AvatarPresenca } from './presenca';
 
 /**
@@ -50,12 +50,18 @@ export function ChatDock({
   pessoas,
   setores,
   podeCriarGrupo,
+  hrefConversa = (id) => `/chat/${id}`,
+  api,
 }: {
   user: SessionUser;
   conversas: ConversationSummaryDTO[];
   pessoas: PessoaDTO[];
   setores: SetorDTO[];
   podeCriarGrupo: boolean;
+  /** Endereço de cada conversa (o site em páginas prontas usa /chat/?c=<id>). */
+  hrefConversa?: (id: string) => string;
+  /** Site em páginas prontas: cria conversas e grupos pela API. */
+  api?: ApiNovaConversa;
 }) {
   const pathname = usePathname();
   // Lembra se o usuário deixou a janela aberta (conveniência por navegador). No servidor e na
@@ -206,7 +212,7 @@ export function ChatDock({
                 return (
                   <li key={c.id}>
                     <Link
-                      href={`/chat/${c.id}`}
+                      href={hrefConversa(c.id)}
                       aria-label={`${c.nome}${naoLida ? `, ${c.naoLidas} não lidas` : ''}`}
                       className="mx-1.5 flex items-center gap-2.5 rounded-control px-2 py-2 transition-colors hover:bg-bg"
                     >
@@ -278,6 +284,7 @@ export function ChatDock({
         pessoas={pessoas}
         setores={setores}
         podeCriarGrupo={podeCriarGrupo}
+        api={api}
       />
     </div>
   );
